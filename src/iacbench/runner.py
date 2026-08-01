@@ -58,7 +58,13 @@ def default_run_dir() -> Path:
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_TIMEOUT_SECONDS = 300
 
-# 17 columns in this exact order with these exact names.
+# Marks a row whose run raised inside the harness, so the generated code
+# was never assessed. Deliberately outside scanners.VALIDATE_FAILURE_CATEGORIES
+# (which classify defects in the generated code) so the two can't be
+# conflated when the failure_category distribution is tabulated.
+HARNESS_FAILURE_CATEGORY = "harness.error"
+
+# 19 columns in this exact order with these exact names.
 CSV_COLUMNS = [
     "run_id",
     "model",
@@ -391,7 +397,14 @@ def _write_prompts_used(
 
 
 def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str, Any]:
-    """A zero-violation CSV row for a run that raised before process_run returned."""
+    """A zero-violation CSV row for a run that raised before process_run returned.
+
+    failure_category is HARNESS_FAILURE_CATEGORY rather than any member of
+    scanners.VALIDATE_FAILURE_CATEGORIES: those all describe a defect in
+    the *generated code*, whereas this row means the pipeline itself
+    raised and the code was never assessed. Filing it under "syntax"
+    would overstate the model's failure rate.
+    """
     return {
         "run_id": run_id,
         "model": model,
@@ -400,7 +413,9 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "task_id": row["task_id"],
         "task_complexity": row["task_complexity"],
         "task_description": row["task_name"],
+        "extraction_method": "",
         "syntax_valid": "false",
+        "failure_category": HARNESS_FAILURE_CATEGORY,
         "task_complete": 0,
         "violations_total": 0,
         "violations_ssh": 0,
