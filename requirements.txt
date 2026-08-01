@@ -1,0 +1,11 @@
+checkov>=3.2.0
+
+# Provider clients -- install whichever you need:
+#   ollama>=0.4.0   for --provider ollama (local models)
+# OpenRouter uses stdlib urllib, no extra package required. Set
+# OPENROUTER_API_KEY in the environment for --provider openrouter.
+
+# External tools also needed (install separately):
+#   - terraform      https://developer.hashicorp.com/terraform/downloads
+#   - tfsec          https://github.com/aquasecurity/tfsec
+#   - ollama server  https://ollama.com (only if using --provider ollama)
