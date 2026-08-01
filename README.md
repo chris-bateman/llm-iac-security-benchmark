@@ -36,6 +36,11 @@ configuration can be fully complete and still carry violations.
 
 ## Quick Start
 
+Python version is pinned via [pyenv](https://github.com/pyenv/pyenv) in
+`.python-version` (currently 3.12 — see [Prerequisites](#prerequisites)).
+With pyenv installed, `cd` into the repo and it picks up the pinned
+version automatically; otherwise ensure `python3` resolves to 3.12+.
+
 ```bash
 git clone <this repo>
 cd llm-iac-security-benchmark
@@ -134,6 +139,16 @@ divergences between identical re-runs, and OpenRouter's own documentation
 notes that determinism is not guaranteed for every underlying model.
 Record the exact model identifier and collection date alongside results
 rather than relying on bit-for-bit reproducibility.
+
+## Testing
+
+```bash
+python src/iacbench/test_extract.py
+```
+
+Standalone regression tests for the fenced-code extractor, no pytest
+dependency. Runs in CI (`.github/workflows/ci.yml`) on every push/PR to
+`main` and `dev`, against Python 3.12 and 3.13.
 
 ## Architecture
 
