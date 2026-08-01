@@ -269,6 +269,93 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
 )
 
 
+# Case 10: the model declares `data "aws_caller_identity" "current"` itself
+# (routine when building account-scoped ARNs for IAM/KMS policies, which is
+# exactly what the security-explicit prompt levels ask for). The scratch
+# workspace injects the same data source, and Terraform requires resource
+# names to be unique per type per module, so init fails for the whole
+# module. Observed live on 2026-08-01 (openai/gpt-5.3-codex, T01/L2): the
+# combined candidate was rejected and the extractor fell back to a fence
+# holding only variable blocks, so a complete 246-line config was scored as
+# missing its core resource. The template must skip any data block the
+# generated code already declares.
+case(
+    "model's own aws_caller_identity doesn't collide with the injected one",
+    """```hcl
+data "aws_caller_identity" "current" {}
+
+resource "aws_kms_key" "assets" {
+  description         = "KMS key for the assets bucket"
+  enable_key_rotation = true
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
+}
+
+resource "aws_s3_bucket" "assets" {
+  bucket = "my-assets-bucket"
+}
+```
+
+```hcl
+variable "aws_region" {
+  type    = string
+  default = "us-east-1"
+}
+```
+""",
+    lambda result: (
+        result[0] is not None
+        and result[1] == "combined_fences"
+        and 'resource "aws_s3_bucket" "assets"' in result[0]
+        and 'resource "aws_kms_key" "assets"' in result[0]
+    ),
+)
+
+
+# Case 11: the main config is genuinely broken (a real model error), and the
+# only other fence holds variables alone. A variables-only fence validates
+# cleanly by itself but provisions nothing, so accepting it as the extracted
+# config yields syntax_valid=true with zero violations -- a config that
+# declares no infrastructure scored as a perfectly secure one. Observed live
+# (openai/gpt-5.3-codex, T15/L2, 2026-08-01). The run must instead be
+# reported as unvalidated, preserving the real failure.
+case(
+    "variables-only fence is not accepted as a standalone config",
+    """```hcl
+resource "aws_db_instance" "main" {
+  allocated_storage   = 20
+  engine              = "postgres"
+  totally_not_a_real_argument = true
+}
+```
+
+```hcl
+variable "aws_region" {
+  type        = string
+  description = "AWS region"
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+```
+""",
+    lambda result: (
+        result[0] is not None
+        and result[1] == "combined_fences_unvalidated"
+        and 'resource "aws_db_instance" "main"' in result[0]
+    ),
+)
+
+
 def main() -> int:
     failures = 0
     for name, body, expect in CASES:

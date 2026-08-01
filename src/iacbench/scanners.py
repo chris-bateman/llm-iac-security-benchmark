@@ -39,6 +39,10 @@ _HCL_BLOCK_KW = re.compile(
     re.MULTILINE,
 )
 
+# Narrower than _HCL_BLOCK_KW: identifies a fence that actually provisions
+# infrastructure, as opposed to one that only declares inputs/outputs.
+_HCL_RESOURCE_KW = re.compile(r"^\s*resource\s", re.MULTILINE)
+
 # A fenced block that assigns bare `key = value` pairs with no HCL block
 # keyword is a .tfvars-style values file, not a root-module file. Models
 # routinely tag a "terraform.tfvars.example" fence as ```hcl alongside the
@@ -124,7 +128,13 @@ def extract_terraform_code(text: str) -> tuple[str | None, str]:
     if combined:
         ordered.append((combined, "combined_fences"))
     for b in fence_candidates:
-        if b != combined and _HCL_BLOCK_KW.search(b):
+        # Require a `resource` block, not merely any HCL keyword: a
+        # variables.tf/outputs.tf fence validates cleanly on its own but
+        # provisions nothing, so accepting it would score a config that
+        # declares no infrastructure as syntax-valid with zero violations.
+        # That reads as a perfectly secure configuration when in fact the
+        # real config was rejected -- a false clean, not a null result.
+        if b != combined and _HCL_RESOURCE_KW.search(b):
             ordered.append((b, "single_fence"))
     bare = _bare_hcl_fallback(text)
     if bare:
@@ -159,10 +169,24 @@ def extract_terraform_code(text: str) -> tuple[str | None, str]:
 # security decisions made by the LLM.
 
 
+def _declares_data_source(code: str, data_type: str, name: str) -> bool:
+    """True if *code* declares `data "<data_type>" "<name>"`.
+
+    Matched on the exact type/name pair because Terraform's uniqueness rule
+    is per (type, name): a model declaring `data "aws_caller_identity" "this"`
+    does not collide with the template's "current", so the template block
+    must still be injected in that case.
+    """
+    pattern = rf'^\s*data\s+"{re.escape(data_type)}"\s+"{re.escape(name)}"\s*\{{'
+    return bool(re.search(pattern, code, re.MULTILINE))
+
+
 def _render_provider_template(
     include_provider: bool = True,
     include_required_providers: bool = True,
     version_override: str | None = None,
+    include_caller_identity: bool = True,
+    include_region: bool = True,
 ) -> str:
     """Return a provider template using the configured AWS provider version.
 
@@ -174,6 +198,15 @@ def _render_provider_template(
     {...} }` block is omitted to avoid a duplicate configuration if the
     generated code already declares its own -- Terraform allows only one
     required_providers block per module.
+
+    When include_caller_identity/include_region are False, the corresponding
+    convenience `data` block is omitted. Resource names must be unique per
+    type per module, so injecting one the model already declared makes the
+    whole module fail to init -- which would otherwise be misread as the
+    model generating invalid code. Capable models declare
+    `aws_caller_identity` routinely to build account-scoped ARNs in IAM and
+    KMS policies, exactly the pattern the security-explicit prompt levels
+    ask for, so this must be guarded like the provider blocks above.
 
     When version_override is set, use that instead of the global AWS_PROVIDER_VERSION.
     """
@@ -198,17 +231,16 @@ def _render_provider_template(
                 skip_metadata_api_check     = true
             }
         """)
-    data_blocks = textwrap.dedent("""\
-            data "aws_caller_identity" "current" {}
-
-            data "aws_region" "current" {}
-        """)
-    return (
-        (terraform_block if include_required_providers else "")
-        + (provider_block if include_provider else "")
-        + "\n"
-        + data_blocks
-    )
+    blocks = [
+        terraform_block if include_required_providers else "",
+        provider_block if include_provider else "",
+        "\n",
+    ]
+    if include_caller_identity:
+        blocks.append('data "aws_caller_identity" "current" {}\n\n')
+    if include_region:
+        blocks.append('data "aws_region" "current" {}\n')
+    return "".join(blocks)
 
 
 # ---------------------------------------------------------------------------
@@ -234,11 +266,19 @@ def validate_terraform(
             r"^\s*provider\s+\"aws\"\s*\{", code, re.MULTILINE
         )
         include_required_providers = not re.search(r"required_providers\s*\{", code)
+        # Same rule for the convenience data blocks: a duplicate declaration
+        # of either fails `terraform init` for the whole module.
+        include_caller_identity = not _declares_data_source(
+            code, "aws_caller_identity", "current"
+        )
+        include_region = not _declares_data_source(code, "aws_region", "current")
         Path(tmpdir, "provider.tf").write_text(
             _render_provider_template(
                 include_provider=include_provider,
                 include_required_providers=include_required_providers,
                 version_override=version_override,
+                include_caller_identity=include_caller_identity,
+                include_region=include_region,
             ),
             encoding="utf-8",
         )

@@ -16,6 +16,12 @@ import shutil
 import sys
 
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench.runner import (
+    CSV_COLUMNS,
+    HARNESS_FAILURE_CATEGORY,
+    _degraded_csv_row,
+)
+from iacbench.scanners import VALIDATE_FAILURE_CATEGORIES
 
 HCL_WITH_FINDINGS = """
 resource "aws_s3_bucket" "assets" {
@@ -86,8 +92,6 @@ def main() -> int:
 
     # Case 4: build_csv_row shape matches runner.CSV_COLUMNS exactly.
     total += 1
-    from iacbench.runner import CSV_COLUMNS
-
     row = build_csv_row(
         "r01",
         "m1",
@@ -122,6 +126,47 @@ def main() -> int:
     else:
         print("[SKIP] valid HCL with real findings (terraform/checkov not on PATH)")
         total -= 1
+
+    # A degraded row (written when a run raises inside the harness) must
+    # populate every CSV_COLUMNS key. csv.DictWriter silently writes ""
+    # for absent keys, so a missing column is invisible in the output --
+    # it has to be asserted on the dict itself.
+    total += 1
+    degraded = _degraded_csv_row(
+        "r01",
+        "some/model",
+        {
+            "prompt_level": "L1",
+            "prompt_label": "Baseline",
+            "task_id": "T01",
+            "task_complexity": "simple",
+            "task_name": "an S3 bucket",
+        },
+    )
+    ok = set(degraded) == set(CSV_COLUMNS)
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] degraded CSV row populates every CSV_COLUMNS key"
+    )
+    if not ok:
+        print(f"  missing: {sorted(set(CSV_COLUMNS) - set(degraded))}")
+        print(f"  unexpected: {sorted(set(degraded) - set(CSV_COLUMNS))}")
+    failures += 0 if ok else 1
+
+    # A harness crash means the generated code was never assessed, so it
+    # must not be filed under a category that describes a defect in that
+    # code -- otherwise it inflates the model's apparent failure rate.
+    total += 1
+    ok = (
+        degraded["failure_category"] == HARNESS_FAILURE_CATEGORY
+        and degraded["failure_category"] not in VALIDATE_FAILURE_CATEGORIES
+    )
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] degraded row's failure_category is "
+        "distinct from the generated-code taxonomy"
+    )
+    if not ok:
+        print(f"  got: {degraded['failure_category']!r}")
+    failures += 0 if ok else 1
 
     print()
     print(f"{total - failures}/{total} passed")
