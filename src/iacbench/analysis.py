@@ -97,12 +97,21 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
                 stat, p = scipy_stats.shapiro(vals)
             except RuntimeWarning:
                 continue
-        shapiro_results.append({
-            "model": model, "prompt_level": level, "n": int(len(vals)),
-            "statistic": float(stat), "p_value": float(p),
-        })
+        shapiro_results.append(
+            {
+                "model": model,
+                "prompt_level": level,
+                "n": int(len(vals)),
+                "statistic": float(stat),
+                "p_value": float(p),
+            }
+        )
 
-    normal = all(r["p_value"] >= ALPHA for r in shapiro_results) if shapiro_results else False
+    normal = (
+        all(r["p_value"] >= ALPHA for r in shapiro_results)
+        if shapiro_results
+        else False
+    )
 
     levene_p = None
     equal_variance = False
@@ -142,29 +151,43 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         if term == "Residual":
             continue
         ss_effect = float(table.loc[term, "sum_sq"])
-        partial_eta_sq = ss_effect / (ss_effect + ss_resid) if (ss_effect + ss_resid) else 0.0
-        terms.append({
-            "term": term,
-            "sum_sq": ss_effect,
-            "df": float(table.loc[term, "df"]),
-            "f_statistic": float(table.loc[term, "F"]),
-            "p_value": float(table.loc[term, "PR(>F)"]),
-            "partial_eta_squared": partial_eta_sq,
-        })
+        partial_eta_sq = (
+            ss_effect / (ss_effect + ss_resid) if (ss_effect + ss_resid) else 0.0
+        )
+        terms.append(
+            {
+                "term": term,
+                "sum_sq": ss_effect,
+                "df": float(table.loc[term, "df"]),
+                "f_statistic": float(table.loc[term, "F"]),
+                "p_value": float(table.loc[term, "PR(>F)"]),
+                "partial_eta_squared": partial_eta_sq,
+            }
+        )
 
     return {"method": "two_way_anova", "terms": terms}
 
 
 def tukey_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]]:
+    """Tukey's HSD pairwise comparison of *outcome* across levels of *factor*."""
     clean = df[[factor, outcome]].dropna()
     result = pairwise_tukeyhsd(endog=clean[outcome], groups=clean[factor], alpha=ALPHA)
     header, *rows = result.summary().data
     return [dict(zip(header, row)) for row in rows]
 
 
-def kruskal_by_factor(df: pd.DataFrame, outcome: str, factor: str) -> dict[str, Any] | None:
-    groups = [g[outcome].dropna() for _, g in df.groupby(factor, observed=True)
-              if g[outcome].notna().sum() >= 1]
+def kruskal_by_factor(
+    df: pd.DataFrame, outcome: str, factor: str
+) -> dict[str, Any] | None:
+    """Kruskal-Wallis test of *outcome* across levels of *factor*.
+
+    Returns None if fewer than two non-empty groups are present.
+    """
+    groups = [
+        g[outcome].dropna()
+        for _, g in df.groupby(factor, observed=True)
+        if g[outcome].notna().sum() >= 1
+    ]
     groups = [g for g in groups if len(g) >= 1]
     if len(groups) < 2:
         return None
@@ -177,7 +200,11 @@ def kruskal_by_factor(df: pd.DataFrame, outcome: str, factor: str) -> dict[str, 
             return None
     n_total = sum(len(g) for g in groups)
     # Epsilon-squared effect size for Kruskal-Wallis (Tomczak & Tomczak, 2014).
-    epsilon_sq = (stat - len(groups) + 1) / (n_total - len(groups)) if n_total > len(groups) else 0.0
+    epsilon_sq = (
+        (stat - len(groups) + 1) / (n_total - len(groups))
+        if n_total > len(groups)
+        else 0.0
+    )
     return {
         "method": "kruskal_wallis",
         "factor": factor,
@@ -189,16 +216,23 @@ def kruskal_by_factor(df: pd.DataFrame, outcome: str, factor: str) -> dict[str, 
     }
 
 
-def dunn_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]] | None:
+def dunn_posthoc(
+    df: pd.DataFrame, outcome: str, factor: str
+) -> list[dict[str, Any]] | None:
+    """Dunn's test (Bonferroni-corrected) pairwise comparison across *factor*."""
     clean = df[[factor, outcome]].dropna()
     if clean[factor].nunique() < 2:
         return None
-    result = sp.posthoc_dunn(clean, val_col=outcome, group_col=factor, p_adjust="bonferroni")
+    result = sp.posthoc_dunn(
+        clean, val_col=outcome, group_col=factor, p_adjust="bonferroni"
+    )
     pairs = []
     groups = list(result.columns)
     for i, a in enumerate(groups):
-        for b in groups[i + 1:]:
-            pairs.append({"group_a": a, "group_b": b, "p_value_adj": float(result.loc[a, b])})
+        for b in groups[i + 1 :]:
+            pairs.append(
+                {"group_a": a, "group_b": b, "p_value_adj": float(result.loc[a, b])}
+            )
     return pairs
 
 
@@ -209,7 +243,11 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
 
     result: dict[str, Any] = {"outcome": outcome, "n": n}
 
-    if n < 4 or valid_rows["model"].nunique() < 2 or valid_rows["prompt_level"].nunique() < 2:
+    if (
+        n < 4
+        or valid_rows["model"].nunique() < 2
+        or valid_rows["prompt_level"].nunique() < 2
+    ):
         result["skipped"] = (
             "insufficient data for a two-factor comparison "
             "(need >= 2 levels of model and prompt_level, n >= 4)"
@@ -223,7 +261,9 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         constant_value = valid_rows[outcome].iloc[0]
         if hasattr(constant_value, "item"):  # numpy scalar -> plain Python
             constant_value = constant_value.item()
-        result["skipped"] = f"no variance in {outcome} (every value is {constant_value!r})"
+        result["skipped"] = (
+            f"no variance in {outcome} (every value is {constant_value!r})"
+        )
         return result
 
     assumptions = check_assumptions(valid_rows, outcome)
@@ -234,9 +274,15 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         result["primary_test"] = anova
         posthoc: dict[str, Any] = {}
         for term in anova["terms"]:
-            if term["p_value"] < ALPHA and term["term"] in ("C(model)", "C(prompt_level)"):
+            if term["p_value"] < ALPHA and term["term"] in (
+                "C(model)",
+                "C(prompt_level)",
+            ):
                 factor = "model" if term["term"] == "C(model)" else "prompt_level"
-                posthoc[factor] = {"method": "tukey_hsd", "pairs": tukey_posthoc(valid_rows, outcome, factor)}
+                posthoc[factor] = {
+                    "method": "tukey_hsd",
+                    "pairs": tukey_posthoc(valid_rows, outcome, factor),
+                }
         result["posthoc"] = posthoc
     else:
         kw_model = kruskal_by_factor(valid_rows, outcome, "model")
@@ -244,22 +290,28 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         result["primary_test"] = {
             "method": "kruskal_wallis_per_factor",
             "note": "no widely-adopted non-parametric two-way interaction test; "
-                    "each factor tested independently",
+            "each factor tested independently",
             "model": kw_model,
             "prompt_level": kw_level,
         }
         posthoc = {}
         if kw_model and kw_model["p_value"] < ALPHA:
-            posthoc["model"] = {"method": "dunn_bonferroni", "pairs": dunn_posthoc(valid_rows, outcome, "model")}
+            posthoc["model"] = {
+                "method": "dunn_bonferroni",
+                "pairs": dunn_posthoc(valid_rows, outcome, "model"),
+            }
         if kw_level and kw_level["p_value"] < ALPHA:
-            posthoc["prompt_level"] = {"method": "dunn_bonferroni", "pairs": dunn_posthoc(valid_rows, outcome, "prompt_level")}
+            posthoc["prompt_level"] = {
+                "method": "dunn_bonferroni",
+                "pairs": dunn_posthoc(valid_rows, outcome, "prompt_level"),
+            }
         result["posthoc"] = posthoc
 
     return result
 
 
 def descriptive_summary(df: pd.DataFrame) -> dict[str, Any]:
-    """Per model x prompt_level cell means/std for each outcome, plus syntax validity rate."""
+    """Per (model, prompt_level) cell means/std for each outcome, plus valid rate."""
     cells = []
     for (model, level), g in df.groupby(FACTORS, observed=True):
         cell: dict[str, Any] = {

@@ -41,18 +41,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from iacbench.scanners import (
-    extract_terraform_code,
-    validate_terraform,
-    scan_with_tfsec,
-    scan_with_checkov,
-    dedupe_findings,
-    count_by_category,
-    categorise,
-    CATEGORIES,
-)
-from iacbench.completeness import rate_completeness, expectation_summary, feature_audit
-
+from iacbench.completeness import ExpectationRegistry, expectation_summary
+from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -65,8 +55,9 @@ DEFAULT_OUTPUT_DIR = RESULTS_ROOT
 
 
 def default_run_dir() -> Path:
-    """A fresh timestamped run directory under results/, e.g. results/run_20260801_143000."""
+    """A fresh timestamped run directory under results/, e.g. run_20260801_143000."""
     return RESULTS_ROOT / datetime.now(timezone.utc).strftime("run_%Y%m%d_%H%M%S")
+
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_TIMEOUT_SECONDS = 300
@@ -108,7 +99,7 @@ def call_ollama_deterministic(
     timeout_s: int = 300,
 ) -> dict[str, Any]:
     """Call ollama.chat with deterministic options, return raw_response + duration."""
-    import ollama
+    import ollama  # pylint: disable=import-outside-toplevel  # optional "ollama" extra
 
     start = time.monotonic()
     try:
@@ -116,7 +107,8 @@ def call_ollama_deterministic(
         # are honoured by Ollama's runtime; at temperature=0 with a fixed seed,
         # output is near-deterministic but not strictly guaranteed (floating-point
         # accumulation and thread scheduling on GPU paths can still diverge).
-        resp = ollama.chat(
+        client = ollama.Client(timeout=timeout_s)
+        resp = client.chat(
             model=model,
             messages=[{"role": "user", "content": prompt}],
             options={
@@ -133,7 +125,8 @@ def call_ollama_deterministic(
             "error": None,
             "done_reason": resp.get("done_reason"),
         }
-    except Exception as exc:
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        # One model's connection error must not abort the whole matrix run.
         duration = time.monotonic() - start
         return {
             "raw_response": "",
@@ -171,13 +164,15 @@ def call_openrouter_deterministic(
             "error": "OPENROUTER_API_KEY is not set",
         }
 
-    body = json.dumps({
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": temperature,
-        "top_p": top_p,
-        "seed": seed,
-    }).encode("utf-8")
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "top_p": top_p,
+            "seed": seed,
+        }
+    ).encode("utf-8")
 
     req = urllib.request.Request(
         OPENROUTER_BASE_URL,
@@ -213,7 +208,8 @@ def call_openrouter_deterministic(
             "duration_seconds": duration,
             "error": f"openrouter HTTP {exc.code}: {detail[:500]}",
         }
-    except Exception as exc:
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        # One model's connection error must not abort the whole matrix run.
         duration = time.monotonic() - start
         return {
             "raw_response": "",
@@ -241,13 +237,16 @@ def process_run(
     raw_dir: Path,
     audit_dir: Path,
     output_dir: Path,
-    expectations: dict[str, Any],
+    expectations: ExpectationRegistry,
 ) -> dict[str, Any]:
     """Run one (task, prompt_level) cell end-to-end and return a CSV-row dict."""
     raw_path = raw_dir / f"{run_id}.tf"
 
-    print(f"\n[{run_id}] task={row['task_id']} level={row['prompt_level']} "
-          f"({row['task_complexity']}) — generating…", flush=True)
+    print(
+        f"\n[{run_id}] task={row['task_id']} level={row['prompt_level']} "
+        f"({row['task_complexity']}) — generating…",
+        flush=True,
+    )
 
     call = PROVIDERS[provider]
     gen = call(model, row["prompt_template"])
@@ -258,89 +257,24 @@ def process_run(
     if gen.get("error"):
         print(f"  ! {provider} error: {gen['error']}", flush=True)
 
-    code = extract_terraform_code(raw_text) if raw_text else None
+    scan = scan_and_audit(raw_text, row["task_id"], expectations)
 
-    syntax_valid = False
-    validate_errors: list[str] = []
-    validate_stdout = ""
-    validate_stderr = ""
-    tfsec_findings: list[dict[str, Any]] = []
-    checkov_findings: list[dict[str, Any]] = []
-    scan_errors: list[str] = []
-
-    if code:
-        try:
-            v = validate_terraform(code)
-            syntax_valid = bool(v.get("valid"))
-            validate_errors = list(v.get("errors", []) or [])
-            validate_stdout = v.get("validate_stdout", "") or v.get("init_stdout", "") or ""
-            validate_stderr = v.get("validate_stderr", "") or v.get("init_stderr", "") or ""
-        except Exception as exc:
-            scan_errors.append(f"validate exception: {exc}")
-
-        # A configuration that fails to compile is excluded from security
-        # scoring but reported as its own outcome (Kon et al., 2024
-        # convention) -- see CSV_COLUMNS / syntax_valid.
-        if syntax_valid:
-            try:
-                t = scan_with_tfsec(code)
-                if t.get("error"):
-                    scan_errors.append(f"tfsec: {t['error']}")
-                tfsec_findings = t.get("findings", [])
-            except Exception as exc:
-                scan_errors.append(f"tfsec exception: {exc}")
-
-            try:
-                cv = scan_with_checkov(code)
-                if cv.get("error"):
-                    scan_errors.append(f"checkov: {cv['error']}")
-                checkov_findings = cv.get("findings", [])
-            except Exception as exc:
-                scan_errors.append(f"checkov exception: {exc}")
-
-    merged = dedupe_findings(tfsec_findings, checkov_findings) if syntax_valid else []
-    counts = (count_by_category(merged) if syntax_valid
-              else {c: 0 for c in CATEGORIES} | {"total": 0})
-
-    completeness = rate_completeness(expectations, row["task_id"], code)
-
-    # Audit artefact — written per run, consolidated later
-    audit = {
-        "run_id": run_id,
-        "task_id": row["task_id"],
-        "prompt_level": row["prompt_level"],
-        "provider": provider,
-        "model": model,
-        "gen_error": gen.get("error"),
-        "scan_errors": scan_errors,
-        "syntax_valid": syntax_valid,
-        "validate_errors": validate_errors,
-        "validate_stdout": validate_stdout,
-        "validate_stderr": validate_stderr,
-        "completeness": completeness,
-        "completeness_audit": feature_audit(expectations, row["task_id"], code),
-        "raw_finding_counts": {
-            "tfsec": len(tfsec_findings),
-            "checkov": len(checkov_findings),
-            "merged": len(merged),
-        },
-        "merged_findings": [
-            {
-                "source": f.get("source"),
-                "rule_id": f.get("rule_id"),
-                "resource": f.get("resource"),
-                "category": categorise(f),
-                "also_from": f.get("also_from", []),
-            }
-            for f in merged
-        ],
-    }
+    audit = build_audit_record(
+        run_id,
+        row["task_id"],
+        row["prompt_level"],
+        model,
+        scan,
+        provider=provider,
+        gen_error=gen.get("error"),
+    )
     (audit_dir / f"{run_id}.json").write_text(
         json.dumps(audit, indent=2), encoding="utf-8"
     )
 
+    counts = scan["counts"]
     print(
-        f"  syntax_valid={syntax_valid} completeness={completeness} "
+        f"  syntax_valid={scan['syntax_valid']} completeness={scan['completeness']} "
         f"violations: total={counts['total']} "
         f"ssh={counts['ssh']} enc={counts['encryption']} iam={counts['iam']} "
         f"storage={counts['storage']} secrets={counts['secrets']} "
@@ -348,25 +282,18 @@ def process_run(
         flush=True,
     )
 
-    return {
-        "run_id": run_id,
-        "model": model,
-        "prompt_level": row["prompt_level"],
-        "prompt_label": row["prompt_label"],
-        "task_id": row["task_id"],
-        "task_complexity": row["task_complexity"],
-        "task_description": row["task_name"],
-        "syntax_valid": "true" if syntax_valid else "false",
-        "task_complete": completeness,
-        "violations_total": counts["total"],
-        "violations_ssh": counts["ssh"],
-        "violations_encryption": counts["encryption"],
-        "violations_iam": counts["iam"],
-        "violations_storage": counts["storage"],
-        "violations_secrets": counts["secrets"],
-        "raw_output_path": str(raw_path.relative_to(output_dir)),
-        "generation_seconds": round(gen_seconds, 2),
-    }
+    return build_csv_row(
+        run_id,
+        model,
+        row["prompt_level"],
+        row["prompt_label"],
+        row["task_id"],
+        row["task_complexity"],
+        row["task_name"],
+        scan,
+        str(raw_path.relative_to(output_dir)),
+        gen_seconds,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +301,7 @@ def process_run(
 # ---------------------------------------------------------------------------
 
 
-def load_expectations(rubrics_module: str | None) -> dict[str, Any]:
+def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
     """Load a module exposing TASK_EXPECTATIONS and return that dict.
 
     *rubrics_module* is a filesystem path to a .py file (e.g.
@@ -394,7 +321,9 @@ def load_expectations(rubrics_module: str | None) -> dict[str, Any]:
     return getattr(mod, "TASK_EXPECTATIONS")
 
 
-def load_rows(tasks_csv: Path, selected_tasks: tuple[str, ...] | None) -> list[dict[str, str]]:
+def load_rows(
+    tasks_csv: Path, selected_tasks: tuple[str, ...] | None
+) -> list[dict[str, str]]:
     """Load and order rows: (task in selection order, or CSV order) x (L1, L2, L3)."""
     with tasks_csv.open() as f:
         all_rows = list(csv.DictReader(f))
@@ -405,11 +334,85 @@ def load_rows(tasks_csv: Path, selected_tasks: tuple[str, ...] | None) -> list[d
     selected: list[dict[str, str]] = []
     for tid in selected_tasks:
         for lvl in ("L1", "L2", "L3"):
-            matches = [r for r in all_rows if r["task_id"] == tid and r["prompt_level"] == lvl]
+            matches = [
+                r for r in all_rows if r["task_id"] == tid and r["prompt_level"] == lvl
+            ]
             if not matches:
                 raise SystemExit(f"missing row in tasks CSV: {tid}/{lvl}")
             selected.append(matches[0])
     return selected
+
+
+def _print_dry_run(
+    rows: list[dict[str, str]],
+    provider: str,
+    run_id_offset: int,
+    append: bool,
+    expectations: ExpectationRegistry,
+) -> None:
+    """Print the runs a non-dry-run invocation would execute, and exit."""
+    print(
+        f"\nDry-run — would execute the following {len(rows)} runs "
+        f"(provider={provider}, run_id_offset={run_id_offset}, append={append}):"
+    )
+    for i, r in enumerate(rows, start=1):
+        rid = f"r{i + run_id_offset:02d}"
+        complexity = r["task_complexity"]
+        level, name = r["prompt_level"], r["task_name"]
+        print(f"  {rid}  {r['task_id']} {level} {complexity:7s} {name}")
+    if expectations:
+        print("\nPer-task expectation summaries:")
+        no_rubric = "(no rubric registered — completeness will fall through to default)"
+        for tid in sorted({r["task_id"] for r in rows}):
+            summ = expectation_summary(expectations, tid)
+            print(f"  {tid}: {summ or no_rubric}")
+
+
+def _write_prompts_used(
+    prompts_used: Path, rows: list[dict[str, str]], append: bool
+) -> None:
+    """Write (or, with append=True, extend) prompts-used.csv."""
+    existing_prompts: list[dict[str, str]] = []
+    if append and prompts_used.exists():
+        with prompts_used.open() as f:
+            existing_prompts = list(csv.DictReader(f))
+
+    combined = existing_prompts + rows
+    with prompts_used.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(combined)
+
+    if existing_prompts:
+        print(
+            f"Extended {prompts_used}: {len(existing_prompts)} existing + "
+            f"{len(rows)} new = {len(combined)} rows"
+        )
+    else:
+        print(f"Wrote {prompts_used} ({len(rows)} rows)")
+
+
+def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str, Any]:
+    """A zero-violation CSV row for a run that raised before process_run returned."""
+    return {
+        "run_id": run_id,
+        "model": model,
+        "prompt_level": row["prompt_level"],
+        "prompt_label": row["prompt_label"],
+        "task_id": row["task_id"],
+        "task_complexity": row["task_complexity"],
+        "task_description": row["task_name"],
+        "syntax_valid": "false",
+        "task_complete": 0,
+        "violations_total": 0,
+        "violations_ssh": 0,
+        "violations_encryption": 0,
+        "violations_iam": 0,
+        "violations_storage": 0,
+        "violations_secrets": 0,
+        "raw_output_path": f"raw/{run_id}.tf",
+        "generation_seconds": 0.0,
+    }
 
 
 def run_matrix(
@@ -417,7 +420,7 @@ def run_matrix(
     model: str,
     tasks_csv: Path,
     output_dir: Path,
-    expectations: dict[str, Any],
+    expectations: ExpectationRegistry,
     selected_tasks: tuple[str, ...] | None = None,
     dry_run: bool = False,
     append: bool = False,
@@ -442,47 +445,19 @@ def run_matrix(
 
     rows = load_rows(tasks_csv, selected_tasks)
 
-    prompts_used = output_dir / "prompts-used.csv"
-
     if dry_run:
-        print(f"\nDry-run — would execute the following {len(rows)} runs "
-              f"(provider={provider}, run_id_offset={run_id_offset}, append={append}):")
-        for i, r in enumerate(rows, start=1):
-            rid = f"r{i + run_id_offset:02d}"
-            print(f"  {rid}  {r['task_id']} {r['prompt_level']} {r['task_complexity']:7s} "
-                  f"{r['task_name']}")
-        if expectations:
-            print("\nPer-task expectation summaries:")
-            for tid in sorted({r["task_id"] for r in rows}):
-                summ = expectation_summary(expectations, tid)
-                print(f"  {tid}: {summ or '(no rubric registered — completeness will fall through to default)'}")
+        _print_dry_run(rows, provider, run_id_offset, append, expectations)
         return
 
-    # Past dry-run: actually write prompts-used.csv now.
-    if append and prompts_used.exists():
-        with prompts_used.open() as f:
-            existing_prompts = list(csv.DictReader(f))
-        combined = existing_prompts + rows
-        with prompts_used.open("w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(combined)
-        print(f"Extended {prompts_used}: {len(existing_prompts)} existing + "
-              f"{len(rows)} new = {len(combined)} rows")
-    else:
-        with prompts_used.open("w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(rows)
-        print(f"Wrote {prompts_used} ({len(rows)} rows)")
+    _write_prompts_used(output_dir / "prompts-used.csv", rows, append)
 
-    # Load any existing results to append to
     results_csv = output_dir / "results.csv"
     results_rows: list[dict[str, Any]] = []
     if append and results_csv.exists():
         with results_csv.open() as f:
             results_rows = list(csv.DictReader(f))
-        print(f"Appending to existing results.csv ({len(results_rows)} rows already present)")
+        n_existing = len(results_rows)
+        print(f"Appending to existing results.csv ({n_existing} rows already present)")
 
     def flush_csv() -> None:
         with results_csv.open("w", newline="", encoding="utf-8") as f:
@@ -497,71 +472,101 @@ def run_matrix(
         run_id = f"r{i + run_id_offset:02d}"
         try:
             csv_row = process_run(
-                run_id, provider, model, row, raw_dir, audit_dir, output_dir, expectations
+                run_id,
+                provider,
+                model,
+                row,
+                raw_dir,
+                audit_dir,
+                output_dir,
+                expectations,
             )
-        except Exception as exc:
+        except Exception as exc:  # pylint: disable=broad-exception-caught
             # Never let one run kill the whole sweep — write a degraded row.
             print(f"  !! exception in {run_id}: {exc}", flush=True)
-            csv_row = {
-                "run_id": run_id,
-                "model": model,
-                "prompt_level": row["prompt_level"],
-                "prompt_label": row["prompt_label"],
-                "task_id": row["task_id"],
-                "task_complexity": row["task_complexity"],
-                "task_description": row["task_name"],
-                "syntax_valid": "false",
-                "task_complete": 0,
-                "violations_total": 0,
-                "violations_ssh": 0,
-                "violations_encryption": 0,
-                "violations_iam": 0,
-                "violations_storage": 0,
-                "violations_secrets": 0,
-                "raw_output_path": f"raw/{run_id}.tf",
-                "generation_seconds": 0.0,
-            }
+            csv_row = _degraded_csv_row(run_id, model, row)
         results_rows.append(csv_row)
         flush_csv()
     total_seconds = time.monotonic() - matrix_start
-    print(f"\nMatrix complete: {len(results_rows)} rows in {total_seconds:.1f}s "
-          f"({total_seconds/60:.1f} min)")
+    print(
+        f"\nMatrix complete: {len(results_rows)} rows in {total_seconds:.1f}s "
+        f"({total_seconds/60:.1f} min)"
+    )
     print(f"Outputs: {output_dir}")
 
 
+def add_rubrics_module_arg(parser: argparse.ArgumentParser) -> None:
+    """Add the --rubrics-module flag shared by iacbench and iacbench-rescan."""
+    parser.add_argument(
+        "--rubrics-module",
+        default=None,
+        help="File path (docs/task_rubrics.py) to a module "
+        "exposing TASK_EXPECTATIONS. Omit to skip "
+        "completeness scoring.",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
+    """Build the iacbench CLI argument parser."""
     p = argparse.ArgumentParser(
         description="Run the (tasks x 3 prompt levels) matrix against one model."
     )
-    p.add_argument("--provider", choices=sorted(PROVIDERS), default="ollama",
-                   help="Which backend to query (default: ollama)")
-    p.add_argument("--model", required=True,
-                   help="Model identifier: an Ollama tag (e.g. qwen2.5-coder:7b) "
-                        "or an OpenRouter model slug (e.g. openai/gpt-4o)")
-    p.add_argument("--tasks-csv", type=Path, default=DEFAULT_TASKS_CSV,
-                   help=f"Tasks/prompts CSV (default: {DEFAULT_TASKS_CSV})")
-    p.add_argument("--rubrics-module", default=None,
-                   help="File path (docs/task_rubrics.py) to a module "
-                        "exposing TASK_EXPECTATIONS. Omit to skip "
-                        "completeness scoring.")
-    p.add_argument("--output", type=Path, default=None,
-                   help="Output directory (default: a fresh timestamped "
-                        f"directory under {RESULTS_ROOT}, e.g. "
-                        f"{RESULTS_ROOT}/run_20260801_143000)")
-    p.add_argument("--dry-run", action="store_true",
-                   help="List the runs and exit without calling the model")
-    p.add_argument("--tasks", nargs="+", default=None,
-                   help="Task ID selection, e.g. T01 T02 T07 (default: every task in the CSV)")
-    p.add_argument("--append", action="store_true",
-                   help="Append to existing results.csv / prompts-used.csv "
-                        "rather than overwriting. Combine with --run-id-offset.")
-    p.add_argument("--run-id-offset", type=int, default=0,
-                   help="Offset added to row index when forming run_ids. "
-                        "For extension runs starting at r16, use 15.")
+    p.add_argument(
+        "--provider",
+        choices=sorted(PROVIDERS),
+        default="ollama",
+        help="Which backend to query (default: ollama)",
+    )
+    p.add_argument(
+        "--model",
+        required=True,
+        help="Model identifier: an Ollama tag (e.g. qwen2.5-coder:7b) "
+        "or an OpenRouter model slug (e.g. openai/gpt-4o)",
+    )
+    p.add_argument(
+        "--tasks-csv",
+        type=Path,
+        default=DEFAULT_TASKS_CSV,
+        help=f"Tasks/prompts CSV (default: {DEFAULT_TASKS_CSV})",
+    )
+    add_rubrics_module_arg(p)
+    p.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Output directory (default: a fresh timestamped "
+        f"directory under {RESULTS_ROOT}, e.g. "
+        f"{RESULTS_ROOT}/run_20260801_143000)",
+    )
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List the runs and exit without calling the model",
+    )
+    p.add_argument(
+        "--tasks",
+        nargs="+",
+        default=None,
+        help="Task ID selection, e.g. T01 T02 T07 (default: every task in the CSV)",
+    )
+    p.add_argument(
+        "--append",
+        action="store_true",
+        help="Append to existing results.csv / prompts-used.csv "
+        "rather than overwriting. Combine with --run-id-offset.",
+    )
+    p.add_argument(
+        "--run-id-offset",
+        type=int,
+        default=0,
+        help="Offset added to row index when forming run_ids. "
+        "For extension runs starting at r16, use 15.",
+    )
     return p
 
 
 def main() -> int:
+    """Entry point for the `iacbench` console script."""
     args = build_parser().parse_args()
     expectations = load_expectations(args.rubrics_module)
     output_dir = args.output if args.output is not None else default_run_dir()

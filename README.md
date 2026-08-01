@@ -264,17 +264,28 @@ rather than relying on bit-for-bit reproducibility.
 ## Testing
 
 ```bash
-python src/iacbench/test_extract.py
-python src/iacbench/test_load_expectations.py
-python src/iacbench/test_analysis.py
-python src/iacbench/test_report.py
+python tests/test_extract.py
+python tests/test_load_expectations.py
+python tests/test_analysis.py
+python tests/test_report.py
+python tests/test_pipeline.py
 ```
 
 Standalone regression tests, no pytest dependency: the fenced-code
 extractor, the `--rubrics-module` loader, the statistical analysis pipeline
-(including degenerate/zero-variance inputs), and report/index generation.
-Runs in CI (`.github/workflows/ci.yml`) on every push/PR to `main` and
-`dev`, against Python 3.12 and 3.13.
+(including degenerate/zero-variance inputs), report/index generation, and
+the shared scan-and-audit pipeline used by both the runner and the
+rescanner. Runs in CI (`.github/workflows/ci.yml`) on every push/PR to
+`main` and `dev`, against Python 3.12 and 3.13.
+
+Lint/format checks (`black --check`, `pylint`) also run in CI. Install the
+dev extras and run them locally with:
+
+```bash
+pip install -e ".[dev]"
+black src/ tests/
+pylint src/iacbench
+```
 
 ## Architecture
 
@@ -283,6 +294,9 @@ src/iacbench/
   runner.py         CLI + matrix orchestration + provider calls (Ollama, OpenRouter)
   scanners.py       Terraform extraction, terraform validate, tfsec, Checkov,
                     cross-tool dedup, category mapping
+  pipeline.py       Shared scan-and-audit pipeline (extract, validate, scan,
+                    dedupe, rate completeness) used by both runner.py and
+                    rescan.py
   completeness.py   0-3 completeness rubric engine (rubric content supplied
                     by the caller via --rubrics-module)
   rescan.py         Re-run scanners/completeness over existing raw output
@@ -292,9 +306,13 @@ src/iacbench/
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports
   templates/        Jinja2 templates for report.html and index.html
-  test_extract.py   Regression tests for the fenced-code extractor
-  test_analysis.py  Regression tests for the statistical analysis pipeline
-  test_report.py    Regression tests for report/index generation
+
+tests/
+  test_extract.py       Regression tests for the fenced-code extractor
+  test_pipeline.py      Regression tests for the shared scan-and-audit pipeline
+  test_analysis.py      Regression tests for the statistical analysis pipeline
+  test_report.py        Regression tests for report/index generation
+  test_load_expectations.py  Regression tests for the --rubrics-module loader
 ```
 
 ## Output layout
@@ -341,7 +359,7 @@ general sense.
 Non-determinism: see [Determinism](#determinism) above.
 
 The extractor handles fenced and bare HCL but may miss unusual response
-formats — see `src/iacbench/test_extract.py` for the cases it's known to
+formats — see `tests/test_extract.py` for the cases it's known to
 handle. A live OpenRouter smoke test (2026-08-01, all five matrix models)
 surfaced two real bugs, both now fixed:
 

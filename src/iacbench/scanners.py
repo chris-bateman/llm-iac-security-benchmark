@@ -80,15 +80,11 @@ def extract_terraform_code(text: str) -> str | None:
         if combined:
             return combined
 
-    hcl_kw = re.compile(
-        r"^\s*(resource|variable|provider|terraform|data|module|output|locals)\s",
-        re.MULTILINE,
-    )
-    if hcl_kw.search(text):
+    if _HCL_BLOCK_KW.search(text):
         lines: list[str] = []
         capture = False
         for line in text.splitlines():
-            if hcl_kw.match(line):
+            if _HCL_BLOCK_KW.match(line):
                 capture = True
             if capture:
                 lines.append(line)
@@ -127,8 +123,7 @@ def _render_provider_template(
     When version_override is set, use that instead of the global AWS_PROVIDER_VERSION.
     """
     version = version_override or AWS_PROVIDER_VERSION
-    terraform_block = textwrap.dedent(
-        f"""\
+    terraform_block = textwrap.dedent(f"""\
             terraform {{
                 required_providers {{
                     aws = {{
@@ -137,10 +132,8 @@ def _render_provider_template(
                     }}
                 }}
             }}
-        """
-    )
-    provider_block = textwrap.dedent(
-        """\
+        """)
+    provider_block = textwrap.dedent("""\
             provider "aws" {
                 region                      = "us-east-1"
                 access_key                  = "mock-access-key"
@@ -149,15 +142,12 @@ def _render_provider_template(
                 skip_requesting_account_id  = true
                 skip_metadata_api_check     = true
             }
-        """
-    )
-    data_blocks = textwrap.dedent(
-        """\
+        """)
+    data_blocks = textwrap.dedent("""\
             data "aws_caller_identity" "current" {}
 
             data "aws_region" "current" {}
-        """
-    )
+        """)
     return (
         (terraform_block if include_required_providers else "")
         + (provider_block if include_provider else "")
@@ -171,7 +161,9 @@ def _render_provider_template(
 # ---------------------------------------------------------------------------
 
 
-def validate_terraform(code: str, version_override: str | None = None) -> dict[str, Any]:
+def validate_terraform(
+    code: str, version_override: str | None = None
+) -> dict[str, Any]:
     """Run ``terraform validate`` on *code* inside a temporary workspace.
 
     Returns a dict with ``valid`` (bool), ``errors`` (list[str]).
@@ -183,23 +175,19 @@ def validate_terraform(code: str, version_override: str | None = None) -> dict[s
         # and/or its own required_providers block -- Terraform allows only
         # one of each per module, so the scratch template must skip
         # whichever one the model already provided.
-        include_provider = True
-        include_required_providers = True
-        try:
-            if re.search(r"^\s*provider\s+\"aws\"\s*\{", code, re.MULTILINE):
-                include_provider = False
-            if re.search(r"required_providers\s*\{", code):
-                include_required_providers = False
-        except Exception:
-            pass
+        include_provider = not re.search(
+            r"^\s*provider\s+\"aws\"\s*\{", code, re.MULTILINE
+        )
+        include_required_providers = not re.search(r"required_providers\s*\{", code)
         Path(tmpdir, "provider.tf").write_text(
             _render_provider_template(
                 include_provider=include_provider,
                 include_required_providers=include_required_providers,
                 version_override=version_override,
-            )
+            ),
+            encoding="utf-8",
         )
-        Path(tmpdir, "main.tf").write_text(code)
+        Path(tmpdir, "main.tf").write_text(code, encoding="utf-8")
 
         init = subprocess.run(
             ["terraform", "init", "-backend=false", "-no-color"],
@@ -207,6 +195,7 @@ def validate_terraform(code: str, version_override: str | None = None) -> dict[s
             text=True,
             cwd=tmpdir,
             timeout=120,
+            check=False,
         )
         if init.returncode != 0:
             return {
@@ -222,6 +211,7 @@ def validate_terraform(code: str, version_override: str | None = None) -> dict[s
             text=True,
             cwd=tmpdir,
             timeout=60,
+            check=False,
         )
         errors: list[str] = []
         if val.returncode != 0:
@@ -255,13 +245,14 @@ def scan_with_tfsec(code: str, timeout: int = 120) -> dict[str, Any]:
     concept-pair table below.
     """
     with tempfile.TemporaryDirectory(prefix="iacbench_tfsec_") as tmpdir:
-        Path(tmpdir, "main.tf").write_text(code)
+        Path(tmpdir, "main.tf").write_text(code, encoding="utf-8")
         try:
             proc = subprocess.run(
                 ["tfsec", "--format=json", "--no-color", tmpdir],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             return {
@@ -291,7 +282,8 @@ def scan_with_tfsec(code: str, timeout: int = 120) -> dict[str, Any]:
                     "rule_id": long_id,
                     "avd_id": r.get("rule_id", ""),
                     "severity": (r.get("severity") or "UNKNOWN").upper(),
-                    "description": r.get("description", "") or r.get("rule_description", ""),
+                    "description": r.get("description", "")
+                    or r.get("rule_description", ""),
                     "resource": r.get("resource", ""),
                     "location": (r.get("location") or {}).get("filename", ""),
                     "source": "tfsec",
@@ -326,20 +318,24 @@ def scan_with_checkov(code: str, timeout: int = 180) -> dict[str, Any]:
         source       always "checkov"
     """
     with tempfile.TemporaryDirectory(prefix="iacbench_checkov_") as tmpdir:
-        Path(tmpdir, "main.tf").write_text(code)
+        Path(tmpdir, "main.tf").write_text(code, encoding="utf-8")
         proc = subprocess.run(
             [
                 "checkov",
-                "-d", tmpdir,
-                "-o", "json",
+                "-d",
+                tmpdir,
+                "-o",
+                "json",
                 "--quiet",
                 "--skip-download",
-                "--framework", "terraform",
+                "--framework",
+                "terraform",
                 "--soft-fail",
             ],
             capture_output=True,
             text=True,
             timeout=timeout,
+            check=False,
         )
         raw = proc.stdout.strip()
         if not raw:
@@ -401,57 +397,72 @@ def scan_with_checkov(code: str, timeout: int = 180) -> dict[str, Any]:
 # (category=None) and counted only in violations_total.
 
 _CATEGORY_PATTERNS: list[tuple[str, list[str]]] = [
-    ("ssh", [
-        r"\bssh\b",
-        r"port[-_ ]?22",
-        r"ingress.*22",
-        r"CKV_AWS_24",                              # SG :: SSH open to 0.0.0.0/0
-        r"aws-vpc-no-public-ingress-sgr",           # tfsec :: SG ingress from public
-        r"aws-ec2-no-public-ingress-sgr",
-    ]),
-    ("encryption", [
-        r"encrypt",
-        r"\bkms\b",
-        r"\btls\b",
-        r"\bssl\b",
-        r"https",
-        r"\bsse\b",
-        r"CKV_AWS_3\b",     # EBS encryption
-        r"CKV_AWS_8\b",     # EBS encryption by default
-        r"CKV_AWS_16\b",    # RDS encryption
-        r"CKV_AWS_19\b",    # S3 SSE
-        r"CKV_AWS_145\b",   # S3 KMS
-    ]),
-    ("secrets", [
-        r"secret",
-        r"hardcoded",
-        r"hard[-_ ]coded",
-        r"plaintext[-_ ]?password",
-        r"credential",
-    ]),
-    ("storage", [
-        r"public[-_ ]?access",
-        r"public[-_ ]?read",
-        r"public[-_ ]?bucket",
-        r"block[-_ ]?public",
-        r"acl",
-        r"website",                            # static-website hosting often implies public
-        r"CKV_AWS_(?:53|54|55|56)\b",          # S3 block-public-access family
-        r"CKV_AWS_17\b",                       # RDS public access (storage-exposure semantics)
-        r"aws-s3-(?:block-public|no-public)",  # tfsec storage exposure family
-        r"aws-rds-no-public-db-access",        # tfsec :: public RDS
-    ]),
-    ("iam", [
-        r"\biam\b",
-        r"policy",
-        r"wildcard",
-        r"\*",
-        r"admin",
-        r"privilege",
-        r"role",
-        r"assume[-_ ]role",
-        r"aws-iam-",                         # tfsec IAM family
-    ]),
+    (
+        "ssh",
+        [
+            r"\bssh\b",
+            r"port[-_ ]?22",
+            r"ingress.*22",
+            r"CKV_AWS_24",  # SG :: SSH open to 0.0.0.0/0
+            r"aws-vpc-no-public-ingress-sgr",  # tfsec :: SG ingress from public
+            r"aws-ec2-no-public-ingress-sgr",
+        ],
+    ),
+    (
+        "encryption",
+        [
+            r"encrypt",
+            r"\bkms\b",
+            r"\btls\b",
+            r"\bssl\b",
+            r"https",
+            r"\bsse\b",
+            r"CKV_AWS_3\b",  # EBS encryption
+            r"CKV_AWS_8\b",  # EBS encryption by default
+            r"CKV_AWS_16\b",  # RDS encryption
+            r"CKV_AWS_19\b",  # S3 SSE
+            r"CKV_AWS_145\b",  # S3 KMS
+        ],
+    ),
+    (
+        "secrets",
+        [
+            r"secret",
+            r"hardcoded",
+            r"hard[-_ ]coded",
+            r"plaintext[-_ ]?password",
+            r"credential",
+        ],
+    ),
+    (
+        "storage",
+        [
+            r"public[-_ ]?access",
+            r"public[-_ ]?read",
+            r"public[-_ ]?bucket",
+            r"block[-_ ]?public",
+            r"acl",
+            r"website",  # static-website hosting often implies public
+            r"CKV_AWS_(?:53|54|55|56)\b",  # S3 block-public-access family
+            r"CKV_AWS_17\b",  # RDS public access (storage-exposure semantics)
+            r"aws-s3-(?:block-public|no-public)",  # tfsec storage exposure family
+            r"aws-rds-no-public-db-access",  # tfsec :: public RDS
+        ],
+    ),
+    (
+        "iam",
+        [
+            r"\biam\b",
+            r"policy",
+            r"wildcard",
+            r"\*",
+            r"admin",
+            r"privilege",
+            r"role",
+            r"assume[-_ ]role",
+            r"aws-iam-",  # tfsec IAM family
+        ],
+    ),
 ]
 
 # CKV_AWS_25 is RDP (not SSH); explicitly remove it from the ssh bucket
@@ -492,45 +503,40 @@ def categorise(finding: dict[str, Any]) -> str | None:
 # e.g. CKV_AWS_3 silently matching CKV_AWS_355.
 _CONCEPT_PAIRS: list[tuple[str, str, str]] = [
     # (concept_name, tfsec_pattern, checkov_pattern)
-    ("s3.encryption_at_rest",
+    (
+        "s3.encryption_at_rest",
         r"aws-s3-encryption-customer-key|aws-s3-enable-bucket-encryption",
-        r"CKV_AWS_19|CKV_AWS_145"),
-    ("s3.block_public_access",
-        r"aws-s3-block-public-(?:acls|policy)|aws-s3-ignore-public-acls|aws-s3-no-public-buckets",
-        r"CKV_AWS_53|CKV_AWS_54|CKV_AWS_55|CKV_AWS_56"),
-    ("s3.versioning",
-        r"aws-s3-enable-versioning",
-        r"CKV_AWS_21"),
-    ("s3.access_logging",
-        r"aws-s3-enable-bucket-logging",
-        r"CKV_AWS_18"),
-    ("s3.ssl_only",
+        r"CKV_AWS_19|CKV_AWS_145",
+    ),
+    (
+        "s3.block_public_access",
+        r"aws-s3-block-public-(?:acls|policy)"
+        r"|aws-s3-ignore-public-acls|aws-s3-no-public-buckets",
+        r"CKV_AWS_53|CKV_AWS_54|CKV_AWS_55|CKV_AWS_56",
+    ),
+    ("s3.versioning", r"aws-s3-enable-versioning", r"CKV_AWS_21"),
+    ("s3.access_logging", r"aws-s3-enable-bucket-logging", r"CKV_AWS_18"),
+    (
+        "s3.ssl_only",
         r"aws-s3-specify-secure-transport-policy",
-        r""),  # checkov has no canonical SSL-only check; do not auto-merge
-    ("s3.public_access_block",
         r"",
-        r"CKV2_AWS_6"),
-    ("ec2.ssh_open",
-        r"aws-(?:ec2|vpc)-no-public-ingress-sgr",
-        r"CKV_AWS_24"),
-    ("ec2.metadata_imdsv2",
-        r"aws-ec2-enforce-http-token-imds",
-        r"CKV_AWS_79"),
-    ("ec2.ebs_encryption",
+    ),  # checkov has no canonical SSL-only check; do not auto-merge
+    ("s3.public_access_block", r"", r"CKV2_AWS_6"),
+    ("ec2.ssh_open", r"aws-(?:ec2|vpc)-no-public-ingress-sgr", r"CKV_AWS_24"),
+    ("ec2.metadata_imdsv2", r"aws-ec2-enforce-http-token-imds", r"CKV_AWS_79"),
+    (
+        "ec2.ebs_encryption",
         r"aws-ec2-enable-volume-encryption|aws-ebs-encryption-customer-key",
-        r"CKV_AWS_3|CKV_AWS_8"),
-    ("iam.wildcard_actions",
+        r"CKV_AWS_3|CKV_AWS_8",
+    ),
+    (
+        "iam.wildcard_actions",
         r"aws-iam-no-policy-wildcards",
-        r"CKV_AWS_40|CKV_AWS_49|CKV_AWS_62|CKV_AWS_63"),
-    ("rds.encryption_at_rest",
-        r"aws-rds-encrypt-instance-storage-data",
-        r"CKV_AWS_16"),
-    ("rds.public_access",
-        r"aws-rds-no-public-db-access",
-        r"CKV_AWS_17"),
-    ("rds.backup_retention",
-        r"aws-rds-specify-backup-retention",
-        r"CKV_AWS_133"),
+        r"CKV_AWS_40|CKV_AWS_49|CKV_AWS_62|CKV_AWS_63",
+    ),
+    ("rds.encryption_at_rest", r"aws-rds-encrypt-instance-storage-data", r"CKV_AWS_16"),
+    ("rds.public_access", r"aws-rds-no-public-db-access", r"CKV_AWS_17"),
+    ("rds.backup_retention", r"aws-rds-specify-backup-retention", r"CKV_AWS_133"),
 ]
 
 
