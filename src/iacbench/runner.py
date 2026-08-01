@@ -33,6 +33,7 @@ import csv
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -305,6 +306,38 @@ def process_run(
 # ---------------------------------------------------------------------------
 
 
+REQUIRED_TOOLS = ("terraform", "tfsec", "checkov")
+
+
+def check_required_tools() -> list[str]:
+    """Return the names of REQUIRED_TOOLS not found on PATH."""
+    return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
+
+
+def preflight(skip: bool) -> None:
+    """Abort before generating if a scanner is missing, unless *skip*.
+
+    A missing scanner is silent at run time: the per-run scan records an
+    entry in scan_errors and continues with the other tool's findings, so
+    a whole matrix can complete with a plausible-looking results.csv that
+    was only ever scanned by one of the two tools. Since the deduplicated
+    union of two scanners is the primary measure, that quietly changes
+    what the numbers mean -- and it is only discoverable after the
+    generation cost has been paid. Fail loudly up front instead.
+    """
+    missing = check_required_tools()
+    if not missing:
+        return
+    message = (
+        f"missing required tool(s) on PATH: {', '.join(missing)}. "
+        "Findings would be incomplete and silently so."
+    )
+    if skip:
+        print(f"WARNING: {message} Continuing because --skip-preflight was given.")
+        return
+    raise SystemExit(f"error: {message}\nInstall them, or pass --skip-preflight.")
+
+
 def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
     """Load a module exposing TASK_EXPECTATIONS and return that dict.
 
@@ -563,6 +596,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Task ID selection, e.g. T01 T02 T07 (default: every task in the CSV)",
     )
     p.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="Run even if terraform/tfsec/checkov are missing from PATH. "
+        "Findings will be incomplete.",
+    )
+    p.add_argument(
         "--append",
         action="store_true",
         help="Append to existing results.csv / prompts-used.csv rather than "
@@ -574,6 +613,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     """Entry point for the `iacbench` console script."""
     args = build_parser().parse_args()
+    if not args.dry_run:
+        preflight(args.skip_preflight)
     expectations = load_expectations(args.rubrics_module)
     output_dir = args.output if args.output is not None else default_run_dir()
     if args.output is None:

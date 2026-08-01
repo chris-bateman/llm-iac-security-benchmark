@@ -53,4 +53,4 @@ jobs:
       - run: python tests/test_analysis.py
       - run: python tests/test_report.py
       - run: python tests/test_pipeline.py
-      - run: python tests/test_rescan.py
+      - run: python tests/test_run_integrity.py

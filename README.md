@@ -132,9 +132,19 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
                           (default: results/run_<timestamp>)
   --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
   --dry-run               List the planned runs and exit
+  --skip-preflight        Run even if terraform/tfsec/checkov are missing from
+                          PATH (findings will be incomplete)
   --append                Append to existing results.csv rather than overwriting,
                           continuing run_ids on from however many rows already exist
 ```
+
+Before generating anything, `iacbench` checks that `terraform`, `tfsec`
+and `checkov` are all on PATH and aborts if any is missing. A missing
+scanner is otherwise silent: the run completes, and `results.csv` looks
+normal, but the findings are the output of one tool rather than the
+deduplicated union of two. Since that quietly changes what the numbers
+mean — and is only discoverable after the generation cost is paid — it
+fails loudly up front.
 
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
 re-querying the model. Useful after a scanner or dedup fix, to avoid
@@ -278,7 +288,7 @@ python tests/test_load_expectations.py
 python tests/test_analysis.py
 python tests/test_report.py
 python tests/test_pipeline.py
-python tests/test_rescan.py
+python tests/test_run_integrity.py
 ```
 
 Standalone regression tests, no pytest dependency: the fenced-code
@@ -323,7 +333,7 @@ tests/
   test_analysis.py      Regression tests for the statistical analysis pipeline
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
-  test_rescan.py        Regression tests for per-row model/timing preservation
+  test_run_integrity.py Regression tests for re-scan model preservation + tool preflight
 ```
 
 ## Output layout

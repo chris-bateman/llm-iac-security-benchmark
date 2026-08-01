@@ -1,22 +1,29 @@
-"""Regression tests for rescan.py's per-row model preservation.
+"""Regression tests for re-scan safety and the runner's tool preflight.
+
+Both guard the same failure mode: a run that completes and writes a
+plausible-looking results.csv whose numbers quietly mean something other
+than what the methodology claims.
 
 Standalone runnable -- no pytest dependency. Run with:
 
-    .venv/bin/python tests/test_rescan.py
+    .venv/bin/python tests/test_run_integrity.py
 
-Exits 0 on success, 1 on any failure. These cover load_existing_models
-only: the surrounding re-scan loop shells out to terraform/tfsec/checkov,
-which test_pipeline.py already exercises end-to-end.
+Exits 0 on success, 1 on any failure. These cover the metadata
+helpers and the preflight check only: the surrounding re-scan loop shells
+out to terraform/tfsec/checkov, which test_pipeline.py exercises
+end-to-end.
 """
 
 from __future__ import annotations
 
 import csv
+import shutil
 import sys
 import tempfile
 from pathlib import Path
 
 from iacbench.rescan import load_existing_models, load_existing_timings
+from iacbench.runner import check_required_tools, preflight
 
 MULTI_MODEL_ROWS = [
     {"run_id": "r01", "model": "openai/gpt-5.3-codex", "generation_seconds": "8.17"},
@@ -101,6 +108,29 @@ def main() -> int:
         if not ok:
             print(f"  got: {models!r}")
         failures += 0 if ok else 1
+
+    # A missing scanner is silent at run time (the scan records an error and
+    # continues with the other tool), so a whole matrix can complete having
+    # been scanned by only one of the two tools. Preflight must refuse.
+    total += 1
+    real_which = shutil.which
+    try:
+        shutil.which = lambda tool: None if tool == "tfsec" else f"/usr/bin/{tool}"
+        missing = check_required_tools()
+        aborted = False
+        try:
+            preflight(skip=False)
+        except SystemExit:
+            aborted = True
+        # --skip-preflight must still let a deliberate run through.
+        preflight(skip=True)
+        ok = missing == ["tfsec"] and aborted
+    finally:
+        shutil.which = real_which
+    print(f"[{'PASS' if ok else 'FAIL'}] preflight aborts on a missing scanner")
+    if not ok:
+        print(f"  missing={missing!r} aborted={aborted!r}")
+    failures += 0 if ok else 1
 
     print()
     print(f"{total - failures}/{total} passed")
