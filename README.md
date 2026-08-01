@@ -33,6 +33,9 @@ configuration can be fully complete and still carry violations.
 - One of:
   - **Ollama** — for `--provider ollama` (local models, [install](https://ollama.com/download))
   - An **OpenRouter API key** — for `--provider openrouter` (hosted models, closed or open-weight)
+- **WeasyPrint system libraries** — only if you want `report.pdf` (see
+  [Reports and analysis](#reports-and-analysis)); the HTML report and
+  statistical analysis work without them.
 
 ## Quick Start
 
@@ -47,10 +50,11 @@ cd llm-iac-security-benchmark
 
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .            # add ".[ollama]" instead if using --provider ollama
+pip install -e .            # add ".[ollama]" for --provider ollama, ".[pdf]" for report.pdf
 ```
 
-This installs the `iacbench` and `iacbench-rescan` console scripts.
+This installs four console scripts: `iacbench`, `iacbench-rescan`,
+`iacbench-report`, and `iacbench-serve`.
 
 Bring your own task/prompt set (see [Tasks CSV format](#tasks-csv-format)
 below — [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
@@ -60,12 +64,12 @@ shows the shape), then:
 # Local model via Ollama
 ollama serve
 iacbench --provider ollama --model qwen2.5-coder:7b \
-    --tasks-csv path/to/tasks.csv --output path/to/output
+    --tasks-csv path/to/tasks.csv --output results/run1
 
 # Hosted model via OpenRouter
 export OPENROUTER_API_KEY=sk-...
 iacbench --provider openrouter --model openai/gpt-4o \
-    --tasks-csv path/to/tasks.csv --output path/to/output
+    --tasks-csv path/to/tasks.csv --output results/run1
 
 # Preview the run plan without calling any model, using the bundled example
 iacbench --provider ollama --model qwen2.5-coder:7b \
@@ -73,7 +77,11 @@ iacbench --provider ollama --model qwen2.5-coder:7b \
 ```
 
 Results are written incrementally to `results.csv` after every run, so an
-interrupted sweep loses nothing already completed.
+interrupted sweep loses nothing already completed. Omit `--output` and it
+defaults to a fresh timestamped directory under `results/` (e.g.
+`results/run_20260801_143000`); every run directory living under `results/`
+is what `iacbench-serve` browses (see
+[Reports and analysis](#reports-and-analysis)).
 
 ## Tasks CSV format
 
@@ -116,6 +124,7 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
   --tasks-csv PATH        Tasks/prompts CSV (see format above)
   --rubrics-module PATH   File path exposing TASK_EXPECTATIONS
   --output PATH           Output directory (results.csv, raw/, _audit/)
+                          (default: results/run_<timestamp>)
   --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
   --dry-run               List the planned runs and exit
   --append                Append to existing results.csv rather than overwriting
@@ -129,6 +138,91 @@ paying the generation cost again:
 ```
 iacbench-rescan --model MODEL [--rubrics-module PATH] [--output PATH]
 ```
+
+## Reports and analysis
+
+`iacbench-report` reads a run's `results.csv` and writes three artefacts
+into the same directory:
+
+```
+iacbench-report --output PATH [options]
+
+  --output PATH           Results directory containing results.csv (required)
+  --no-pdf                Skip PDF rendering
+  --index-root PATH       Also (re)write index.html in this directory, listing
+                          every subdirectory with a report.json (e.g. results)
+```
+
+```bash
+iacbench-report --output results/run1
+```
+
+- **`report.json`** — descriptive statistics per (model, prompt level) cell,
+  plus the full inferential analysis (below), machine-readable.
+- **`report.html`** — a static, self-contained HTML page: bar charts
+  comparing mean violations by model and prompt level, a descriptive summary
+  table, and the statistical analysis with significant results marked.
+- **`report.pdf`** — the same report rendered to PDF via
+  [WeasyPrint](https://doc.courtbouillon.org/weasyprint/) (needs the `pdf`
+  extra and its system libraries — see [Prerequisites](#prerequisites); skip
+  with `--no-pdf`).
+
+### Statistical analysis
+
+For each outcome column (`violations_total`, the five per-category
+violation counts, and `task_complete`), `model` and `prompt_level` are
+treated as crossed factors in a two-way factorial analysis:
+
+1. **Assumption checks per cell** — Shapiro-Wilk for normality, Levene's
+   test for homogeneity of variance across cells.
+2. **If both hold**: two-way ANOVA (Type II sum of squares, via
+   [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.anova.anova_lm.html)),
+   reporting partial η² as the effect size for each term (both main effects
+   and the interaction).
+3. **Otherwise**: [Kruskal-Wallis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html)
+   run independently per factor (there's no widely-adopted non-parametric
+   two-way interaction test), with ε² as the effect size.
+4. **Post-hoc, only where the omnibus test is significant (p < 0.05)**:
+   [Tukey's HSD](https://www.statsmodels.org/stable/generated/statsmodels.stats.multicomp.pairwise_tukeyhsd.html)
+   after ANOVA, or [Dunn's test](https://scikit-posthocs.readthedocs.io/en/latest/generated/scikit_posthocs.posthoc_dunn.html)
+   (Bonferroni-corrected) after Kruskal-Wallis.
+
+Only `syntax_valid == true` rows are analysed for violation outcomes — a
+run that failed to compile has zero violations because nothing could be
+scanned, not because the code was secure. Outcomes with too little data
+(fewer than 2 levels of a factor, n < 4, or zero variance) are reported as
+explicitly skipped rather than silently omitted or errored.
+
+### Browsing results
+
+`iacbench-serve` serves every run under a results directory as a small
+static site — an index page linking to each run's `report.html`:
+
+```bash
+iacbench-serve --results results          # http://127.0.0.1:8000/
+```
+
+It rebuilds `index.html` on startup (skipped if the directory isn't
+writable — see Docker below) and otherwise just serves static files; no
+database, no application server. To rebuild the index without starting a
+server (e.g. right after generating a report):
+
+```bash
+iacbench-report --output results/run1 --index-root results
+```
+
+### Running the viewer in a container
+
+```bash
+docker build -t iacbench-reports .
+docker run --rm -p 8000:8000 -v "$(pwd)/results:/results:ro" iacbench-reports
+```
+
+Generate reports on the host first (`iacbench-report`), then mount the
+results directory read-only into the container — it only serves files, it
+never needs to write into your results tree. If you'd rather generate
+reports inside the container too, drop `:ro` and it will keep the index
+fresh on every restart.
 
 ## Model matrix
 
@@ -172,12 +266,15 @@ rather than relying on bit-for-bit reproducibility.
 ```bash
 python src/iacbench/test_extract.py
 python src/iacbench/test_load_expectations.py
+python src/iacbench/test_analysis.py
+python src/iacbench/test_report.py
 ```
 
-Standalone regression tests for the fenced-code extractor and the
-`--rubrics-module` loader, no pytest dependency. Runs in CI
-(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`,
-against Python 3.12 and 3.13.
+Standalone regression tests, no pytest dependency: the fenced-code
+extractor, the `--rubrics-module` loader, the statistical analysis pipeline
+(including degenerate/zero-variance inputs), and report/index generation.
+Runs in CI (`.github/workflows/ci.yml`) on every push/PR to `main` and
+`dev`, against Python 3.12 and 3.13.
 
 ## Architecture
 
@@ -189,7 +286,15 @@ src/iacbench/
   completeness.py   0-3 completeness rubric engine (rubric content supplied
                     by the caller via --rubrics-module)
   rescan.py         Re-run scanners/completeness over existing raw output
+  analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
+                    analysis over results.csv
+  report.py         Assembles report.json/html/pdf for one run, and the
+                    results/ index.html
+  server.py         Minimal static HTTP server for browsing reports
+  templates/        Jinja2 templates for report.html and index.html
   test_extract.py   Regression tests for the fenced-code extractor
+  test_analysis.py  Regression tests for the statistical analysis pipeline
+  test_report.py    Regression tests for report/index generation
 ```
 
 ## Output layout
@@ -198,6 +303,9 @@ src/iacbench/
 <output>/
 ├── results.csv          One row per run — see src/iacbench/runner.py CSV_COLUMNS for the schema
 ├── prompts-used.csv     The exact CSV rows used for this run, in run order
+├── report.json          Descriptive + inferential statistics (after running iacbench-report)
+├── report.html          Static HTML report (after running iacbench-report)
+├── report.pdf           PDF export of the same report (after running iacbench-report)
 ├── raw/
 │   └── r01.tf            Extracted Terraform per run
 └── _audit/
@@ -254,6 +362,5 @@ Both are covered by regression tests in `test_extract.py`.
 ## Contributing
 
 Open areas: additional providers (Azure OpenAI, Bedrock, direct vendor
-APIs), additional scanners (KICS, Terrascan) for broader coverage,
-statistical analysis tooling over collected `results.csv` output, and
+APIs), additional scanners (KICS, Terrascan) for broader coverage, and
 support for other IaC tools or cloud providers.

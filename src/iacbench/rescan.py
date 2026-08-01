@@ -7,7 +7,7 @@ results.csv if present (so timings are preserved across re-scans).
 
 Usage:
     iacbench-rescan --model qwen2.5-coder:7b \\
-        --rubrics-module docs/task_rubrics.py --output docs/data
+        --rubrics-module docs/task_rubrics.py --output results/run1
 """
 
 from __future__ import annotations

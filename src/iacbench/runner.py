@@ -23,7 +23,7 @@ to skip completeness scoring (rated as 1 for every syntax-valid run).
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
         --tasks-csv docs/prompts/tasks_and_prompts.csv \\
-        --rubrics-module docs/task_rubrics.py --output docs/data
+        --rubrics-module docs/task_rubrics.py --output results/run1
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,16 @@ from iacbench.completeness import rate_completeness, expectation_summary, featur
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_TASKS_CSV = REPO_ROOT / "docs" / "prompts" / "tasks_and_prompts.csv"
-DEFAULT_OUTPUT_DIR = REPO_ROOT / "docs" / "data"
+RESULTS_ROOT = REPO_ROOT / "results"
+# iacbench-rescan re-scans an existing run and always needs an explicit
+# --output pointed at it; DEFAULT_OUTPUT_DIR is only a display default
+# for its help text, not something you'd actually want to hit by omission.
+DEFAULT_OUTPUT_DIR = RESULTS_ROOT
+
+
+def default_run_dir() -> Path:
+    """A fresh timestamped run directory under results/, e.g. results/run_20260801_143000."""
+    return RESULTS_ROOT / datetime.now(timezone.utc).strftime("run_%Y%m%d_%H%M%S")
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_TIMEOUT_SECONDS = 300
@@ -534,8 +544,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="File path (docs/task_rubrics.py) to a module "
                         "exposing TASK_EXPECTATIONS. Omit to skip "
                         "completeness scoring.")
-    p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR,
-                   help=f"Output directory (default: {DEFAULT_OUTPUT_DIR})")
+    p.add_argument("--output", type=Path, default=None,
+                   help="Output directory (default: a fresh timestamped "
+                        f"directory under {RESULTS_ROOT}, e.g. "
+                        f"{RESULTS_ROOT}/run_20260801_143000)")
     p.add_argument("--dry-run", action="store_true",
                    help="List the runs and exit without calling the model")
     p.add_argument("--tasks", nargs="+", default=None,
@@ -552,11 +564,14 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     expectations = load_expectations(args.rubrics_module)
+    output_dir = args.output if args.output is not None else default_run_dir()
+    if args.output is None:
+        print(f"--output not given; writing to {output_dir}")
     run_matrix(
         provider=args.provider,
         model=args.model,
         tasks_csv=args.tasks_csv,
-        output_dir=args.output,
+        output_dir=output_dir,
         expectations=expectations,
         selected_tasks=tuple(args.tasks) if args.tasks else None,
         dry_run=args.dry_run,

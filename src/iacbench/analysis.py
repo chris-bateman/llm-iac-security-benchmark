@@ -1,0 +1,290 @@
+"""Statistical analysis layer over results.csv.
+
+Treats ``model`` and ``prompt_level`` as crossed factors and tests their
+effect (main effects + interaction) on each numeric outcome column
+produced by the runner (``violations_total`` and the five per-category
+violation counts, plus ``task_complete``).
+
+Only ``syntax_valid == true`` rows are analysed for violation outcomes —
+a run that failed to compile has zero violations because nothing could
+be scanned, not because the code was secure (see runner.py), so
+including it would bias the security comparison toward models that
+simply fail to produce valid HCL.
+
+For each outcome:
+
+1. Check ANOVA assumptions per cell (model x prompt_level combination):
+   Shapiro-Wilk for normality (skipped for cells with < 3 observations,
+   since the test requires at least 3), Levene's test for homogeneity
+   of variance across all cells.
+2. If both assumptions hold (p >= 0.05), run a two-way ANOVA (Type II
+   sum of squares, appropriate for unbalanced designs) via statsmodels,
+   and report partial eta-squared as the effect size.
+3. Otherwise fall back to Kruskal-Wallis (non-parametric, one-way) run
+   separately across model groups and across prompt_level groups, since
+   there is no widely-used non-parametric two-way interaction test.
+4. For any significant result (p < 0.05), run the matching post-hoc
+   pairwise comparison: Tukey's HSD after ANOVA, Dunn's test (Bonferroni
+   corrected) after Kruskal-Wallis.
+
+References consulted: scipy.stats (kruskal, shapiro, levene, f_oneway),
+statsmodels.stats.anova.anova_lm / stats.multicomp.pairwise_tukeyhsd,
+scikit-posthocs.posthoc_dunn.
+"""
+
+from __future__ import annotations
+
+import warnings
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from scipy import stats as scipy_stats
+from statsmodels.formula.api import ols
+from statsmodels.stats.anova import anova_lm
+from statsmodels.stats.multicomp import pairwise_tukeyhsd
+
+import scikit_posthocs as sp
+
+ALPHA = 0.05
+MIN_SHAPIRO_N = 3
+
+OUTCOME_COLUMNS = [
+    "violations_total",
+    "violations_ssh",
+    "violations_encryption",
+    "violations_iam",
+    "violations_storage",
+    "violations_secrets",
+    "task_complete",
+]
+
+FACTORS = ["model", "prompt_level"]
+
+
+def load_results(results_csv: Path) -> pd.DataFrame:
+    """Load results.csv, coercing outcome columns to numeric."""
+    df = pd.read_csv(results_csv)
+    df["syntax_valid"] = df["syntax_valid"].astype(str).str.lower() == "true"
+    for col in OUTCOME_COLUMNS:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df
+
+
+def _cell_groups(df: pd.DataFrame, outcome: str) -> list[pd.Series]:
+    return [
+        g[outcome].dropna()
+        for _, g in df.groupby(FACTORS, observed=True)
+        if g[outcome].notna().sum() >= 2
+    ]
+
+
+def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Per-cell Shapiro-Wilk + Levene across cells for one outcome column."""
+    cells = _cell_groups(df, outcome)
+    shapiro_results = []
+    for (model, level), g in df.groupby(FACTORS, observed=True):
+        vals = g[outcome].dropna()
+        if len(vals) < MIN_SHAPIRO_N:
+            continue
+        if vals.nunique() < 2:
+            # Constant data: Shapiro-Wilk is undefined/degenerate.
+            continue
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            try:
+                stat, p = scipy_stats.shapiro(vals)
+            except RuntimeWarning:
+                continue
+        shapiro_results.append({
+            "model": model, "prompt_level": level, "n": int(len(vals)),
+            "statistic": float(stat), "p_value": float(p),
+        })
+
+    normal = all(r["p_value"] >= ALPHA for r in shapiro_results) if shapiro_results else False
+
+    levene_p = None
+    equal_variance = False
+    # Levene's test divides by a within-group deviation term that can be
+    # exactly zero with very small per-cell samples (e.g. n=2, where the
+    # median-centered absolute deviations tie) -- fall back to "assumption
+    # not met" rather than let scipy raise on the degenerate case.
+    if len(cells) >= 2 and all(len(c) >= 2 for c in cells):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            try:
+                stat, p = scipy_stats.levene(*cells, center="median")
+                levene_p = float(p)
+                equal_variance = p >= ALPHA
+            except RuntimeWarning:
+                levene_p = None
+                equal_variance = False
+
+    return {
+        "shapiro_per_cell": shapiro_results,
+        "shapiro_all_normal": normal,
+        "levene_p_value": levene_p,
+        "levene_equal_variance": equal_variance,
+        "parametric_ok": normal and equal_variance,
+    }
+
+
+def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes."""
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    model = ols(f"{outcome} ~ C(model) * C(prompt_level)", data=clean).fit()
+    table = anova_lm(model, typ=2)
+
+    ss_resid = float(table.loc["Residual", "sum_sq"])
+    terms = []
+    for term in table.index:
+        if term == "Residual":
+            continue
+        ss_effect = float(table.loc[term, "sum_sq"])
+        partial_eta_sq = ss_effect / (ss_effect + ss_resid) if (ss_effect + ss_resid) else 0.0
+        terms.append({
+            "term": term,
+            "sum_sq": ss_effect,
+            "df": float(table.loc[term, "df"]),
+            "f_statistic": float(table.loc[term, "F"]),
+            "p_value": float(table.loc[term, "PR(>F)"]),
+            "partial_eta_squared": partial_eta_sq,
+        })
+
+    return {"method": "two_way_anova", "terms": terms}
+
+
+def tukey_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]]:
+    clean = df[[factor, outcome]].dropna()
+    result = pairwise_tukeyhsd(endog=clean[outcome], groups=clean[factor], alpha=ALPHA)
+    header, *rows = result.summary().data
+    return [dict(zip(header, row)) for row in rows]
+
+
+def kruskal_by_factor(df: pd.DataFrame, outcome: str, factor: str) -> dict[str, Any] | None:
+    groups = [g[outcome].dropna() for _, g in df.groupby(factor, observed=True)
+              if g[outcome].notna().sum() >= 1]
+    groups = [g for g in groups if len(g) >= 1]
+    if len(groups) < 2:
+        return None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        try:
+            stat, p = scipy_stats.kruskal(*groups)
+        except RuntimeWarning:
+            # All pooled values tie (e.g. every group is the same constant).
+            return None
+    n_total = sum(len(g) for g in groups)
+    # Epsilon-squared effect size for Kruskal-Wallis (Tomczak & Tomczak, 2014).
+    epsilon_sq = (stat - len(groups) + 1) / (n_total - len(groups)) if n_total > len(groups) else 0.0
+    return {
+        "method": "kruskal_wallis",
+        "factor": factor,
+        "h_statistic": float(stat),
+        "p_value": float(p),
+        "epsilon_squared": float(max(epsilon_sq, 0.0)),
+        "n_groups": len(groups),
+        "n_total": int(n_total),
+    }
+
+
+def dunn_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]] | None:
+    clean = df[[factor, outcome]].dropna()
+    if clean[factor].nunique() < 2:
+        return None
+    result = sp.posthoc_dunn(clean, val_col=outcome, group_col=factor, p_adjust="bonferroni")
+    pairs = []
+    groups = list(result.columns)
+    for i, a in enumerate(groups):
+        for b in groups[i + 1:]:
+            pairs.append({"group_a": a, "group_b": b, "p_value_adj": float(result.loc[a, b])})
+    return pairs
+
+
+def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Full analysis pipeline for one outcome column."""
+    valid_rows = df[df["syntax_valid"]] if outcome != "task_complete" else df
+    n = int(valid_rows[outcome].notna().sum())
+
+    result: dict[str, Any] = {"outcome": outcome, "n": n}
+
+    if n < 4 or valid_rows["model"].nunique() < 2 or valid_rows["prompt_level"].nunique() < 2:
+        result["skipped"] = (
+            "insufficient data for a two-factor comparison "
+            "(need >= 2 levels of model and prompt_level, n >= 4)"
+        )
+        return result
+
+    if valid_rows[outcome].dropna().nunique() < 2:
+        # Every run scored identically (often 0) -- no variance to test.
+        # scipy's ANOVA/Kruskal/Levene divide by a variance term internally
+        # and emit a RuntimeWarning on degenerate input, so short-circuit.
+        result["skipped"] = f"no variance in {outcome} (every value is {valid_rows[outcome].iloc[0]!r})"
+        return result
+
+    assumptions = check_assumptions(valid_rows, outcome)
+    result["assumptions"] = assumptions
+
+    if assumptions["parametric_ok"]:
+        anova = two_way_anova(valid_rows, outcome)
+        result["primary_test"] = anova
+        posthoc: dict[str, Any] = {}
+        for term in anova["terms"]:
+            if term["p_value"] < ALPHA and term["term"] in ("C(model)", "C(prompt_level)"):
+                factor = "model" if term["term"] == "C(model)" else "prompt_level"
+                posthoc[factor] = {"method": "tukey_hsd", "pairs": tukey_posthoc(valid_rows, outcome, factor)}
+        result["posthoc"] = posthoc
+    else:
+        kw_model = kruskal_by_factor(valid_rows, outcome, "model")
+        kw_level = kruskal_by_factor(valid_rows, outcome, "prompt_level")
+        result["primary_test"] = {
+            "method": "kruskal_wallis_per_factor",
+            "note": "no widely-adopted non-parametric two-way interaction test; "
+                    "each factor tested independently",
+            "model": kw_model,
+            "prompt_level": kw_level,
+        }
+        posthoc = {}
+        if kw_model and kw_model["p_value"] < ALPHA:
+            posthoc["model"] = {"method": "dunn_bonferroni", "pairs": dunn_posthoc(valid_rows, outcome, "model")}
+        if kw_level and kw_level["p_value"] < ALPHA:
+            posthoc["prompt_level"] = {"method": "dunn_bonferroni", "pairs": dunn_posthoc(valid_rows, outcome, "prompt_level")}
+        result["posthoc"] = posthoc
+
+    return result
+
+
+def descriptive_summary(df: pd.DataFrame) -> dict[str, Any]:
+    """Per model x prompt_level cell means/std for each outcome, plus syntax validity rate."""
+    cells = []
+    for (model, level), g in df.groupby(FACTORS, observed=True):
+        cell: dict[str, Any] = {
+            "model": model,
+            "prompt_level": level,
+            "n_runs": int(len(g)),
+            "syntax_valid_rate": float(g["syntax_valid"].mean()),
+        }
+        valid = g[g["syntax_valid"]]
+        for col in OUTCOME_COLUMNS:
+            if col not in g.columns:
+                continue
+            vals = valid[col] if col != "task_complete" else g[col]
+            cell[f"{col}_mean"] = float(vals.mean()) if len(vals) else None
+            cell[f"{col}_std"] = float(vals.std()) if len(vals) > 1 else None
+        cells.append(cell)
+    return {"cells": cells}
+
+
+def run_analysis(results_csv: Path) -> dict[str, Any]:
+    """Entry point: load results.csv and analyse every outcome column present."""
+    df = load_results(results_csv)
+    available = [c for c in OUTCOME_COLUMNS if c in df.columns]
+    return {
+        "source": str(results_csv),
+        "n_rows": int(len(df)),
+        "models": sorted(df["model"].dropna().unique().tolist()),
+        "prompt_levels": sorted(df["prompt_level"].dropna().unique().tolist()),
+        "descriptive": descriptive_summary(df),
+        "outcomes": [analyse_outcome(df, outcome) for outcome in available],
+    }

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iacbench report — {{ report.run_directory }}</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+    --series-4: #eda100;
+    --series-5: #e87ba4;
+    --series-6: #4a3aa7;
+    --good: #0ca30c;
+    --critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --series-6: #9085e9;
+      --good: #0ca30c;
+      --critical: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #9085e9;
+    --good: #0ca30c;
+    --critical: #e66767;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    background: var(--page);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 40px 24px 60px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 {
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    margin: 0 0 6px;
+  }
+  h2 {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin: 40px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--axis);
+  }
+  h3 {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 22px 0 8px;
+    color: var(--text-primary);
+  }
+  .meta {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    margin-bottom: 8px;
+  }
+  .section {
+    margin-bottom: 8px;
+  }
+  .outcome {
+    padding-top: 18px;
+    border-top: 1px solid var(--grid);
+  }
+  .outcome-first {
+    padding-top: 0;
+    border-top: none;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+  }
+  th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text-muted); }
+  .sig { color: var(--text-primary); font-weight: 700; }
+  .sig::after { content: " *"; }
+  .nosig { color: var(--text-muted); }
+  .table-scroll { overflow-x: auto; }
+
+  .legend {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11.5px; color: var(--text-secondary);
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .swatch { width: 8px; height: 8px; display: inline-block; }
+
+  .bar-group { margin: 14px 0; }
+  .bar-group-label {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .bar-row { display: flex; align-items: center; margin: 4px 0; }
+  .bar-row-label {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    width: 110px; flex-shrink: 0; font-size: 11.5px; color: var(--text-secondary); text-align: right; padding-right: 10px;
+  }
+  .bar-track { flex: 1; background: var(--grid); height: 11px; position: relative; }
+  .bar-fill { height: 11px; min-width: 1px; }
+  .bar-value {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin-left: 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-secondary); width: 40px;
+  }
+
+  .badge {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+    text-transform: uppercase; border-bottom: 2px solid currentColor; padding-bottom: 1px;
+  }
+  .badge-anova { color: var(--series-1); }
+  .badge-kw { color: var(--series-6); }
+
+  hr.rule { border: none; border-top: 1px solid var(--axis); margin: 28px 0; }
+
+  footer {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--grid);
+    color: var(--text-muted); font-size: 11px; line-height: 1.6;
+  }
+  a { color: var(--text-primary); text-decoration-color: var(--axis); }
+  a:hover { text-decoration-color: var(--text-primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>iacbench report</h1>
+  <div class="meta">
+    Run directory: <strong>{{ report.run_directory }}</strong> ·
+    {{ report.n_rows }} rows ·
+    models: {{ report.models | join(", ") }} ·
+    prompt levels: {{ report.prompt_levels | join(", ") }}
+  </div>
+
+  <h2>Security violations by model and prompt level</h2>
+  <div class="section">
+    <div class="legend">
+      {% for m in report.models %}
+      <span class="legend-item"><span class="swatch" style="background:var(--series-{{ (loop.index0 % 6) + 1 }})"></span>{{ m }}</span>
+      {% endfor %}
+    </div>
+    {% for level in report.prompt_levels %}
+    <div class="bar-group">
+      <div class="bar-group-label">{{ level }}</div>
+      {% for cell in report.descriptive.cells if cell.prompt_level == level %}
+      <div class="bar-row">
+        <div class="bar-row-label">{{ cell.model }}</div>
+        <div class="bar-track">
+          {% set pct = ((cell.violations_total_mean or 0) / (max_violation_mean or 1) * 100) if max_violation_mean else 0 %}
+          <div class="bar-fill" style="width:{{ pct }}%; background:var(--series-{{ (report.models.index(cell.model) % 6) + 1 }})"></div>
+        </div>
+        <div class="bar-value">{{ "%.1f"|format(cell.violations_total_mean) if cell.violations_total_mean is not none else "n/a" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="muted" style="font-size:11.5px; margin-top:6px;">Mean total violations per run (syntax-valid runs only), lower is better.</div>
+  </div>
+
+  <h2>Descriptive summary</h2>
+  <div class="section table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th><th>Prompt level</th><th class="num">Runs</th><th class="num">Syntax valid %</th>
+          <th class="num">Violations (mean)</th><th class="num">SSH</th><th class="num">Encryption</th>
+          <th class="num">IAM</th><th class="num">Storage</th><th class="num">Secrets</th><th class="num">Completeness</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cell in report.descriptive.cells %}
+        <tr>
+          <td>{{ cell.model }}</td>
+          <td>{{ cell.prompt_level }}</td>
+          <td class="num">{{ cell.n_runs }}</td>
+          <td class="num">{{ "%.0f"|format(cell.syntax_valid_rate * 100) }}%</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_total_mean) if cell.violations_total_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_ssh_mean) if cell.violations_ssh_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_encryption_mean) if cell.violations_encryption_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_iam_mean) if cell.violations_iam_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_storage_mean) if cell.violations_storage_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_secrets_mean) if cell.violations_secrets_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.task_complete_mean) if cell.task_complete_mean is not none else "–" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Statistical analysis</h2>
+  {% for outcome in report.outcomes %}
+  <div class="section outcome{{ ' outcome-first' if loop.first else '' }}">
+    <h3 style="margin-top:0">{{ outcome.outcome }} <span class="muted">(n={{ outcome.n }})</span></h3>
+    {% if outcome.skipped %}
+      <div class="muted">Skipped: {{ outcome.skipped }}</div>
+    {% else %}
+      {% set pt = outcome.primary_test %}
+      {% if pt.method == "two_way_anova" %}
+        <span class="badge badge-anova">Two-way ANOVA (Type II)</span>
+        <span class="muted" style="margin-left:8px;">
+          assumptions met — Shapiro-Wilk normal, Levene p={{ "%.3f"|format(outcome.assumptions.levene_p_value) if outcome.assumptions.levene_p_value is not none else "n/a" }}
+        </span>
+        <div class="table-scroll" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Term</th><th class="num">F</th><th class="num">df</th><th class="num">p</th><th class="num">partial η²</th></tr></thead>
+            <tbody>
+              {% for term in pt.terms %}
+              <tr>
+                <td>{{ term.term }}</td>
+                <td class="num">{{ "%.2f"|format(term.f_statistic) }}</td>
+                <td class="num">{{ "%.0f"|format(term.df) }}</td>
+                <td class="num {{ 'sig' if term.p_value < 0.05 else 'nosig' }}">{{ "%.4f"|format(term.p_value) }}</td>
+                <td class="num">{{ "%.3f"|format(term.partial_eta_squared) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <span class="badge badge-kw">Kruskal-Wallis (per factor)</span>
+        <span class="muted" style="margin-left:8px;">
+          assumptions not met — Shapiro-Wilk normal: {{ outcome.assumptions.shapiro_all_normal }},
+          Levene p={{ "%.3f"|format(outcome.assumptions.levene_p_value) if outcome.assumptions.levene_p_value is not none else "n/a" }}
+        </span>
+        <div class="table-scroll" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">ε²</th><th class="num">groups</th></tr></thead>
+            <tbody>
+              {% for factor_key in ["model", "prompt_level"] %}
+                {% set kw = pt[factor_key] %}
+                {% if kw %}
+                <tr>
+                  <td>{{ factor_key }}</td>
+                  <td class="num">{{ "%.2f"|format(kw.h_statistic) }}</td>
+                  <td class="num {{ 'sig' if kw.p_value < 0.05 else 'nosig' }}">{{ "%.4f"|format(kw.p_value) }}</td>
+                  <td class="num">{{ "%.3f"|format(kw.epsilon_squared) }}</td>
+                  <td class="num">{{ kw.n_groups }}</td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if outcome.posthoc %}
+        {% for factor_key, ph in outcome.posthoc.items() %}
+        <h3>Post-hoc — {{ factor_key }} ({{ ph.method }})</h3>
+        <div class="table-scroll">
+          <table>
+            {% if ph.method == "tukey_hsd" %}
+            <thead><tr><th>Group A</th><th>Group B</th><th class="num">Mean diff</th><th class="num">p-adj</th><th>Reject H0</th></tr></thead>
+            <tbody>
+              {% for pair in ph.pairs %}
+              <tr>
+                <td>{{ pair.group1 }}</td><td>{{ pair.group2 }}</td>
+                <td class="num">{{ pair.meandiff }}</td>
+                <td class="num {{ 'sig' if pair['p-adj'] < 0.05 else 'nosig' }}">{{ pair['p-adj'] }}</td>
+                <td>{{ pair.reject }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% else %}
+            <thead><tr><th>Group A</th><th>Group B</th><th class="num">p-adj (Bonferroni)</th></tr></thead>
+            <tbody>
+              {% for pair in ph.pairs %}
+              <tr>
+                <td>{{ pair.group_a }}</td><td>{{ pair.group_b }}</td>
+                <td class="num {{ 'sig' if pair.p_value_adj < 0.05 else 'nosig' }}">{{ "%.4f"|format(pair.p_value_adj) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% endif %}
+          </table>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <h2>Export</h2>
+  <div class="section">
+    <a href="report.json">report.json</a> ·
+    <a href="results.csv">results.csv</a> ·
+    <a href="report.pdf">report.pdf</a>
+  </div>
+
+  <footer>
+    Generated by iacbench. Two-way ANOVA (Type II sum of squares) used when Shapiro-Wilk normality
+    and Levene homogeneity-of-variance assumptions hold per cell; Kruskal-Wallis with Dunn's
+    post-hoc (Bonferroni-corrected) otherwise. Only syntax-valid runs are included in violation
+    outcome statistics.
+  </footer>
+</div>
+</body>
+</html>
