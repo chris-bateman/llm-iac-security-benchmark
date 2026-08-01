@@ -19,7 +19,9 @@ dependencies = [
 [project.optional-dependencies]
 ollama = ["ollama>=0.6.0"]
 pdf = ["weasyprint>=69.0"]
-dev = ["black>=26.0", "pylint>=4.0"]
+# Includes ollama/weasyprint so pylint can resolve their lazy, optional
+# imports in runner.py/report.py instead of flagging them as import-error.
+dev = ["black>=26.0", "pylint>=4.0", "iacbench[ollama,pdf]"]
 
 [project.scripts]
 iacbench = "iacbench.runner:main"
