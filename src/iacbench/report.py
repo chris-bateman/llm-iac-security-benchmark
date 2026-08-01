@@ -11,7 +11,7 @@ Produces three artefacts inside a results run directory:
 
 Usage:
     iacbench-report --output results/run1
-    iacbench-report --output results/run1 --no-pdf --index-root results
+    iacbench-report --output results/run1 --no-pdf --build-index
 """
 
 from __future__ import annotations
@@ -151,11 +151,10 @@ def main() -> int:
     )
     p.add_argument("--no-pdf", action="store_true", help="Skip PDF rendering")
     p.add_argument(
-        "--index-root",
-        type=Path,
-        default=None,
-        help="Also (re)write an index.html in this directory, listing every "
-        "subdirectory with a report.json (e.g. --index-root results)",
+        "--build-index",
+        action="store_true",
+        help="Also (re)write index.html in --output's parent directory, "
+        "listing every sibling run directory with a report.json",
     )
     args = p.parse_args()
 
@@ -163,8 +162,8 @@ def main() -> int:
     for kind, path in written.items():
         print(f"wrote {kind}: {path}")
 
-    if args.index_root:
-        index_path = build_index(args.index_root)
+    if args.build_index:
+        index_path = build_index(args.output.resolve().parent)
         print(f"wrote index: {index_path}")
 
     return 0

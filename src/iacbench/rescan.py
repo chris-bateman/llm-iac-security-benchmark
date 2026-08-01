@@ -20,12 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
-from iacbench.runner import (
-    CSV_COLUMNS,
-    DEFAULT_OUTPUT_DIR,
-    add_rubrics_module_arg,
-    load_expectations,
-)
+from iacbench.runner import CSV_COLUMNS, add_rubrics_module_arg, load_expectations
 
 
 def load_existing_timings(results_csv: Path) -> dict[str, float]:
@@ -41,9 +36,15 @@ def load_existing_timings(results_csv: Path) -> dict[str, float]:
 def main() -> int:
     """Entry point for the `iacbench-rescan` console script."""
     p = argparse.ArgumentParser(description="Re-scan existing raw .tf files.")
-    p.add_argument("--model", required=True, help="model tag for the CSV column")
+    p.add_argument("--model", required=True, help="Model tag for the CSV column")
     add_rubrics_module_arg(p)
-    p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR)
+    p.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="Existing run directory to re-scan, containing prompts-used.csv "
+        "(e.g. results/run1)",
+    )
     args = p.parse_args()
 
     expectations = load_expectations(args.rubrics_module)
