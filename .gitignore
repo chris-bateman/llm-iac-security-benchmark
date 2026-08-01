@@ -2,8 +2,6 @@
 output_*/
 results/
 
-# Personal project artefacts (research design, run notes, collected data) --
-# not part of the generic tool
 docs/
 
 # Secrets / environment
