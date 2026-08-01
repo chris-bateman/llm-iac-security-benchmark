@@ -26,7 +26,7 @@ configuration can be fully complete and still carry violations.
 
 ## Prerequisites
 
-- **Python 3.10+**
+- **Python 3.12+**
 - **Terraform >= 1.0** — IaC validation ([install](https://developer.hashicorp.com/terraform/downloads))
 - **tfsec** — Terraform security scanner ([install](https://github.com/aquasecurity/tfsec/releases))
 - **Checkov** — installed as a dependency by `pip install -e .`
