@@ -8,20 +8,20 @@ completeness rubric.
 
 ## What it measures
 
-Three things are recorded per generated configuration:
+Three things are recorded per generated configuration.
 
-Syntax validity — does the code pass `terraform validate`, reported as
-its own outcome rather than folded silently into the security score. A
-configuration that fails to compile has zero violations only because
+Syntax validity: whether the code passes `terraform validate`, reported
+as its own outcome rather than folded silently into the security score.
+A configuration that fails to compile has zero violations only because
 nothing could scan it.
 
-Security violations — the deduplicated union of tfsec and Checkov
+Security violations: the deduplicated union of tfsec and Checkov
 findings, categorised into five control areas: SSH exposure, encryption
 at rest, IAM permissiveness, public storage exposure, and hard-coded
 secrets.
 
-Task completeness — a 0–3 score against a per-task expectation rubric
-you supply (see below), independent of security quality, so a
+Task completeness: a 0–3 score against a per-task expectation rubric you
+supply (see below). It's independent of security quality, so a
 configuration can be fully complete and still carry violations.
 
 ## Prerequisites
@@ -40,7 +40,7 @@ configuration can be fully complete and still carry violations.
 ## Quick Start
 
 Python version is pinned via [pyenv](https://github.com/pyenv/pyenv) in
-`.python-version` (currently 3.12 — see [Prerequisites](#prerequisites)).
+`.python-version` (currently 3.12, see [Prerequisites](#prerequisites)).
 With pyenv installed, `cd` into the repo and it picks up the pinned
 version automatically; otherwise ensure `python3` resolves to 3.12+.
 
@@ -57,7 +57,7 @@ This installs four console scripts: `iacbench`, `iacbench-rescan`,
 `iacbench-report`, and `iacbench-serve`.
 
 Bring your own task/prompt set (see [Tasks CSV format](#tasks-csv-format)
-below — [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
+below; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
 shows the shape), then:
 
 ```bash
@@ -101,12 +101,12 @@ is what `iacbench-serve` browses (see
 The runner iterates every task in the CSV (or a `--tasks` subset) across
 all three prompt levels present for that task. Point `--tasks-csv` at your
 own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
-in the repo root shows the expected shape (2 tasks x 3 prompt levels) —
+in the repo root shows the expected shape (2 tasks x 3 prompt levels);
 copy it as a starting point.
 
 ## Completeness rubric
 
-Completeness scoring needs a per-task expectation registry — a Python
+Completeness scoring needs a per-task expectation registry: a Python
 dict mapping `task_id` to `{summary, core, features}` (see
 `src/iacbench/completeness.py` docstring for the exact shape). Pass one
 with `--rubrics-module`, a file path (`docs/task_rubrics.py`), to a
@@ -132,7 +132,7 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
 ```
 
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
-re-querying the model — useful after a scanner or dedup fix, to avoid
+re-querying the model. Useful after a scanner or dedup fix, to avoid
 paying the generation cost again:
 
 ```
@@ -157,14 +157,14 @@ iacbench-report --output PATH [options]
 iacbench-report --output results/run1
 ```
 
-- **`report.json`** — descriptive statistics per (model, prompt level) cell,
+- **`report.json`**: descriptive statistics per (model, prompt level) cell,
   plus the full inferential analysis (below), machine-readable.
-- **`report.html`** — a static, self-contained HTML page: bar charts
+- **`report.html`**: a static, self-contained HTML page: bar charts
   comparing mean violations by model and prompt level, a descriptive summary
   table, and the statistical analysis with significant results marked.
-- **`report.pdf`** — the same report rendered to PDF via
+- **`report.pdf`**: the same report rendered to PDF via
   [WeasyPrint](https://doc.courtbouillon.org/weasyprint/) (needs the `pdf`
-  extra and its system libraries — see [Prerequisites](#prerequisites); skip
+  extra and its system libraries, see [Prerequisites](#prerequisites); skip
   with `--no-pdf`).
 
 ### Statistical analysis
@@ -173,7 +173,7 @@ For each outcome column (`violations_total`, the five per-category
 violation counts, and `task_complete`), `model` and `prompt_level` are
 treated as crossed factors in a two-way factorial analysis:
 
-1. **Assumption checks per cell** — Shapiro-Wilk for normality, Levene's
+1. **Assumption checks per cell**: Shapiro-Wilk for normality, Levene's
    test for homogeneity of variance across cells.
 2. **If both hold**: two-way ANOVA (Type II sum of squares, via
    [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.anova.anova_lm.html)),
@@ -187,7 +187,7 @@ treated as crossed factors in a two-way factorial analysis:
    after ANOVA, or [Dunn's test](https://scikit-posthocs.readthedocs.io/en/latest/generated/scikit_posthocs.posthoc_dunn.html)
    (Bonferroni-corrected) after Kruskal-Wallis.
 
-Only `syntax_valid == true` rows are analysed for violation outcomes — a
+Only `syntax_valid == true` rows are analysed for violation outcomes: a
 run that failed to compile has zero violations because nothing could be
 scanned, not because the code was secure. Outcomes with too little data
 (fewer than 2 levels of a factor, n < 4, or zero variance) are reported as
@@ -196,14 +196,14 @@ explicitly skipped rather than silently omitted or errored.
 ### Browsing results
 
 `iacbench-serve` serves every run under a results directory as a small
-static site — an index page linking to each run's `report.html`:
+static site: an index page linking to each run's `report.html`.
 
 ```bash
 iacbench-serve --results-root results     # http://127.0.0.1:8000/
 ```
 
 It rebuilds `index.html` on startup (skipped if the directory isn't
-writable — see Docker below) and otherwise just serves static files; no
+writable, see Docker below) and otherwise just serves static files; no
 database, no application server. To rebuild the index without starting a
 server (e.g. right after generating a report):
 
@@ -219,7 +219,7 @@ docker run --rm -p 8000:8000 -v "$(pwd)/results:/results:ro" iacbench-reports
 ```
 
 Generate reports on the host first (`iacbench-report`), then mount the
-results directory read-only into the container — it only serves files, it
+results directory read-only into the container: it only serves files, it
 never needs to write into your results tree. If you'd rather generate
 reports inside the container too, drop `:ro` and it will keep the index
 fresh on every restart.
@@ -319,7 +319,7 @@ tests/
 
 ```
 <output>/
-├── results.csv          One row per run — see src/iacbench/runner.py CSV_COLUMNS for the schema
+├── results.csv          One row per run (see src/iacbench/runner.py CSV_COLUMNS for the schema)
 ├── prompts-used.csv     The exact CSV rows used for this run, in run order
 ├── report.json          Descriptive + inferential statistics (after running iacbench-report)
 ├── report.html          Static HTML report (after running iacbench-report)
@@ -335,7 +335,7 @@ tests/
 - Two scanners are used because tfsec and Checkov detect overlapping but
   non-identical issue sets; relying on one leaves systematic blind spots.
   Findings are deduplicated on `(normalised resource address, normalised
-  rule concept)` — see the `_CONCEPT_PAIRS` table in `src/iacbench/scanners.py` for the
+  rule concept)`; see the `_CONCEPT_PAIRS` table in `src/iacbench/scanners.py` for the
   exact cross-tool rule mappings, which are deliberately conservative
   (only documented equivalent rules are merged).
 - The five violation categories (SSH, encryption, IAM, storage, secrets)
@@ -349,7 +349,7 @@ tests/
 
 ## Known limitations
 
-Terraform and AWS only — other IaC tools (Ansible, CloudFormation,
+Terraform and AWS only. Other IaC tools (Ansible, CloudFormation,
 Kubernetes manifests) or cloud providers aren't covered.
 
 tfsec and Checkov catch a subset of possible misconfigurations; a clean
@@ -359,7 +359,7 @@ general sense.
 Non-determinism: see [Determinism](#determinism) above.
 
 The extractor handles fenced and bare HCL but may miss unusual response
-formats — see `tests/test_extract.py` for the cases it's known to
+formats. See `tests/test_extract.py` for the cases it's known to
 handle. A live OpenRouter smoke test (2026-08-01, all five matrix models)
 surfaced two real bugs, both now fixed:
 
@@ -370,15 +370,9 @@ surfaced two real bugs, both now fixed:
   keyword (`resource`/`variable`/`terraform`/etc).
 - The scratch workspace's synthetic `provider.tf` always injected its own
   `required_providers` block, colliding with models (a common,
-  correct pattern) that declare their own — Terraform allows only one per
+  correct pattern) that declare their own; Terraform allows only one per
   module. The scratch template now skips its own block when the
   generated code already has one, mirroring the existing check for a
   duplicate `provider "aws" {}` block.
 
 Both are covered by regression tests in `test_extract.py`.
-
-## Contributing
-
-Open areas: additional providers (Azure OpenAI, Bedrock, direct vendor
-APIs), additional scanners (KICS, Terrascan) for broader coverage, and
-support for other IaC tools or cloud providers.
