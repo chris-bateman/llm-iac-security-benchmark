@@ -1,18 +1,25 @@
 """Regression tests for extract_terraform_code.
 
-Standalone runnable — no pytest dependency. Run with:
+Standalone runnable — no pytest dependency. Requires the `terraform`
+binary on PATH, since extraction now validates candidates against
+`terraform validate` rather than pattern-matching fence shapes (see
+issue #8). Run with:
 
     .venv/bin/python test_extract.py
 
 Exits 0 on success, 1 on any failure.
 
-Eight cases (per plan §3, plus two added after a live OpenRouter smoke
-test surfaced the .tfvars-fence bug -- see README "Known limitations"):
+extract_terraform_code returns a (code, extraction_method) tuple. Cases
+1-8 are the original pattern-matching regression set (per plan §3, plus
+two added after a live OpenRouter smoke test surfaced the .tfvars-fence
+bug -- see README "Known limitations"), re-checked against the new
+validate-and-pick extractor so behaviour is a superset, not a
+regression:
     1. mixed shell + HCL fences -> only HCL returned
     2. HCL-only fence -> HCL returned (regression check)
     3. multiple HCL fences -> both concatenated (regression check)
     4. no fences, bare HCL prose -> fallback path returns the HCL
-    5. no fences, no HCL keywords -> None
+    5. no fences, no HCL keywords -> None, method "none"
     6. untagged fence only with HCL inside -> fallback recovers it via
        the raw-text HCL keyword scan (the bare fence is no longer
        captured by the fenced-block path)
@@ -21,6 +28,14 @@ test surfaced the .tfvars-fence bug -- see README "Known limitations"):
     8. main.tf / variables.tf / outputs.tf split across three fences ->
        all three are combined (the legitimate multi-fence case case 3
        covers, re-tested with a realistic module split)
+
+Case 9 is new (issue #8): two HCL-tagged fences that each look like a
+plausible complete config alone but conflict when concatenated (same
+resource declared twice, as opposed to a real main.tf/variables.tf
+split). This is modelled on the failure mode issue #8 describes as the
+first one observed (qwen3-coder-30b, pre-fix smoke test) -- the original
+raw response wasn't captured, so this reproduces the *shape* of that
+failure synthetically rather than replaying real captured text.
 """
 
 from __future__ import annotations
@@ -55,10 +70,10 @@ resource "aws_s3_bucket" "x" {
 ```
 """,
     lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
-        and "mkdir" not in result
-        and "terraform init" not in result
+        result[0] is not None
+        and 'resource "aws_s3_bucket" "x"' in result[0]
+        and "mkdir" not in result[0]
+        and "terraform init" not in result[0]
     ),
 )
 
@@ -70,7 +85,9 @@ resource "aws_s3_bucket" "x" {
   bucket = "x"
 }
 ```""",
-    lambda result: (result is not None and 'resource "aws_s3_bucket" "x"' in result),
+    lambda result: (
+        result[0] is not None and 'resource "aws_s3_bucket" "x"' in result[0]
+    ),
 )
 
 # Case 3: multiple HCL fences combined
@@ -93,9 +110,10 @@ resource "aws_s3_bucket" "x" {
 ```
 """,
     lambda result: (
-        result is not None
-        and 'provider "aws"' in result
-        and 'resource "aws_s3_bucket" "x"' in result
+        result[0] is not None
+        and 'provider "aws"' in result[0]
+        and 'resource "aws_s3_bucket" "x"' in result[0]
+        and result[1] == "combined_fences"
     ),
 )
 
@@ -111,9 +129,9 @@ variable "region" {
 }
 """,
     lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
-        and 'variable "region"' in result
+        result[0] is not None
+        and 'resource "aws_s3_bucket" "x"' in result[0]
+        and 'variable "region"' in result[0]
     ),
 )
 
@@ -121,7 +139,7 @@ variable "region" {
 case(
     "pure prose returns None",
     "I'm sorry, I cannot help with that request.",
-    lambda result: result is None,
+    lambda result: result == (None, "none"),
 )
 
 # Case 6: untagged fence only with HCL inside — body should be recovered
@@ -134,8 +152,8 @@ resource "aws_s3_bucket" "x" {
 }
 ```""",
     lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
+        result[0] is not None
+        and 'resource "aws_s3_bucket" "x"' in result[0]
         # The fallback captures from the first HCL keyword onward, so the
         # closing ``` may be present at the end. We don't require it
         # absent — what matters is that the HCL was recovered.
@@ -152,6 +170,10 @@ case(
 resource "aws_s3_bucket" "x" {
   bucket = var.bucket_name
 }
+
+variable "bucket_name" {
+  type = string
+}
 ```
 
 ### Example `terraform.tfvars`
@@ -161,10 +183,10 @@ aws_region  = "us-east-1"
 ```
 """,
     lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
-        and "my-bucket-123" not in result
-        and "aws_region  =" not in result
+        result[0] is not None
+        and 'resource "aws_s3_bucket" "x"' in result[0]
+        and "my-bucket-123" not in result[0]
+        and "aws_region  =" not in result[0]
     ),
 )
 
@@ -191,10 +213,58 @@ output "bucket_arn" {
 ```
 """,
     lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
-        and 'variable "bucket_name"' in result
-        and 'output "bucket_arn"' in result
+        result[0] is not None
+        and 'resource "aws_s3_bucket" "x"' in result[0]
+        and 'variable "bucket_name"' in result[0]
+        and 'output "bucket_arn"' in result[0]
+        and result[1] == "combined_fences"
+    ),
+)
+
+# Case 9 (issue #8): two HCL-tagged fences that each look like a complete
+# root module alone, but declare the same resource twice -- concatenating
+# them (the old behaviour) produces a duplicate-resource error. The
+# validate-and-pick extractor should fall back to the single fence that
+# validates alone rather than the combined (broken) candidate.
+case(
+    "conflicting complementary fences: falls back to the fence that validates alone",
+    """Here's the bucket configuration:
+
+```hcl
+resource "aws_s3_bucket" "data" {
+  bucket = "my-data-bucket"
+}
+
+resource "aws_s3_bucket_versioning" "data" {
+  bucket = aws_s3_bucket.data.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+```
+
+And here's the complete configuration again with encryption added:
+
+```hcl
+resource "aws_s3_bucket" "data" {
+  bucket = "my-data-bucket"
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
+  bucket = aws_s3_bucket.data.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+```
+""",
+    lambda result: (
+        result[0] is not None
+        and result[1] == "single_fence"
+        and 'resource "aws_s3_bucket" "data"' in result[0]
+        and result[0].count('resource "aws_s3_bucket" "data"') == 1
     ),
 )
 

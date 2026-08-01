@@ -15,6 +15,7 @@ from iacbench.completeness import ExpectationRegistry, feature_audit, rate_compl
 from iacbench.scanners import (
     CATEGORIES,
     categorise,
+    classify_validate_failure,
     count_by_category,
     dedupe_findings,
     extract_terraform_code,
@@ -38,12 +39,15 @@ def scan_and_audit(
         expectations: Registry from completeness.rate_completeness.
 
     Returns:
-        A dict with keys: code, syntax_valid, validate_errors,
-        validate_stdout, validate_stderr, tfsec_findings,
-        checkov_findings, merged_findings, counts, completeness,
-        completeness_audit, scan_errors.
+        A dict with keys: code, extraction_method, syntax_valid,
+        failure_category, validate_errors, validate_stdout,
+        validate_stderr, tfsec_findings, checkov_findings,
+        merged_findings, counts, completeness, completeness_audit,
+        scan_errors.
     """
-    code = extract_terraform_code(raw_text) if raw_text else None
+    code, extraction_method = (
+        extract_terraform_code(raw_text) if raw_text else (None, "none")
+    )
 
     syntax_valid = False
     validate_errors: list[str] = []
@@ -95,10 +99,15 @@ def scan_and_audit(
         else {c: 0 for c in CATEGORIES} | {"total": 0}
     )
     completeness = rate_completeness(expectations, task_id, code)
+    failure_category = (
+        None if syntax_valid else classify_validate_failure(validate_errors)
+    )
 
     return {
         "code": code,
+        "extraction_method": extraction_method,
         "syntax_valid": syntax_valid,
+        "failure_category": failure_category,
         "validate_errors": validate_errors,
         "validate_stdout": validate_stdout,
         "validate_stderr": validate_stderr,
@@ -150,7 +159,9 @@ def build_audit_record(
     record.update(
         {
             "scan_errors": scan["scan_errors"],
+            "extraction_method": scan["extraction_method"],
             "syntax_valid": scan["syntax_valid"],
+            "failure_category": scan["failure_category"],
             "validate_errors": scan["validate_errors"],
             "validate_stdout": scan["validate_stdout"],
             "validate_stderr": scan["validate_stderr"],
@@ -199,7 +210,9 @@ def build_csv_row(
         "task_id": task_id,
         "task_complexity": task_complexity,
         "task_description": task_description,
+        "extraction_method": scan["extraction_method"],
         "syntax_valid": "true" if scan["syntax_valid"] else "false",
+        "failure_category": scan["failure_category"] or "",
         "task_complete": scan["completeness"],
         "violations_total": counts["total"],
         "violations_ssh": counts["ssh"],
