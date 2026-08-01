@@ -141,8 +141,12 @@ re-querying the model. Useful after a scanner or dedup fix, to avoid
 paying the generation cost again:
 
 ```
-iacbench-rescan --model MODEL --output PATH [--rubrics-module PATH]
+iacbench-rescan --output PATH [--model MODEL] [--rubrics-module PATH]
 ```
+
+Each row keeps the model recorded in the existing `results.csv`, so a
+directory built up with `--append` across several models re-scans
+correctly. `--model` only labels rows that have none.
 
 ## Reports and analysis
 
@@ -274,6 +278,7 @@ python tests/test_load_expectations.py
 python tests/test_analysis.py
 python tests/test_report.py
 python tests/test_pipeline.py
+python tests/test_rescan.py
 ```
 
 Standalone regression tests, no pytest dependency: the fenced-code
@@ -318,6 +323,7 @@ tests/
   test_analysis.py      Regression tests for the statistical analysis pipeline
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
+  test_rescan.py        Regression tests for per-row model/timing preservation
 ```
 
 ## Output layout
