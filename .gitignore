@@ -4,6 +4,9 @@ results/
 
 docs/
 
+# Real task/prompt data
+/tasks_and_prompts.csv
+
 # Secrets / environment
 .env
 .env.*

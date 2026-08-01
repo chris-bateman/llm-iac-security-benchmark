@@ -128,7 +128,19 @@
   .sig { color: var(--text-primary); font-weight: 700; }
   .sig::after { content: " *"; }
   .nosig { color: var(--text-muted); }
-  .table-scroll { overflow-x: auto; }
+  .table-scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    background:
+      linear-gradient(to right, var(--page) 0%, transparent 30px) left / 30px 100% no-repeat local,
+      linear-gradient(to left, var(--page) 0%, transparent 30px) right / 30px 100% no-repeat local,
+      linear-gradient(to right, rgba(0,0,0,0.12), transparent 30px) left / 30px 100% no-repeat scroll,
+      linear-gradient(to left, rgba(0,0,0,0.12), transparent 30px) right / 30px 100% no-repeat scroll;
+    background-attachment: local, local, scroll, scroll;
+  }
+  .table-scroll::-webkit-scrollbar { height: 8px; }
+  .table-scroll::-webkit-scrollbar-track { background: var(--grid); }
+  .table-scroll::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
 
   .legend {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
