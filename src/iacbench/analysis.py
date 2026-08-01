@@ -220,7 +220,10 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         # Every run scored identically (often 0) -- no variance to test.
         # scipy's ANOVA/Kruskal/Levene divide by a variance term internally
         # and emit a RuntimeWarning on degenerate input, so short-circuit.
-        result["skipped"] = f"no variance in {outcome} (every value is {valid_rows[outcome].iloc[0]!r})"
+        constant_value = valid_rows[outcome].iloc[0]
+        if hasattr(constant_value, "item"):  # numpy scalar -> plain Python
+            constant_value = constant_value.item()
+        result["skipped"] = f"no variance in {outcome} (every value is {constant_value!r})"
         return result
 
     assumptions = check_assumptions(valid_rows, outcome)
