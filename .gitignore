@@ -1,0 +1,48 @@
+# Legacy prototype output directories
+output_*/
+results/
+
+docs/
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_rsa
+*_rsa.pub
+credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.bak
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Terraform (from temp workspaces that shouldn't be committed)
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+
