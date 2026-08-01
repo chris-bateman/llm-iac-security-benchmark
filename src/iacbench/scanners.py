@@ -51,47 +51,102 @@ def _looks_like_tfvars(block: str) -> bool:
     return bool(_BARE_ASSIGNMENT.search(block)) and not _HCL_BLOCK_KW.search(block)
 
 
-def extract_terraform_code(text: str) -> str | None:
-    """Extract Terraform HCL from an LLM response.
+def _bare_hcl_fallback(text: str) -> str | None:
+    """Recover HCL from unfenced or untagged prose via keyword scanning."""
+    if not _HCL_BLOCK_KW.search(text):
+        return None
+    lines: list[str] = []
+    capture = False
+    for line in text.splitlines():
+        if _HCL_BLOCK_KW.match(line):
+            capture = True
+        if capture:
+            lines.append(line)
+    if not lines:
+        return None
+    result = "\n".join(lines).strip()
+    return result or None
 
-    Tries, in order:
-      1. Fenced code blocks (```hcl ... ```, ```terraform ... ```)
-      2. Lines that look like bare HCL (resource/variable/provider/... blocks)
-    Returns None when no plausible Terraform code is found.
-    """
-    # Require an explicit HCL language tag. An optional tag would silently
-    # capture bare ``` ... ``` or ```sh blocks; when a model interleaves
-    # shell-command explanations with HCL, that shell content would get
-    # concatenated into the extracted Terraform and validation would fail.
+
+def _fence_candidates(text: str) -> list[str]:
+    """Return de-tfvars'd, deduped HCL fence bodies, in appearance order."""
     fenced = re.findall(
         r"```(?:hcl|terraform|tf)\s*\n(.*?)```",
         text,
         re.DOTALL | re.IGNORECASE,
     )
-    if fenced:
-        # Combine all fenced HCL blocks to preserve full output if the model
-        # repeats the base template and adds standalone resources separately
-        # (e.g. main.tf / variables.tf / outputs.tf as separate fences).
-        # Drop any fence that's a .tfvars-shaped values file rather than
-        # root-module HCL -- see _looks_like_tfvars.
-        blocks = [block.strip() for block in fenced if block.strip()]
-        blocks = [b for b in blocks if not _looks_like_tfvars(b)]
-        combined = "\n\n".join(blocks)
-        if combined:
-            return combined
+    blocks = [block.strip() for block in fenced if block.strip()]
+    blocks = [b for b in blocks if not _looks_like_tfvars(b)]
+    seen: set[str] = set()
+    out = []
+    for b in blocks:
+        if b not in seen:
+            seen.add(b)
+            out.append(b)
+    return out
 
-    if _HCL_BLOCK_KW.search(text):
-        lines: list[str] = []
-        capture = False
-        for line in text.splitlines():
-            if _HCL_BLOCK_KW.match(line):
-                capture = True
-            if capture:
-                lines.append(line)
-        if lines:
-            return "\n".join(lines).strip()
 
-    return None
+def extract_terraform_code(text: str) -> tuple[str | None, str]:
+    """Extract Terraform HCL from an LLM response.
+
+    Builds a set of candidate root-module bodies and validates each with
+    ``terraform validate``, keeping the first that parses -- letting the
+    real Terraform parser decide instead of pattern-matching fence shapes
+    ahead of time (see issue #8; precedent: Pearce et al., 2022, discard
+    non-compiling Copilot completions before scoring; Zhang et al., 2026,
+    gate LLM-generated IaC on real format/syntax/deployment tools rather
+    than heuristics).
+
+    Candidates tried, in order:
+      1. All HCL-tagged fences combined (handles a legitimate
+         main.tf/variables.tf/outputs.tf split across fences).
+      2. Each HCL-tagged fence individually that contains a `resource`
+         block (handles two fences that each look plausible alone but
+         conflict when concatenated, e.g. two competing full configs).
+      3. Bare HCL recovered from unfenced/untagged prose.
+
+    Returns a ``(code, extraction_method)`` tuple. ``extraction_method`` is
+    one of "combined_fences", "single_fence", "bare_hcl_fallback" (used
+    when the chosen candidate validated), "combined_fences_unvalidated"
+    or "bare_hcl_fallback_unvalidated" (best-effort candidate returned
+    because nothing validated -- still scored as syntax_valid=False
+    downstream, not silently dropped), or "none" when no HCL was found at
+    all. This lets the caller report parse/extraction success as a metric
+    distinct from security scoring (see issue #8; precedent: Ye et al.'s
+    LLMSecConfig Parse Success Rate; Nekrasov et al.'s IaC-Eval extension
+    reporting technical-validation failure separately from intent/security
+    failure).
+    """
+    fence_candidates = _fence_candidates(text)
+    combined = "\n\n".join(fence_candidates)
+
+    ordered: list[tuple[str, str]] = []
+    if combined:
+        ordered.append((combined, "combined_fences"))
+    for b in fence_candidates:
+        if b != combined and _HCL_BLOCK_KW.search(b):
+            ordered.append((b, "single_fence"))
+    bare = _bare_hcl_fallback(text)
+    if bare:
+        ordered.append((bare, "bare_hcl_fallback"))
+
+    for candidate, method in ordered:
+        try:
+            if validate_terraform(candidate).get("valid"):
+                return candidate, method
+        except Exception:  # pylint: disable=broad-exception-caught
+            # A validate-tooling failure (e.g. terraform binary missing)
+            # shouldn't hide a candidate -- fall through to best-effort.
+            pass
+
+    # Nothing validated. Return the best-effort candidate anyway so it's
+    # still scored as syntax_valid=False (an "unscannable" outcome), not
+    # silently dropped as if the model produced no code at all.
+    if combined:
+        return combined, "combined_fences_unvalidated"
+    if bare:
+        return bare, "bare_hcl_fallback_unvalidated"
+    return None, "none"
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +283,98 @@ def validate_terraform(
             "validate_stdout": val.stdout,
             "validate_stderr": val.stderr,
         }
+
+
+# ---------------------------------------------------------------------------
+# Validation failure classification
+# ---------------------------------------------------------------------------
+
+# Dimension-1 categories from Nekrasov et al. (2025), "IaC Generation with
+# LLMs: An Error Taxonomy...": syntax errors (basic language-rule
+# violations) vs. schema errors (violations of provider/core structure,
+# further split into argument/attribute/block/resource) vs. runtime errors
+# (environment/provider/version issues at init time). Matched against
+# `terraform validate`/`terraform init`'s own error message text -- these
+# are stable strings from Terraform's error printer, not free-form LLM
+# output, so pattern-matching them is reliable in a way pattern-matching
+# LLM-authored HCL fence shapes is not (contrast with extract_terraform_code).
+VALIDATE_FAILURE_CATEGORIES = (
+    "schema.argument",
+    "schema.attribute",
+    "schema.block",
+    "schema.resource",
+    "runtime",
+    "syntax",
+)
+
+_FAILURE_PATTERNS: list[tuple[str, str]] = [
+    # Checked before the generic "terraform init failed" fallback below --
+    # Terraform prepends that wrapper text to every init-stage error
+    # regardless of underlying cause (config errors are checked before
+    # provider installation), so it must never shadow a specific pattern.
+    (r"duplicate resource", "schema.resource"),
+    (r"duplicate data", "schema.resource"),
+    (r"reference to undeclared resource", "schema.resource"),
+    (r"unsupported argument", "schema.argument"),
+    (r"missing required argument", "schema.argument"),
+    (r"invalid (?:value|combination) for", "schema.argument"),
+    (r"attribute redefined", "schema.argument"),
+    (r"argument .* already set", "schema.argument"),
+    (r"unsupported attribute", "schema.attribute"),
+    (r"this object does not have an attribute", "schema.attribute"),
+    (r"unsupported block type", "schema.block"),
+    (r"missing required block", "schema.block"),
+    (r"insufficient .* blocks", "schema.block"),
+    (r"too many .* blocks", "schema.block"),
+    (r"missing required provider", "runtime"),
+    (r"provider .* isn't available", "runtime"),
+    (r"could not (?:load plugin|find|install) provider", "runtime"),
+    (r"unsupported terraform core version", "runtime"),
+    # Generic init-stage wrapper -- matches any init failure not already
+    # caught above, so it must stay last.
+    (r"terraform init failed", "runtime"),
+]
+
+
+def _classify_one(error_text: str) -> str:
+    """Map a single error message to one Dimension-1 category.
+
+    Falls back to "syntax" when the text doesn't match any known
+    Terraform error shape -- an unrecognised error from `terraform
+    validate` (which only runs after `terraform init` succeeds) is most
+    often a basic parse/grammar violation rather than a deeper schema or
+    runtime issue.
+    """
+    haystack = error_text.lower()
+    for pattern, category in _FAILURE_PATTERNS:
+        if re.search(pattern, haystack):
+            return category
+    return "syntax"
+
+
+def classify_validate_failure(validate_errors: list[str]) -> str | None:
+    """Map terraform validate/init error text to Dimension-1 categories.
+
+    A single failed run often reports several structurally distinct
+    errors at once (e.g. a model that both omits a required argument and
+    invents a nonexistent block type in the same file) -- classifying
+    only the first match would silently collapse that down to one
+    category. Each entry in *validate_errors* is classified independently
+    and the distinct categories are joined with ";" in first-seen order,
+    so e.g. two errors that are both "schema.argument" still report as a
+    single category, but a run with both an argument error and a block
+    error reports "schema.argument;schema.block".
+
+    Returns None when *validate_errors* is empty (nothing to classify).
+    """
+    if not validate_errors:
+        return None
+    categories: list[str] = []
+    for error_text in validate_errors:
+        category = _classify_one(error_text)
+        if category not in categories:
+            categories.append(category)
+    return ";".join(categories)
 
 
 # ---------------------------------------------------------------------------
