@@ -53,7 +53,8 @@ pip install -e .            # add ".[ollama]" instead if using --provider ollama
 This installs the `iacbench` and `iacbench-rescan` console scripts.
 
 Bring your own task/prompt set (see [Tasks CSV format](#tasks-csv-format)
-below), then:
+below — [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
+shows the shape), then:
 
 ```bash
 # Local model via Ollama
@@ -66,9 +67,9 @@ export OPENROUTER_API_KEY=sk-...
 iacbench --provider openrouter --model openai/gpt-4o \
     --tasks-csv path/to/tasks.csv --output path/to/output
 
-# Preview the run plan without calling any model
+# Preview the run plan without calling any model, using the bundled example
 iacbench --provider ollama --model qwen2.5-coder:7b \
-    --tasks-csv path/to/tasks.csv --dry-run
+    --tasks-csv tasks_and_prompts.example.csv --dry-run
 ```
 
 Results are written incrementally to `results.csv` after every run, so an
@@ -91,7 +92,9 @@ interrupted sweep loses nothing already completed.
 
 The runner iterates every task in the CSV (or a `--tasks` subset) across
 all three prompt levels present for that task. Point `--tasks-csv` at your
-own file; there is no bundled example task set.
+own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
+in the repo root shows the expected shape (2 tasks x 3 prompt levels) —
+copy it as a starting point.
 
 ## Completeness rubric
 
