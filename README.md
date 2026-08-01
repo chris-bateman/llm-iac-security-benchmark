@@ -26,6 +26,11 @@ configuration can be fully complete and still carry violations.
 
 ## Prerequisites
 
+The generation/scanning pipeline (`iacbench`, `iacbench-rescan`,
+`iacbench-report`) is supported natively — install the following on the
+host. Docker is only used for the report viewer (see
+[Running the viewer in a container](#running-the-viewer-in-a-container)).
+
 - **Python 3.12+**
 - **Terraform >= 1.0** — IaC validation ([install](https://developer.hashicorp.com/terraform/downloads))
 - **tfsec** — Terraform security scanner ([install](https://github.com/aquasecurity/tfsec/releases))
