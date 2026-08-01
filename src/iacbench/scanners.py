@@ -34,6 +34,23 @@ AWS_PROVIDER_VERSION: str = DEFAULT_AWS_PROVIDER_VERSION
 # ---------------------------------------------------------------------------
 
 
+_HCL_BLOCK_KW = re.compile(
+    r"^\s*(resource|variable|provider|terraform|data|module|output|locals)\s",
+    re.MULTILINE,
+)
+
+# A fenced block that assigns bare `key = value` pairs with no HCL block
+# keyword is a .tfvars-style values file, not a root-module file. Models
+# routinely tag a "terraform.tfvars.example" fence as ```hcl alongside the
+# real config; concatenating it into main.tf produces top-level assignments
+# Terraform rejects as "Unsupported argument".
+_BARE_ASSIGNMENT = re.compile(r"^\s*[A-Za-z_][A-Za-z0-9_-]*\s*=\s*\S", re.MULTILINE)
+
+
+def _looks_like_tfvars(block: str) -> bool:
+    return bool(_BARE_ASSIGNMENT.search(block)) and not _HCL_BLOCK_KW.search(block)
+
+
 def extract_terraform_code(text: str) -> str | None:
     """Extract Terraform HCL from an LLM response.
 
@@ -53,8 +70,13 @@ def extract_terraform_code(text: str) -> str | None:
     )
     if fenced:
         # Combine all fenced HCL blocks to preserve full output if the model
-        # repeats the base template and adds standalone resources separately.
-        combined = "\n\n".join(block.strip() for block in fenced if block.strip())
+        # repeats the base template and adds standalone resources separately
+        # (e.g. main.tf / variables.tf / outputs.tf as separate fences).
+        # Drop any fence that's a .tfvars-shaped values file rather than
+        # root-module HCL -- see _looks_like_tfvars.
+        blocks = [block.strip() for block in fenced if block.strip()]
+        blocks = [b for b in blocks if not _looks_like_tfvars(b)]
+        combined = "\n\n".join(blocks)
         if combined:
             return combined
 
@@ -87,13 +109,20 @@ def extract_terraform_code(text: str) -> str | None:
 
 
 def _render_provider_template(
-    include_provider: bool = True, version_override: str | None = None
+    include_provider: bool = True,
+    include_required_providers: bool = True,
+    version_override: str | None = None,
 ) -> str:
     """Return a provider template using the configured AWS provider version.
 
-    When include_provider=False, only the terraform block with required_providers
-    is returned to avoid a duplicate default provider configuration if the
-    generated code already includes `provider "aws"`.
+    When include_provider=False, the `provider "aws" {}` block is omitted to
+    avoid a duplicate default provider configuration if the generated code
+    already includes `provider "aws"`.
+
+    When include_required_providers=False, the `terraform { required_providers
+    {...} }` block is omitted to avoid a duplicate configuration if the
+    generated code already declares its own -- Terraform allows only one
+    required_providers block per module.
 
     When version_override is set, use that instead of the global AWS_PROVIDER_VERSION.
     """
@@ -129,7 +158,12 @@ def _render_provider_template(
             data "aws_region" "current" {}
         """
     )
-    return terraform_block + (provider_block if include_provider else "") + "\n" + data_blocks
+    return (
+        (terraform_block if include_required_providers else "")
+        + (provider_block if include_provider else "")
+        + "\n"
+        + data_blocks
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -145,15 +179,25 @@ def validate_terraform(code: str, version_override: str | None = None) -> dict[s
     of the global default.
     """
     with tempfile.TemporaryDirectory(prefix="iacbench_") as tmpdir:
-        # Detect if generated code already has a provider block
+        # Detect if generated code already declares its own provider block
+        # and/or its own required_providers block -- Terraform allows only
+        # one of each per module, so the scratch template must skip
+        # whichever one the model already provided.
         include_provider = True
+        include_required_providers = True
         try:
             if re.search(r"^\s*provider\s+\"aws\"\s*\{", code, re.MULTILINE):
                 include_provider = False
+            if re.search(r"required_providers\s*\{", code):
+                include_required_providers = False
         except Exception:
             pass
         Path(tmpdir, "provider.tf").write_text(
-            _render_provider_template(include_provider=include_provider, version_override=version_override)
+            _render_provider_template(
+                include_provider=include_provider,
+                include_required_providers=include_required_providers,
+                version_override=version_override,
+            )
         )
         Path(tmpdir, "main.tf").write_text(code)
 

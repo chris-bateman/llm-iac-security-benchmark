@@ -130,6 +130,33 @@ paying the generation cost again:
 iacbench-rescan --model MODEL [--rubrics-module PATH] [--output PATH]
 ```
 
+## Model matrix
+
+The full collection run uses one model per major LLM family, all reachable
+through OpenRouter, split closed / open-weight. Exact identifiers are
+pinned in [`models.json`](models.json):
+
+| Family | Model slug | Class |
+|---|---|---|
+| OpenAI | `openai/gpt-5.3-codex` | closed |
+| Google Gemini | `google/gemini-3.6-flash` | closed |
+| Anthropic Claude | `anthropic/claude-sonnet-5` | closed |
+| Meta Llama | `meta-llama/llama-4-scout` | open-weight |
+| Qwen | `qwen/qwen3-coder-next` | open-weight |
+
+Selected 2026-08-01, checked against each vendor's model docs and the
+[OpenRouter models API](https://openrouter.ai/api/v1/models) for a
+current, stable, code-capable release per family (not a preview trim,
+not the newest flagship). Hosted models change without notice, so
+re-check before reusing these slugs and bump `selection_date` if they do.
+Mistral (`mistralai/codestral-2508`) was tried first but returned HTTP
+404 "no endpoints available matching your guardrail restrictions and
+data policy" under this account's OpenRouter privacy settings — swapped
+for Qwen rather than changing account-wide privacy settings for one slot.
+
+`models.json` also lists the local `--provider ollama` model set used
+for lightweight rehearsals and smoke tests (Qwen-family coder models).
+
 ## Determinism
 
 Both providers are called at `temperature=0` with a fixed `seed`. This is
@@ -206,7 +233,23 @@ general sense.
 Non-determinism: see [Determinism](#determinism) above.
 
 The extractor handles fenced and bare HCL but may miss unusual response
-formats — see `src/iacbench/test_extract.py` for the cases it's known to handle.
+formats — see `src/iacbench/test_extract.py` for the cases it's known to
+handle. A live OpenRouter smoke test (2026-08-01, all five matrix models)
+surfaced two real bugs, both now fixed:
+
+- A model-emitted `terraform.tfvars` example fence tagged ```hcl the same
+  as the real config was getting concatenated into `main.tf`, producing
+  bogus "Unsupported argument" errors. The extractor now drops fenced
+  blocks that are bare `key = value` assignments with no HCL block
+  keyword (`resource`/`variable`/`terraform`/etc).
+- The scratch workspace's synthetic `provider.tf` always injected its own
+  `required_providers` block, colliding with models (a common,
+  correct pattern) that declare their own — Terraform allows only one per
+  module. The scratch template now skips its own block when the
+  generated code already has one, mirroring the existing check for a
+  duplicate `provider "aws" {}` block.
+
+Both are covered by regression tests in `test_extract.py`.
 
 ## Contributing
 

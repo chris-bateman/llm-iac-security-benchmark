@@ -6,7 +6,8 @@ Standalone runnable — no pytest dependency. Run with:
 
 Exits 0 on success, 1 on any failure.
 
-Six cases (per plan §3):
+Eight cases (per plan §3, plus two added after a live OpenRouter smoke
+test surfaced the .tfvars-fence bug -- see README "Known limitations"):
     1. mixed shell + HCL fences -> only HCL returned
     2. HCL-only fence -> HCL returned (regression check)
     3. multiple HCL fences -> both concatenated (regression check)
@@ -15,6 +16,11 @@ Six cases (per plan §3):
     6. untagged fence only with HCL inside -> fallback recovers it via
        the raw-text HCL keyword scan (the bare fence is no longer
        captured by the fenced-block path)
+    7. main config + trailing terraform.tfvars fence -> the .tfvars fence
+       is dropped, only the root-module HCL is returned
+    8. main.tf / variables.tf / outputs.tf split across three fences ->
+       all three are combined (the legitimate multi-fence case case 3
+       covers, re-tested with a realistic module split)
 """
 
 from __future__ import annotations
@@ -137,6 +143,62 @@ resource "aws_s3_bucket" "x" {
         # The fallback captures from the first HCL keyword onward, so the
         # closing ``` may be present at the end. We don't require it
         # absent — what matters is that the HCL was recovered.
+    ),
+)
+
+
+# Case 7: main config + a trailing terraform.tfvars example fence, both
+# tagged ```hcl -- reproduces the shape returned live by OpenAI, Gemini,
+# and Claude models via OpenRouter (2026-08-01 smoke test).
+case(
+    "main config + terraform.tfvars fence: tfvars fence dropped",
+    """```hcl
+resource "aws_s3_bucket" "x" {
+  bucket = var.bucket_name
+}
+```
+
+### Example `terraform.tfvars`
+```hcl
+bucket_name = "my-bucket-123"
+aws_region  = "us-east-1"
+```
+""",
+    lambda result: (
+        result is not None
+        and 'resource "aws_s3_bucket" "x"' in result
+        and "my-bucket-123" not in result
+        and "aws_region  =" not in result
+    ),
+)
+
+# Case 8: a legitimate module split (main.tf / variables.tf / outputs.tf)
+# across three separate ```hcl fences -- must still be combined in full.
+case(
+    "main.tf / variables.tf / outputs.tf split is combined in full",
+    """```hcl
+resource "aws_s3_bucket" "x" {
+  bucket = var.bucket_name
+}
+```
+
+```hcl
+variable "bucket_name" {
+  type = string
+}
+```
+
+```hcl
+output "bucket_arn" {
+  value = aws_s3_bucket.x.arn
+}
+```
+""",
+    lambda result: (
+        result is not None
+        and 'resource "aws_s3_bucket" "x"' in result
+        and 'variable "bucket_name"' in result
+        and 'output "bucket_arn"' in result
     ),
 )
 
