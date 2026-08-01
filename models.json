@@ -10,15 +10,5 @@
             "meta": "meta-llama/llama-4-scout",
             "qwen": "qwen/qwen3-coder-next"
         }
-    },
-    "local_rehearsal": {
-        "provider": "ollama",
-        "models": [
-            "qwen3-coder-next:latest",
-            "qwen3-coder:30b",
-            "qwen3-next:80b",
-            "qwen2.5-coder:7b",
-            "qwen2.5-coder:14b"
-        ]
     }
 }
