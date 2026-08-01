@@ -112,11 +112,51 @@ copy it as a starting point.
 ## Completeness rubric
 
 Completeness scoring needs a per-task expectation registry: a Python
-dict mapping `task_id` to `{summary, core, features}` (see
-`src/iacbench/completeness.py` docstring for the exact shape). Pass one
-with `--rubrics-module`, a file path (`docs/task_rubrics.py`), to a
-module exposing `TASK_EXPECTATIONS`. Omit it to skip completeness
-scoring (every syntax-valid run is then rated `1`).
+dict mapping `task_id` to `{summary, core, features}`. Pass one with
+`--rubrics-module`, a file path, to a module exposing
+`TASK_EXPECTATIONS`. Omit it to skip completeness scoring (every
+syntax-valid run is then rated `1`).
+
+Rubrics are research design, not tool code, so they live in `rubrics/`
+rather than inside the installable package. Two are provided:
+
+| File | Purpose |
+| --- | --- |
+| `rubrics/example_rubrics.py` | Two-task template — copy this to start |
+| `rubrics/task_rubrics.py` | The full ASH510 20-task registry (`T01`–`T20`) |
+
+### Writing your own
+
+```bash
+cp rubrics/example_rubrics.py rubrics/my_rubrics.py
+iacbench-rescan --rubrics-module rubrics/my_rubrics.py --output results/run1
+```
+
+Each entry has three keys:
+
+- **`summary`** — one-line description, surfaced in logs and `_audit/`.
+- **`core`** — resource type strings. *All* must appear for a score of
+  `2` or better.
+- **`features`** — `(label, predicate)` pairs. Each predicate receives
+  the **lowercased** Terraform source and returns a bool. All must pass
+  for a score of `3`.
+
+Scores are `0` (no parseable Terraform), `1` (parses, core resource
+missing), `2` (core present, features missing), `3` (fully addresses the
+task).
+
+Two rules matter for defensible results:
+
+1. **Author expectations pre-hoc** — before inspecting any model output,
+   and apply them unchanged across every run. Tuning a rubric after
+   seeing results makes the completeness figures unpublishable.
+2. **Keep predicates permissive** — they detect *"the model attempted
+   this feature"*, not whether it did so correctly. Security correctness
+   is measured separately by the scanners.
+
+A `task_id` present in your `--tasks-csv` but absent from
+`TASK_EXPECTATIONS` is rated `1`, never `2` or `3`. If completeness
+scores look suspiciously flat, check for a task ID mismatch first.
 
 ## CLI reference
 
@@ -326,6 +366,10 @@ src/iacbench/
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports
   templates/        Jinja2 templates for report.html and index.html
+
+rubrics/            Completeness rubrics (research design, not packaged)
+  example_rubrics.py  Two-task template to copy when writing your own
+  task_rubrics.py     The ASH510 20-task expectation registry
 
 tests/
   test_extract.py       Regression tests for the fenced-code extractor
