@@ -21,4 +21,4 @@ COPY src ./src
 RUN pip install --no-cache-dir -e ".[pdf]"
 
 EXPOSE 8000
-ENTRYPOINT ["iacbench-serve", "--host", "0.0.0.0", "--results", "/results"]
+ENTRYPOINT ["iacbench-serve", "--host", "0.0.0.0", "--results-root", "/results"]

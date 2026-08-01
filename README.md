@@ -127,8 +127,8 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
                           (default: results/run_<timestamp>)
   --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
   --dry-run               List the planned runs and exit
-  --append                Append to existing results.csv rather than overwriting
-  --run-id-offset N       Offset for run_id numbering (use with --append)
+  --append                Append to existing results.csv rather than overwriting,
+                          continuing run_ids on from however many rows already exist
 ```
 
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
@@ -136,7 +136,7 @@ re-querying the model — useful after a scanner or dedup fix, to avoid
 paying the generation cost again:
 
 ```
-iacbench-rescan --model MODEL [--rubrics-module PATH] [--output PATH]
+iacbench-rescan --model MODEL --output PATH [--rubrics-module PATH]
 ```
 
 ## Reports and analysis
@@ -149,8 +149,8 @@ iacbench-report --output PATH [options]
 
   --output PATH           Results directory containing results.csv (required)
   --no-pdf                Skip PDF rendering
-  --index-root PATH       Also (re)write index.html in this directory, listing
-                          every subdirectory with a report.json (e.g. results)
+  --build-index           Also (re)write index.html in --output's parent
+                          directory, listing every sibling run with a report.json
 ```
 
 ```bash
@@ -199,7 +199,7 @@ explicitly skipped rather than silently omitted or errored.
 static site — an index page linking to each run's `report.html`:
 
 ```bash
-iacbench-serve --results results          # http://127.0.0.1:8000/
+iacbench-serve --results-root results     # http://127.0.0.1:8000/
 ```
 
 It rebuilds `index.html` on startup (skipped if the directory isn't
@@ -208,7 +208,7 @@ database, no application server. To rebuild the index without starting a
 server (e.g. right after generating a report):
 
 ```bash
-iacbench-report --output results/run1 --index-root results
+iacbench-report --output results/run1 --build-index
 ```
 
 ### Running the viewer in a container

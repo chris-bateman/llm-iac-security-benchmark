@@ -48,10 +48,6 @@ from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_TASKS_CSV = REPO_ROOT / "docs" / "prompts" / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
-# iacbench-rescan re-scans an existing run and always needs an explicit
-# --output pointed at it; DEFAULT_OUTPUT_DIR is only a display default
-# for its help text, not something you'd actually want to hit by omission.
-DEFAULT_OUTPUT_DIR = RESULTS_ROOT
 
 
 def default_run_dir() -> Path:
@@ -424,18 +420,15 @@ def run_matrix(
     selected_tasks: tuple[str, ...] | None = None,
     dry_run: bool = False,
     append: bool = False,
-    run_id_offset: int = 0,
 ) -> None:
     """Run the (selected_tasks x 3 prompt levels) matrix.
 
     Args:
         append: if True, do NOT clobber existing results.csv /
             prompts-used.csv / raw / _audit; instead append new rows
-            to the existing artefacts. Existing run_ids are preserved
-            untouched.
-        run_id_offset: integer added to the 1-based row index when
-            forming run_ids. With append=True this is typically the
-            count of existing rows. With append=False this is normally 0.
+            to the existing artefacts, with run_ids continuing on from
+            however many rows already exist. Existing run_ids are
+            preserved untouched.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     raw_dir = output_dir / "raw"
@@ -445,19 +438,22 @@ def run_matrix(
 
     rows = load_rows(tasks_csv, selected_tasks)
 
+    results_csv = output_dir / "results.csv"
+    results_rows: list[dict[str, Any]] = []
+    run_id_offset = 0
+    if append and results_csv.exists():
+        with results_csv.open() as f:
+            results_rows = list(csv.DictReader(f))
+        run_id_offset = len(results_rows)
+        print(
+            f"Appending to existing results.csv ({run_id_offset} rows already present)"
+        )
+
     if dry_run:
         _print_dry_run(rows, provider, run_id_offset, append, expectations)
         return
 
     _write_prompts_used(output_dir / "prompts-used.csv", rows, append)
-
-    results_csv = output_dir / "results.csv"
-    results_rows: list[dict[str, Any]] = []
-    if append and results_csv.exists():
-        with results_csv.open() as f:
-            results_rows = list(csv.DictReader(f))
-        n_existing = len(results_rows)
-        print(f"Appending to existing results.csv ({n_existing} rows already present)")
 
     def flush_csv() -> None:
         with results_csv.open("w", newline="", encoding="utf-8") as f:
@@ -552,15 +548,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--append",
         action="store_true",
-        help="Append to existing results.csv / prompts-used.csv "
-        "rather than overwriting. Combine with --run-id-offset.",
-    )
-    p.add_argument(
-        "--run-id-offset",
-        type=int,
-        default=0,
-        help="Offset added to row index when forming run_ids. "
-        "For extension runs starting at r16, use 15.",
+        help="Append to existing results.csv / prompts-used.csv rather than "
+        "overwriting, continuing run_ids on from however many rows already exist.",
     )
     return p
 
@@ -581,7 +570,6 @@ def main() -> int:
         selected_tasks=tuple(args.tasks) if args.tasks else None,
         dry_run=args.dry_run,
         append=args.append,
-        run_id_offset=args.run_id_offset,
     )
     return 0
 
