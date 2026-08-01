@@ -45,9 +45,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Re-scan existing raw .tf files.")
     p.add_argument("--model", required=True, help="model tag for the CSV column")
     p.add_argument("--rubrics-module", default=None,
-                   help="Dotted import path (docs.task_rubrics) or file path "
-                        "(docs/task_rubrics.py) to a module exposing "
-                        "TASK_EXPECTATIONS. Omit to skip completeness scoring.")
+                   help="File path (docs/task_rubrics.py) to a module "
+                        "exposing TASK_EXPECTATIONS. Omit to skip "
+                        "completeness scoring.")
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR)
     args = p.parse_args()
 

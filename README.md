@@ -98,12 +98,9 @@ own file; there is no bundled example task set.
 Completeness scoring needs a per-task expectation registry — a Python
 dict mapping `task_id` to `{summary, core, features}` (see
 `src/iacbench/completeness.py` docstring for the exact shape). Pass one
-with `--rubrics-module`, either a file path (`docs/task_rubrics.py`) or
-a dotted import path (`docs.task_rubrics`, only resolvable if that
-package is importable — the file-path form works regardless of how
-`iacbench` is invoked and is the more reliable default) to a module
-exposing `TASK_EXPECTATIONS`. Omit it to skip completeness scoring
-(every syntax-valid run is then rated `1`).
+with `--rubrics-module`, a file path (`docs/task_rubrics.py`), to a
+module exposing `TASK_EXPECTATIONS`. Omit it to skip completeness
+scoring (every syntax-valid run is then rated `1`).
 
 ## CLI reference
 
@@ -114,7 +111,7 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
   --model                 Ollama tag (e.g. qwen2.5-coder:7b) or
                           OpenRouter model slug (e.g. openai/gpt-4o)
   --tasks-csv PATH        Tasks/prompts CSV (see format above)
-  --rubrics-module PATH   File or dotted import path exposing TASK_EXPECTATIONS
+  --rubrics-module PATH   File path exposing TASK_EXPECTATIONS
   --output PATH           Output directory (results.csv, raw/, _audit/)
   --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
   --dry-run               List the planned runs and exit
@@ -144,11 +141,13 @@ rather than relying on bit-for-bit reproducibility.
 
 ```bash
 python src/iacbench/test_extract.py
+python src/iacbench/test_load_expectations.py
 ```
 
-Standalone regression tests for the fenced-code extractor, no pytest
-dependency. Runs in CI (`.github/workflows/ci.yml`) on every push/PR to
-`main` and `dev`, against Python 3.12 and 3.13.
+Standalone regression tests for the fenced-code extractor and the
+`--rubrics-module` loader, no pytest dependency. Runs in CI
+(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`,
+against Python 3.12 and 3.13.
 
 ## Architecture
 

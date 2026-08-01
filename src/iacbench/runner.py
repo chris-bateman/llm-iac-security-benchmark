@@ -16,10 +16,9 @@ Tasks and prompts are read from a CSV with columns:
 See --tasks-csv / README for the format; point it at your own task set.
 
 Completeness scoring needs an expectation registry in the shape defined
-by completeness.py -- pass one with --rubrics-module, either a dotted
-import path (docs.task_rubrics) or a file path (docs/task_rubrics.py),
-to a module exposing TASK_EXPECTATIONS. Omit it to skip completeness
-scoring (rated as 1 for every syntax-valid run).
+by completeness.py -- pass one with --rubrics-module, a file path
+(docs/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
+to skip completeness scoring (rated as 1 for every syntax-valid run).
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
@@ -31,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import importlib
 import importlib.util
 import json
 import os
@@ -369,31 +367,20 @@ def process_run(
 def load_expectations(rubrics_module: str | None) -> dict[str, Any]:
     """Load a module exposing TASK_EXPECTATIONS and return that dict.
 
-    *rubrics_module* may be a dotted import path (e.g. "docs.task_rubrics",
-    resolved via the normal import system -- the module must be on
-    sys.path) or a filesystem path to a .py file (e.g.
-    "docs/task_rubrics.py", loaded directly regardless of sys.path). A
-    filesystem path is assumed whenever the string contains a path
-    separator or ends in ".py".
+    *rubrics_module* is a filesystem path to a .py file (e.g.
+    "docs/task_rubrics.py"), loaded directly via importlib regardless of
+    sys.path or the current working directory.
 
     Returns {} (every task rated conservatively) if no module is given.
     """
     if not rubrics_module:
         return {}
-    looks_like_path = (
-        rubrics_module.endswith(".py")
-        or "/" in rubrics_module
-        or os.sep in rubrics_module
-    )
-    if looks_like_path:
-        path = Path(rubrics_module).resolve()
-        spec = importlib.util.spec_from_file_location(path.stem, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"cannot load rubrics module from {path}")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    else:
-        mod = importlib.import_module(rubrics_module)
+    path = Path(rubrics_module).resolve()
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load rubrics module from {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
     return getattr(mod, "TASK_EXPECTATIONS")
 
 
@@ -544,9 +531,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tasks-csv", type=Path, default=DEFAULT_TASKS_CSV,
                    help=f"Tasks/prompts CSV (default: {DEFAULT_TASKS_CSV})")
     p.add_argument("--rubrics-module", default=None,
-                   help="Dotted import path (docs.task_rubrics) or file path "
-                        "(docs/task_rubrics.py) to a module exposing "
-                        "TASK_EXPECTATIONS. Omit to skip completeness scoring.")
+                   help="File path (docs/task_rubrics.py) to a module "
+                        "exposing TASK_EXPECTATIONS. Omit to skip "
+                        "completeness scoring.")
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR,
                    help=f"Output directory (default: {DEFAULT_OUTPUT_DIR})")
     p.add_argument("--dry-run", action="store_true",
