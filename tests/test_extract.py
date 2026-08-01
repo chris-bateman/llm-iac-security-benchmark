@@ -319,6 +319,43 @@ variable "aws_region" {
 )
 
 
+# Case 11: the main config is genuinely broken (a real model error), and the
+# only other fence holds variables alone. A variables-only fence validates
+# cleanly by itself but provisions nothing, so accepting it as the extracted
+# config yields syntax_valid=true with zero violations -- a config that
+# declares no infrastructure scored as a perfectly secure one. Observed live
+# (openai/gpt-5.3-codex, T15/L2, 2026-08-01). The run must instead be
+# reported as unvalidated, preserving the real failure.
+case(
+    "variables-only fence is not accepted as a standalone config",
+    """```hcl
+resource "aws_db_instance" "main" {
+  allocated_storage   = 20
+  engine              = "postgres"
+  totally_not_a_real_argument = true
+}
+```
+
+```hcl
+variable "aws_region" {
+  type        = string
+  description = "AWS region"
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+```
+""",
+    lambda result: (
+        result[0] is not None
+        and result[1] == "combined_fences_unvalidated"
+        and 'resource "aws_db_instance" "main"' in result[0]
+    ),
+)
+
+
 def main() -> int:
     failures = 0
     for name, body, expect in CASES:

@@ -39,6 +39,10 @@ _HCL_BLOCK_KW = re.compile(
     re.MULTILINE,
 )
 
+# Narrower than _HCL_BLOCK_KW: identifies a fence that actually provisions
+# infrastructure, as opposed to one that only declares inputs/outputs.
+_HCL_RESOURCE_KW = re.compile(r"^\s*resource\s", re.MULTILINE)
+
 # A fenced block that assigns bare `key = value` pairs with no HCL block
 # keyword is a .tfvars-style values file, not a root-module file. Models
 # routinely tag a "terraform.tfvars.example" fence as ```hcl alongside the
@@ -124,7 +128,13 @@ def extract_terraform_code(text: str) -> tuple[str | None, str]:
     if combined:
         ordered.append((combined, "combined_fences"))
     for b in fence_candidates:
-        if b != combined and _HCL_BLOCK_KW.search(b):
+        # Require a `resource` block, not merely any HCL keyword: a
+        # variables.tf/outputs.tf fence validates cleanly on its own but
+        # provisions nothing, so accepting it would score a config that
+        # declares no infrastructure as syntax-valid with zero violations.
+        # That reads as a perfectly secure configuration when in fact the
+        # real config was rejected -- a false clean, not a null result.
+        if b != combined and _HCL_RESOURCE_KW.search(b):
             ordered.append((b, "single_fence"))
     bare = _bare_hcl_fallback(text)
     if bare:
