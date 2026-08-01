@@ -226,30 +226,30 @@ fresh on every restart.
 
 ## Model matrix
 
-The full collection run uses one model per major LLM family, all reachable
-through OpenRouter, split closed / open-weight. Exact identifiers are
-pinned in [`models.json`](models.json):
+[`models.json`](models.json) pins the exact model identifiers for an
+OpenRouter collection run, split closed / open-weight, one model per major
+LLM family. Sample shape:
 
-| Family | Model slug | Class |
-|---|---|---|
-| OpenAI | `openai/gpt-5.3-codex` | closed |
-| Google Gemini | `google/gemini-3.6-flash` | closed |
-| Anthropic Claude | `anthropic/claude-sonnet-5` | closed |
-| Meta Llama | `meta-llama/llama-4-scout` | open-weight |
-| Qwen | `qwen/qwen3-coder-next` | open-weight |
+```json
+{
+    "provider": "openrouter",
+    "models": {
+        "closed": {
+            "openai": "openai/gpt-5.3-codex",
+            "google": "google/gemini-3.6-flash",
+            "anthropic": "anthropic/claude-sonnet-5"
+        },
+        "open_weight": {
+            "meta": "meta-llama/llama-4-scout",
+            "qwen": "qwen/qwen3-coder-next"
+        }
+    }
+}
+```
 
-Selected 2026-08-01, checked against each vendor's model docs and the
-[OpenRouter models API](https://openrouter.ai/api/v1/models) for a
-current, stable, code-capable release per family (not a preview trim,
-not the newest flagship). Hosted models change without notice, so
-re-check before reusing these slugs for a new collection run.
-Mistral (`mistralai/codestral-2508`) was tried first but returned HTTP
-404 "no endpoints available matching your guardrail restrictions and
-data policy" under this account's OpenRouter privacy settings — swapped
-for Qwen rather than changing account-wide privacy settings for one slot.
-
-`models.json` also lists the local `--provider ollama` model set used
-for lightweight rehearsals and smoke tests (Qwen-family coder models).
+Hosted models change without notice, so re-check slugs against the
+[OpenRouter models API](https://openrouter.ai/api/v1/models) before reusing
+them for a new collection run.
 
 ## Determinism
 
