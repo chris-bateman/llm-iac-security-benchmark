@@ -1,9 +1,25 @@
 {
-    "models": [
-        "qwen3-coder-next:latest",
-        "qwen3-coder:30b",
-        "qwen3-next:80b",
-        "qwen2.5-coder:7b",
-        "qwen2.5-coder:14b"
-    ]
+    "selection_date": "2026-08-01",
+    "provider": "openrouter",
+    "models": {
+        "closed": {
+            "openai": "openai/gpt-5.3-codex",
+            "google": "google/gemini-3.6-flash",
+            "anthropic": "anthropic/claude-sonnet-5"
+        },
+        "open_weight": {
+            "meta": "meta-llama/llama-4-scout",
+            "qwen": "qwen/qwen3-coder-next"
+        }
+    },
+    "local_rehearsal": {
+        "provider": "ollama",
+        "models": [
+            "qwen3-coder-next:latest",
+            "qwen3-coder:30b",
+            "qwen3-next:80b",
+            "qwen2.5-coder:7b",
+            "qwen2.5-coder:14b"
+        ]
+    }
 }
