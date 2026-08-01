@@ -18,15 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from iacbench.analysis import run_analysis, load_results, OUTCOME_COLUMNS
-
-CSV_HEADER = [
-    "run_id", "model", "prompt_level", "prompt_label", "task_id",
-    "task_complexity", "task_description", "syntax_valid", "task_complete",
-    "violations_total", "violations_ssh", "violations_encryption",
-    "violations_iam", "violations_storage", "violations_secrets",
-    "raw_output_path", "generation_seconds",
-]
+from iacbench.analysis import OUTCOME_COLUMNS, load_results, run_analysis
+from iacbench.runner import CSV_COLUMNS as CSV_HEADER
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -38,13 +31,23 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 def _row(run_id, model, level, total, valid="true", complete=2) -> dict:
     return {
-        "run_id": run_id, "model": model, "prompt_level": level,
-        "prompt_label": level, "task_id": "T01", "task_complexity": "simple",
-        "task_description": "test task", "syntax_valid": valid,
-        "task_complete": complete, "violations_total": total,
-        "violations_ssh": total, "violations_encryption": 0,
-        "violations_iam": 0, "violations_storage": 0, "violations_secrets": 0,
-        "raw_output_path": f"raw/{run_id}.tf", "generation_seconds": 1.0,
+        "run_id": run_id,
+        "model": model,
+        "prompt_level": level,
+        "prompt_label": level,
+        "task_id": "T01",
+        "task_complexity": "simple",
+        "task_description": "test task",
+        "syntax_valid": valid,
+        "task_complete": complete,
+        "violations_total": total,
+        "violations_ssh": total,
+        "violations_encryption": 0,
+        "violations_iam": 0,
+        "violations_storage": 0,
+        "violations_secrets": 0,
+        "raw_output_path": f"raw/{run_id}.tf",
+        "generation_seconds": 1.0,
     }
 
 
@@ -54,9 +57,12 @@ def main() -> int:
     # Case 1: only one model present -> outcome analysis is skipped, not crashed.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
-        rows = [_row(f"r{i}", "only-model", lvl, total)
-                for i, (lvl, total) in enumerate(
-                    [("L1", 5), ("L1", 6), ("L2", 2), ("L2", 3)])]
+        rows = [
+            _row(f"r{i}", "only-model", lvl, total)
+            for i, (lvl, total) in enumerate(
+                [("L1", 5), ("L1", 6), ("L2", 2), ("L2", 3)]
+            )
+        ]
         _write_csv(csv_path, rows)
         result = run_analysis(csv_path)
         vt = next(o for o in result["outcomes"] if o["outcome"] == "violations_total")
@@ -81,7 +87,9 @@ def main() -> int:
         result = run_analysis(csv_path)
         vt = next(o for o in result["outcomes"] if o["outcome"] == "violations_total")
         ok = "skipped" not in vt and "primary_test" in vt
-        print(f"[{'PASS' if ok else 'FAIL'}] two-model separated data produces a primary test")
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] two-model separated data produces a primary test"
+        )
         if not ok:
             print(f"  got: {vt!r}")
         failures += 0 if ok else 1
@@ -90,17 +98,23 @@ def main() -> int:
             model_p = None
             pt = vt["primary_test"]
             if pt["method"] == "two_way_anova":
-                model_p = next(t["p_value"] for t in pt["terms"] if t["term"] == "C(model)")
+                model_p = next(
+                    t["p_value"] for t in pt["terms"] if t["term"] == "C(model)"
+                )
             else:
                 model_p = pt["model"]["p_value"] if pt["model"] else None
             ok2 = model_p is not None and model_p < 0.05
-            print(f"[{'PASS' if ok2 else 'FAIL'}] model factor is significant for a large true effect")
+            print(
+                f"[{'PASS' if ok2 else 'FAIL'}] model factor is significant for a large true effect"
+            )
             if not ok2:
                 print(f"  model p-value: {model_p!r}")
             failures += 0 if ok2 else 1
 
             has_posthoc = "model" in vt.get("posthoc", {})
-            print(f"[{'PASS' if has_posthoc else 'FAIL'}] post-hoc runs for the significant factor")
+            print(
+                f"[{'PASS' if has_posthoc else 'FAIL'}] post-hoc runs for the significant factor"
+            )
             failures += 0 if has_posthoc else 1
 
     # Case 3: syntax_valid=false rows are excluded from violation outcome n,
@@ -123,9 +137,12 @@ def main() -> int:
     # explicitly skipped) -- nothing silently dropped.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
-        rows = [_row(f"r{i}", m, lvl, i)
-                for i, (m, lvl) in enumerate(
-                    [("m1", "L1"), ("m1", "L2"), ("m2", "L1"), ("m2", "L2")] * 2)]
+        rows = [
+            _row(f"r{i}", m, lvl, i)
+            for i, (m, lvl) in enumerate(
+                [("m1", "L1"), ("m1", "L2"), ("m2", "L1"), ("m2", "L2")] * 2
+            )
+        ]
         _write_csv(csv_path, rows)
         result = run_analysis(csv_path)
         seen = {o["outcome"] for o in result["outcomes"]}

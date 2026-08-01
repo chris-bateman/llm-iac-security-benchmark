@@ -29,7 +29,6 @@ import sys
 
 from iacbench.scanners import extract_terraform_code
 
-
 CASES: list[tuple[str, str, object]] = []
 
 
@@ -71,10 +70,7 @@ resource "aws_s3_bucket" "x" {
   bucket = "x"
 }
 ```""",
-    lambda result: (
-        result is not None
-        and 'resource "aws_s3_bucket" "x"' in result
-    ),
+    lambda result: (result is not None and 'resource "aws_s3_bucket" "x"' in result),
 )
 
 # Case 3: multiple HCL fences combined

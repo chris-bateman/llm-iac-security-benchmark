@@ -56,6 +56,7 @@ def build_report_data(output_dir: Path) -> dict[str, Any]:
 
 
 def render_html(data: dict[str, Any]) -> str:
+    """Render report.html.j2 against the analysis data returned by build_report_data."""
     # autoescape=True (not select_autoescape) because select_autoescape
     # sniffs the *template filename* extension, and our templates end in
     # .j2, not .html -- it would silently disable escaping for CSV-derived
@@ -72,11 +73,21 @@ def render_html(data: dict[str, Any]) -> str:
 
 
 def write_report(output_dir: Path, *, make_pdf: bool = True) -> dict[str, Path]:
-    """Write report.json and report.html (and report.pdf if requested) into output_dir."""
+    """Write report.json and report.html (and report.pdf if requested) into output_dir.
+
+    Args:
+        output_dir: Results directory containing results.csv.
+        make_pdf: Also render report.pdf via WeasyPrint, if installed.
+
+    Returns:
+        Dict mapping "json"/"html"/"pdf" to the paths actually written.
+    """
     data = build_report_data(output_dir)
 
     json_path = output_dir / REPORT_JSON
-    json_path.write_text(json.dumps(data, indent=2, default=_json_default), encoding="utf-8")
+    json_path.write_text(
+        json.dumps(data, indent=2, default=_json_default), encoding="utf-8"
+    )
 
     html = render_html(data)
     html_path = output_dir / REPORT_HTML
@@ -86,7 +97,8 @@ def write_report(output_dir: Path, *, make_pdf: bool = True) -> dict[str, Path]:
 
     if make_pdf:
         try:
-            from weasyprint import HTML
+            # pylint: disable-next=import-outside-toplevel
+            from weasyprint import HTML  # optional "pdf" extra
         except ImportError:
             print(
                 "weasyprint not installed — skipping report.pdf "
@@ -111,11 +123,13 @@ def build_index(results_root: Path) -> Path:
         if not child.is_dir() or not report_json.exists():
             continue
         data = json.loads(report_json.read_text(encoding="utf-8"))
-        runs.append({
-            "dir": child.name,
-            "n_rows": data.get("n_rows", 0),
-            "models": data.get("models", []),
-        })
+        runs.append(
+            {
+                "dir": child.name,
+                "n_rows": data.get("n_rows", 0),
+                "models": data.get("models", []),
+            }
+        )
 
     env = Environment(loader=PackageLoader("iacbench"), autoescape=True)
     html = env.get_template("index.html.j2").render(runs=runs)
@@ -125,13 +139,24 @@ def build_index(results_root: Path) -> Path:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Generate a report (JSON + HTML + PDF) from results.csv.")
-    p.add_argument("--output", type=Path, required=True,
-                    help="Results directory containing results.csv (e.g. results/run1)")
+    """Entry point for the `iacbench-report` console script."""
+    p = argparse.ArgumentParser(
+        description="Generate a report (JSON + HTML + PDF) from results.csv."
+    )
+    p.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="Results directory containing results.csv (e.g. results/run1)",
+    )
     p.add_argument("--no-pdf", action="store_true", help="Skip PDF rendering")
-    p.add_argument("--index-root", type=Path, default=None,
-                   help="Also (re)write an index.html in this directory, listing every "
-                        "subdirectory with a report.json (e.g. --index-root results)")
+    p.add_argument(
+        "--index-root",
+        type=Path,
+        default=None,
+        help="Also (re)write an index.html in this directory, listing every "
+        "subdirectory with a report.json (e.g. --index-root results)",
+    )
     args = p.parse_args()
 
     written = write_report(args.output, make_pdf=not args.no_pdf)

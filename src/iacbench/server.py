@@ -30,16 +30,25 @@ from iacbench.report import build_index
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Serve a directory of iacbench reports over HTTP.")
-    p.add_argument("--results", type=Path, default=Path("results"),
-                    help="Root directory containing one subdirectory per run (default: results)")
+    """Entry point for the `iacbench-serve` console script."""
+    p = argparse.ArgumentParser(
+        description="Serve a directory of iacbench reports over HTTP."
+    )
+    p.add_argument(
+        "--results",
+        type=Path,
+        default=Path("results"),
+        help="Root directory containing one subdirectory per run (default: results)",
+    )
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     args = p.parse_args()
 
     if not args.results.exists():
         args.results.mkdir(parents=True)
-        print(f"created {args.results} (no runs yet — see README for how to generate one)")
+        print(
+            f"created {args.results} (no runs yet — see README for how to generate one)"
+        )
     elif not args.results.is_dir():
         raise SystemExit(f"not a directory: {args.results}")
 
@@ -47,10 +56,15 @@ def main() -> int:
         index_path = build_index(args.results)
         print(f"wrote {index_path}")
     else:
-        print(f"{args.results} is not writable — serving its existing index.html as-is "
-              f"(regenerate with 'iacbench-report --index-root' on the host if it's stale)")
+        print(
+            f"{args.results} is not writable — serving its existing index.html "
+            "as-is (regenerate with 'iacbench-report --index-root' on the host "
+            "if it's stale)"
+        )
 
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.results))
+    handler = functools.partial(
+        http.server.SimpleHTTPRequestHandler, directory=str(args.results)
+    )
     httpd = http.server.ThreadingHTTPServer((args.host, args.port), handler)
     print(f"serving {args.results} at http://{args.host}:{args.port}/")
     try:
