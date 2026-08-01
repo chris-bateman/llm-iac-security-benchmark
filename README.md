@@ -242,7 +242,7 @@ Selected 2026-08-01, checked against each vendor's model docs and the
 [OpenRouter models API](https://openrouter.ai/api/v1/models) for a
 current, stable, code-capable release per family (not a preview trim,
 not the newest flagship). Hosted models change without notice, so
-re-check before reusing these slugs and bump `selection_date` if they do.
+re-check before reusing these slugs for a new collection run.
 Mistral (`mistralai/codestral-2508`) was tried first but returned HTTP
 404 "no endpoints available matching your guardrail restrictions and
 data policy" under this account's OpenRouter privacy settings — swapped
