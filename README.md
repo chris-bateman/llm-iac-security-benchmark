@@ -29,7 +29,7 @@ configuration can be fully complete and still carry violations.
 - **Python 3.10+**
 - **Terraform >= 1.0** — IaC validation ([install](https://developer.hashicorp.com/terraform/downloads))
 - **tfsec** — Terraform security scanner ([install](https://github.com/aquasecurity/tfsec/releases))
-- **Checkov** — installed via `requirements.txt`
+- **Checkov** — installed as a dependency by `pip install -e .`
 - One of:
   - **Ollama** — for `--provider ollama` (local models, [install](https://ollama.com/download))
   - An **OpenRouter API key** — for `--provider openrouter` (hosted models, closed or open-weight)
@@ -42,8 +42,10 @@ cd llm-iac-security-benchmark
 
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e .            # add ".[ollama]" instead if using --provider ollama
 ```
+
+This installs the `iacbench` and `iacbench-rescan` console scripts.
 
 Bring your own task/prompt set (see [Tasks CSV format](#tasks-csv-format)
 below), then:
@@ -51,16 +53,16 @@ below), then:
 ```bash
 # Local model via Ollama
 ollama serve
-.venv/bin/python runner.py --provider ollama --model qwen2.5-coder:7b \
+iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv path/to/tasks.csv --output path/to/output
 
 # Hosted model via OpenRouter
 export OPENROUTER_API_KEY=sk-...
-.venv/bin/python runner.py --provider openrouter --model openai/gpt-4o \
+iacbench --provider openrouter --model openai/gpt-4o \
     --tasks-csv path/to/tasks.csv --output path/to/output
 
 # Preview the run plan without calling any model
-.venv/bin/python runner.py --provider ollama --model qwen2.5-coder:7b \
+iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv path/to/tasks.csv --dry-run
 ```
 
@@ -69,7 +71,7 @@ interrupted sweep loses nothing already completed.
 
 ## Tasks CSV format
 
-`runner.py` reads a CSV with one row per (task, prompt level) combination:
+`iacbench` reads a CSV with one row per (task, prompt level) combination:
 
 | Column | Meaning |
 |---|---|
@@ -90,35 +92,37 @@ own file; there is no bundled example task set.
 
 Completeness scoring needs a per-task expectation registry — a Python
 dict mapping `task_id` to `{summary, core, features}` (see
-`completeness.py` docstring for the exact shape). Pass one with
-`--rubrics-module <dotted.path>` (a module exposing `TASK_EXPECTATIONS`);
-omit it to skip completeness scoring (every syntax-valid run is then
-rated `1`).
+`src/iacbench/completeness.py` docstring for the exact shape). Pass one
+with `--rubrics-module`, either a file path (`docs/task_rubrics.py`) or
+a dotted import path (`docs.task_rubrics`, only resolvable if that
+package is importable — the file-path form works regardless of how
+`iacbench` is invoked and is the more reliable default) to a module
+exposing `TASK_EXPECTATIONS`. Omit it to skip completeness scoring
+(every syntax-valid run is then rated `1`).
 
 ## CLI reference
 
 ```
-runner.py --provider {ollama,openrouter} --model MODEL [options]
+iacbench --provider {ollama,openrouter} --model MODEL [options]
 
-  --provider            ollama (default) or openrouter
-  --model               Ollama tag (e.g. qwen2.5-coder:7b) or
-                         OpenRouter model slug (e.g. openai/gpt-4o)
-  --tasks-csv PATH       Tasks/prompts CSV (see format above)
-  --rubrics-module DOTTED_PATH
-                         Module exposing TASK_EXPECTATIONS for completeness scoring
-  --output PATH          Output directory (results.csv, raw/, _audit/)
+  --provider              ollama (default) or openrouter
+  --model                 Ollama tag (e.g. qwen2.5-coder:7b) or
+                          OpenRouter model slug (e.g. openai/gpt-4o)
+  --tasks-csv PATH        Tasks/prompts CSV (see format above)
+  --rubrics-module PATH   File or dotted import path exposing TASK_EXPECTATIONS
+  --output PATH           Output directory (results.csv, raw/, _audit/)
   --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
   --dry-run               List the planned runs and exit
   --append                Append to existing results.csv rather than overwriting
   --run-id-offset N       Offset for run_id numbering (use with --append)
 ```
 
-`rescan.py` re-scans previously collected raw `.tf` files without
+`iacbench-rescan` re-scans previously collected raw `.tf` files without
 re-querying the model — useful after a scanner or dedup fix, to avoid
 paying the generation cost again:
 
 ```
-rescan.py --model MODEL [--rubrics-module DOTTED_PATH] [--output PATH]
+iacbench-rescan --model MODEL [--rubrics-module PATH] [--output PATH]
 ```
 
 ## Determinism
@@ -134,21 +138,21 @@ rather than relying on bit-for-bit reproducibility.
 ## Architecture
 
 ```
-runner.py         CLI + matrix orchestration + provider calls (Ollama, OpenRouter)
-scanners.py        Terraform extraction, terraform validate, tfsec, Checkov,
-                   cross-tool dedup, category mapping
-completeness.py    0-3 completeness rubric engine (rubric content supplied
-                   by the caller via --rubrics-module)
-rescan.py          Re-run scanners/completeness over existing raw output
-test_extract.py    Regression tests for the fenced-code extractor
-archive/           Retired prototype (single-model, S3-only) kept for history
+src/iacbench/
+  runner.py         CLI + matrix orchestration + provider calls (Ollama, OpenRouter)
+  scanners.py       Terraform extraction, terraform validate, tfsec, Checkov,
+                    cross-tool dedup, category mapping
+  completeness.py   0-3 completeness rubric engine (rubric content supplied
+                    by the caller via --rubrics-module)
+  rescan.py         Re-run scanners/completeness over existing raw output
+  test_extract.py   Regression tests for the fenced-code extractor
 ```
 
 ## Output layout
 
 ```
 <output>/
-├── results.csv          One row per run — see runner.py CSV_COLUMNS for the schema
+├── results.csv          One row per run — see src/iacbench/runner.py CSV_COLUMNS for the schema
 ├── prompts-used.csv     The exact CSV rows used for this run, in run order
 ├── raw/
 │   └── r01.tf            Extracted Terraform per run
@@ -161,7 +165,7 @@ archive/           Retired prototype (single-model, S3-only) kept for history
 - Two scanners are used because tfsec and Checkov detect overlapping but
   non-identical issue sets; relying on one leaves systematic blind spots.
   Findings are deduplicated on `(normalised resource address, normalised
-  rule concept)` — see the `_CONCEPT_PAIRS` table in `scanners.py` for the
+  rule concept)` — see the `_CONCEPT_PAIRS` table in `src/iacbench/scanners.py` for the
   exact cross-tool rule mappings, which are deliberately conservative
   (only documented equivalent rules are merged).
 - The five violation categories (SSH, encryption, IAM, storage, secrets)
@@ -185,7 +189,7 @@ general sense.
 Non-determinism: see [Determinism](#determinism) above.
 
 The extractor handles fenced and bare HCL but may miss unusual response
-formats — see `test_extract.py` for the cases it's known to handle.
+formats — see `src/iacbench/test_extract.py` for the cases it's known to handle.
 
 ## Contributing
 

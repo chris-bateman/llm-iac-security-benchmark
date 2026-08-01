@@ -6,8 +6,8 @@ prompts-used.csv and the generation_seconds value from the existing
 results.csv if present (so timings are preserved across re-scans).
 
 Usage:
-    .venv/bin/python rescan.py --model qwen2.5-coder:7b \\
-        --rubrics-module docs.task_rubrics --output docs/data
+    iacbench-rescan --model qwen2.5-coder:7b \\
+        --rubrics-module docs/task_rubrics.py --output docs/data
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from scanners import (
+from iacbench.scanners import (
     extract_terraform_code,
     validate_terraform,
     scan_with_tfsec,
@@ -29,8 +29,8 @@ from scanners import (
     categorise,
     CATEGORIES,
 )
-from completeness import rate_completeness, feature_audit
-from runner import CSV_COLUMNS, DEFAULT_OUTPUT_DIR, load_expectations
+from iacbench.completeness import rate_completeness, feature_audit
+from iacbench.runner import CSV_COLUMNS, DEFAULT_OUTPUT_DIR, load_expectations
 
 
 def load_existing_timings(results_csv: Path) -> dict[str, float]:
@@ -45,8 +45,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Re-scan existing raw .tf files.")
     p.add_argument("--model", required=True, help="model tag for the CSV column")
     p.add_argument("--rubrics-module", default=None,
-                   help="Dotted path to a module exposing TASK_EXPECTATIONS "
-                        "(e.g. docs.task_rubrics). Omit to skip completeness scoring.")
+                   help="Dotted import path (docs.task_rubrics) or file path "
+                        "(docs/task_rubrics.py) to a module exposing "
+                        "TASK_EXPECTATIONS. Omit to skip completeness scoring.")
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR)
     args = p.parse_args()
 

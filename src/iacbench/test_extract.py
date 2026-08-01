@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import sys
 
-from scanners import extract_terraform_code
+from iacbench.scanners import extract_terraform_code
 
 
 CASES: list[tuple[str, str, object]] = []
