@@ -72,7 +72,8 @@ iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv path/to/tasks.csv --output results/run1
 
 # Hosted model via OpenRouter
-export OPENROUTER_API_KEY=sk-...
+cp .env.example .env    # then put your key in .env, which is gitignored
+set -a; . ./.env; set +a
 iacbench --provider openrouter --model openai/gpt-4o \
     --tasks-csv path/to/tasks.csv --output results/run1
 
@@ -80,6 +81,15 @@ iacbench --provider openrouter --model openai/gpt-4o \
 iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv tasks_and_prompts.example.csv --dry-run
 ```
+
+Nothing in `src/iacbench/` reads `.env` itself — `--provider openrouter`
+takes `OPENROUTER_API_KEY` straight from the environment, so the caller
+has to export it. Sourcing `.env` as above keeps the key out of shell
+history, which `export OPENROUTER_API_KEY=sk-...` does not. `.env` and
+`.env.*` are gitignored (`.env.example` excepted). To check a key is
+loaded without printing it, use `[ -n "$OPENROUTER_API_KEY" ] && echo
+"set (${#OPENROUTER_API_KEY} chars)"` rather than `cat`/`echo` on the
+file.
 
 Results are written incrementally to `results.csv` after every run, so an
 interrupted sweep loses nothing already completed. Omit `--output` and it
