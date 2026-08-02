@@ -17,13 +17,13 @@ See --tasks-csv / README for the format; point it at your own task set.
 
 Completeness scoring needs an expectation registry in the shape defined
 by completeness.py -- pass one with --rubrics-module, a file path
-(docs/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
+(rubrics/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
 to skip completeness scoring (rated as 1 for every syntax-valid run).
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
         --tasks-csv docs/prompts/tasks_and_prompts.csv \\
-        --rubrics-module docs/task_rubrics.py --output results/run1
+        --rubrics-module rubrics/task_rubrics.py --output results/run1
 """
 
 from __future__ import annotations
@@ -342,7 +342,7 @@ def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
     """Load a module exposing TASK_EXPECTATIONS and return that dict.
 
     *rubrics_module* is a filesystem path to a .py file (e.g.
-    "docs/task_rubrics.py"), loaded directly via importlib regardless of
+    "rubrics/task_rubrics.py"), loaded directly via importlib regardless of
     sys.path or the current working directory.
 
     Returns {} (every task rated conservatively) if no module is given.
@@ -546,7 +546,7 @@ def add_rubrics_module_arg(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--rubrics-module",
         default=None,
-        help="File path (docs/task_rubrics.py) to a module "
+        help="File path (rubrics/task_rubrics.py) to a module "
         "exposing TASK_EXPECTATIONS. Omit to skip "
         "completeness scoring.",
     )

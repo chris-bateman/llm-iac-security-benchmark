@@ -11,7 +11,7 @@ Preserving the per-row model matters for a directory built up with
 --model is a fallback for rows that have none, never an override.
 
 Usage:
-    iacbench-rescan --rubrics-module docs/task_rubrics.py --output results/run1
+    iacbench-rescan --rubrics-module rubrics/task_rubrics.py --output results/run1
 """
 
 from __future__ import annotations

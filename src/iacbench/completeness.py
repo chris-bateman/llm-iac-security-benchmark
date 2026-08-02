@@ -23,7 +23,7 @@ Predicates should be permissive by design — the goal is to detect "the
 model attempted the feature", not to grade its correctness. Security
 correctness is measured separately via the scanners module.
 
-See docs/task_rubrics.py in a project using this tool for a worked
+See rubrics/task_rubrics.py in a project using this tool for a worked
 20-task example registry.
 """
 
