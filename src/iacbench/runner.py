@@ -17,13 +17,13 @@ See --tasks-csv / README for the format; point it at your own task set.
 
 Completeness scoring needs an expectation registry in the shape defined
 by completeness.py -- pass one with --rubrics-module, a file path
-(docs/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
+(rubrics/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
 to skip completeness scoring (rated as 1 for every syntax-valid run).
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
         --tasks-csv docs/prompts/tasks_and_prompts.csv \\
-        --rubrics-module docs/task_rubrics.py --output results/run1
+        --rubrics-module rubrics/task_rubrics.py --output results/run1
 """
 
 from __future__ import annotations
@@ -35,13 +35,16 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
+from iacbench import scanners
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 
@@ -49,6 +52,9 @@ from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_TASKS_CSV = REPO_ROOT / "docs" / "prompts" / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
+# Persistent terraform provider cache, reused across runs and machines-local
+# only (never committed). See scanners.set_plugin_cache_dir.
+DEFAULT_PLUGIN_CACHE_DIR = Path.home() / ".cache" / "iacbench" / "terraform-plugins"
 
 
 def default_run_dir() -> Path:
@@ -140,6 +146,49 @@ def call_ollama_deterministic(
         }
 
 
+class DeadlineExceeded(Exception):
+    """A provider call exceeded its total wall-clock budget."""
+
+
+def _urlopen_with_deadline(
+    req: urllib.request.Request, timeout_s: int
+) -> dict[str, Any]:
+    """POST *req* under a true wall-clock deadline, returning parsed JSON.
+
+    urlopen's own ``timeout`` bounds each individual socket operation, not
+    the request as a whole: every byte received resets it, so a response
+    that trickles indefinitely never trips it. OpenRouter makes that the
+    normal case -- it emits SSE comments such as ``: OPENROUTER PROCESSING``
+    specifically to keep connections alive during slow generation
+    (https://openrouter.ai/docs/api-reference/streaming) -- which is
+    exactly the hang this timeout is meant to catch. Run the call on a
+    worker thread and abandon it once the budget is spent.
+    """
+    result: dict[str, Any] = {}
+    failure: list[BaseException] = []
+
+    def _fetch() -> None:
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                result["payload"] = json.loads(resp.read().decode("utf-8"))
+        except BaseException as exc:  # pylint: disable=broad-exception-caught
+            failure.append(exc)
+
+    # daemon=True: if the deadline fires we return without joining, and a
+    # lingering socket read must never keep the interpreter alive.
+    worker = threading.Thread(target=_fetch, daemon=True)
+    worker.start()
+    worker.join(timeout_s)
+    if worker.is_alive():
+        raise DeadlineExceeded(
+            f"no response after {timeout_s}s (wall-clock deadline; the "
+            "connection may still have been trickling data)"
+        )
+    if failure:
+        raise failure[0]
+    return result["payload"]
+
+
 def call_openrouter_deterministic(
     model: str,
     prompt: str,
@@ -191,8 +240,7 @@ def call_openrouter_deterministic(
 
     start = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+        payload = _urlopen_with_deadline(req, timeout_s)
         duration = time.monotonic() - start
         choices = payload.get("choices") or []
         content = ""
@@ -342,7 +390,7 @@ def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
     """Load a module exposing TASK_EXPECTATIONS and return that dict.
 
     *rubrics_module* is a filesystem path to a .py file (e.g.
-    "docs/task_rubrics.py"), loaded directly via importlib regardless of
+    "rubrics/task_rubrics.py"), loaded directly via importlib regardless of
     sys.path or the current working directory.
 
     Returns {} (every task rated conservatively) if no module is given.
@@ -461,6 +509,56 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
     }
 
 
+def _execute_in_slot(
+    execute: Callable[[str, dict[str, str]], dict[str, Any]],
+    idx: int,
+    run_id: str,
+    row: dict[str, str],
+) -> dict[str, Any]:
+    """Bind this thread to a cache slot, then run the job.
+
+    Slot is derived from the dispatch index rather than the thread id, so
+    the same fixed set of directories is reused on every invocation.
+    """
+    scanners.claim_cache_slot(idx)
+    return execute(run_id, row)
+
+
+def _run_concurrent(
+    planned: list[tuple[str, dict[str, str]]],
+    execute: Callable[[str, dict[str, str]], dict[str, Any]],
+    results_rows: list[dict[str, Any]],
+    base_row_count: int,
+    flush_rows: Callable[[list[dict[str, Any]]], None],
+    workers: int = 1,
+) -> None:
+    """Execute *planned* runs concurrently, preserving input row order.
+
+    Each result is slotted back into its planned index, so results.csv is
+    byte-identical to a serial run regardless of completion order. Only
+    the contiguous finished prefix is flushed, so an interrupted sweep
+    leaves a short file rather than one with holes in it.
+    """
+    completed: dict[str, dict[str, Any]] = {}
+    results_rows.extend({} for _ in planned)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(_execute_in_slot, execute, idx, run_id, row): (idx, run_id)
+            for idx, (run_id, row) in enumerate(planned)
+        }
+        for future in as_completed(futures):
+            idx, run_id = futures[future]
+            completed[run_id] = future.result()
+            results_rows[base_row_count + idx] = completed[run_id]
+            done_prefix = 0
+            for rid, _row in planned:
+                if rid not in completed:
+                    break
+                done_prefix += 1
+            flush_rows(results_rows[: base_row_count + done_prefix])
+    flush_rows(results_rows)
+
+
 def run_matrix(
     provider: str,
     model: str,
@@ -470,6 +568,7 @@ def run_matrix(
     selected_tasks: tuple[str, ...] | None = None,
     dry_run: bool = False,
     append: bool = False,
+    workers: int = 1,
 ) -> None:
     """Run the (selected_tasks x 3 prompt levels) matrix.
 
@@ -479,6 +578,10 @@ def run_matrix(
             to the existing artefacts, with run_ids continuing on from
             however many rows already exist. Existing run_ids are
             preserved untouched.
+        workers: number of runs to generate concurrently. run_ids and
+            results.csv row order are bound to input order before
+            dispatch, so this changes only execution order, never what
+            is measured. 1 keeps the fully serial path.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     raw_dir = output_dir / "raw"
@@ -505,19 +608,28 @@ def run_matrix(
 
     _write_prompts_used(output_dir / "prompts-used.csv", rows, append)
 
-    def flush_csv() -> None:
+    def _flush_rows(rows_to_write: list[dict[str, Any]]) -> None:
         with results_csv.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
             w.writeheader()
-            w.writerows(results_rows)
+            w.writerows(rows_to_write)
+
+    def flush_csv() -> None:
+        _flush_rows(results_rows)
 
     flush_csv()  # write header even if zero rows yet
 
-    matrix_start = time.monotonic()
-    for i, row in enumerate(rows, start=1):
-        run_id = f"r{i + run_id_offset:02d}"
+    # run_id is bound to the row's position here, before any dispatch, so
+    # concurrency changes only the order runs execute in -- never which
+    # run_id, raw/rNN.tf or prompt a row gets.
+    planned = [
+        (f"r{i + run_id_offset:02d}", row) for i, row in enumerate(rows, start=1)
+    ]
+    base_row_count = len(results_rows)
+
+    def execute(run_id: str, row: dict[str, str]) -> dict[str, Any]:
         try:
-            csv_row = process_run(
+            return process_run(
                 run_id,
                 provider,
                 model,
@@ -530,9 +642,17 @@ def run_matrix(
         except Exception as exc:  # pylint: disable=broad-exception-caught
             # Never let one run kill the whole sweep — write a degraded row.
             print(f"  !! exception in {run_id}: {exc}", flush=True)
-            csv_row = _degraded_csv_row(run_id, model, row)
-        results_rows.append(csv_row)
-        flush_csv()
+            return _degraded_csv_row(run_id, model, row)
+
+    matrix_start = time.monotonic()
+    if workers > 1 and len(planned) > 1:
+        _run_concurrent(
+            planned, execute, results_rows, base_row_count, _flush_rows, workers
+        )
+    else:
+        for run_id, row in planned:
+            results_rows.append(execute(run_id, row))
+            flush_csv()
     total_seconds = time.monotonic() - matrix_start
     print(
         f"\nMatrix complete: {len(results_rows)} rows in {total_seconds:.1f}s "
@@ -546,9 +666,45 @@ def add_rubrics_module_arg(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--rubrics-module",
         default=None,
-        help="File path (docs/task_rubrics.py) to a module "
+        help="File path (rubrics/task_rubrics.py) to a module "
         "exposing TASK_EXPECTATIONS. Omit to skip "
         "completeness scoring.",
+    )
+
+
+def configure_plugin_cache(cache_dir: Path | None, workers: int) -> None:
+    """Enable terraform's provider cache, pre-warming it before any dispatch.
+
+    HashiCorp documents the plugin cache as "not guaranteed to be
+    concurrency safe ... behavior in environments with multiple
+    `terraform init` calls is undefined", so with workers > 1 each thread
+    gets its own cache directory rather than sharing one. Each is warmed
+    serially here, up front: a cold cache raced by N workers would have
+    them all download the provider simultaneously into the same tree.
+    """
+    if cache_dir is None or str(cache_dir) == "":
+        scanners.set_plugin_cache_dir(None)
+        return
+    if workers > 1:
+        scanners.set_plugin_cache_slots(cache_dir, workers)
+    else:
+        scanners.set_plugin_cache_dir(cache_dir)
+    print(f"Warming terraform provider cache in {cache_dir}…", flush=True)
+    warm_start = time.monotonic()
+    scanners.warm_plugin_cache(workers)
+    print(f"  cache ready ({time.monotonic() - warm_start:.1f}s)", flush=True)
+
+
+def add_plugin_cache_arg(parser: argparse.ArgumentParser) -> None:
+    """Add the --plugin-cache-dir flag shared by iacbench and iacbench-rescan."""
+    parser.add_argument(
+        "--plugin-cache-dir",
+        type=Path,
+        default=DEFAULT_PLUGIN_CACHE_DIR,
+        help="Directory for terraform's provider plugin cache, so each "
+        "`terraform init` reuses a downloaded provider instead of "
+        f"re-fetching it (default: {DEFAULT_PLUGIN_CACHE_DIR}). "
+        "Pass an empty string to disable.",
     )
 
 
@@ -607,6 +763,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Append to existing results.csv / prompts-used.csv rather than "
         "overwriting, continuing run_ids on from however many rows already exist.",
     )
+    p.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Generate this many runs concurrently (default: 1, fully serial). "
+        "run_ids and row order are fixed before dispatch, so this changes "
+        "execution order only, not what is measured.",
+    )
+    add_plugin_cache_arg(p)
     return p
 
 
@@ -615,6 +780,7 @@ def main() -> int:
     args = build_parser().parse_args()
     if not args.dry_run:
         preflight(args.skip_preflight)
+        configure_plugin_cache(args.plugin_cache_dir, args.workers)
     expectations = load_expectations(args.rubrics_module)
     output_dir = args.output if args.output is not None else default_run_dir()
     if args.output is None:
@@ -628,6 +794,7 @@ def main() -> int:
         selected_tasks=tuple(args.tasks) if args.tasks else None,
         dry_run=args.dry_run,
         append=args.append,
+        workers=args.workers,
     )
     return 0
 

@@ -54,3 +54,4 @@ jobs:
       - run: python tests/test_report.py
       - run: python tests/test_pipeline.py
       - run: python tests/test_run_integrity.py
+      - run: python tests/test_concurrency.py
