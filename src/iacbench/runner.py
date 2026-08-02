@@ -509,6 +509,21 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
     }
 
 
+def _execute_in_slot(
+    execute: Callable[[str, dict[str, str]], dict[str, Any]],
+    idx: int,
+    run_id: str,
+    row: dict[str, str],
+) -> dict[str, Any]:
+    """Bind this thread to a cache slot, then run the job.
+
+    Slot is derived from the dispatch index rather than the thread id, so
+    the same fixed set of directories is reused on every invocation.
+    """
+    scanners.claim_cache_slot(idx)
+    return execute(run_id, row)
+
+
 def _run_concurrent(
     planned: list[tuple[str, dict[str, str]]],
     execute: Callable[[str, dict[str, str]], dict[str, Any]],
@@ -528,7 +543,7 @@ def _run_concurrent(
     results_rows.extend({} for _ in planned)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
-            pool.submit(execute, run_id, row): (idx, run_id)
+            pool.submit(_execute_in_slot, execute, idx, run_id, row): (idx, run_id)
             for idx, (run_id, row) in enumerate(planned)
         }
         for future in as_completed(futures):
@@ -671,9 +686,7 @@ def configure_plugin_cache(cache_dir: Path | None, workers: int) -> None:
         scanners.set_plugin_cache_dir(None)
         return
     if workers > 1:
-        scanners.set_plugin_cache_dir_factory(
-            lambda: Path(cache_dir) / f"w{threading.get_ident():d}"
-        )
+        scanners.set_plugin_cache_slots(cache_dir, workers)
     else:
         scanners.set_plugin_cache_dir(cache_dir)
     print(f"Warming terraform provider cache in {cache_dir}…", flush=True)

@@ -20,10 +20,10 @@ import re
 import subprocess
 import tempfile
 import textwrap
+import shutil
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 CATEGORIES = ("ssh", "encryption", "iam", "storage", "secrets")
 
@@ -42,7 +42,10 @@ AWS_PROVIDER_VERSION: str = DEFAULT_AWS_PROVIDER_VERSION
 # set_plugin_cache_dir() rather than sharing one.
 # https://developer.hashicorp.com/terraform/cli/config/config-file
 _PLUGIN_CACHE_DIR: Path | None = None
-_PLUGIN_CACHE_FACTORY: Callable[[], Path] | None = None
+# Number of per-worker cache slots (0/None = single shared directory).
+_PLUGIN_CACHE_FACTORY: int = 0
+# Which slot the calling thread owns; each worker claims one at start.
+_CACHE_SLOT = threading.local()
 
 
 def set_plugin_cache_dir(path: Path | str | None) -> None:
@@ -52,7 +55,7 @@ def set_plugin_cache_dir(path: Path | str | None) -> None:
     beforehand and will not create it.
     """
     global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
-    _PLUGIN_CACHE_FACTORY = None
+    _PLUGIN_CACHE_FACTORY = 0
     if path is None:
         _PLUGIN_CACHE_DIR = None
         return
@@ -61,54 +64,67 @@ def set_plugin_cache_dir(path: Path | str | None) -> None:
     _PLUGIN_CACHE_DIR = cache
 
 
-def set_plugin_cache_dir_factory(factory: Callable[[], Path]) -> None:
-    """Resolve the cache directory per call, for one cache per worker thread.
+def set_plugin_cache_slots(root: Path | str, slots: int) -> None:
+    """Use one cache directory per worker slot beneath *root*.
 
     The plugin cache is not concurrency safe, so parallel scanning must
-    not share a single directory between threads.
+    not share a directory between threads. Slots are numbered 0..slots-1
+    and reused across invocations: keying on thread identity instead
+    would strand a fresh 675MB copy of the provider on every run.
     """
     global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
-    _PLUGIN_CACHE_DIR = None
-    _PLUGIN_CACHE_FACTORY = factory
+    _PLUGIN_CACHE_DIR = Path(root).expanduser().resolve()
+    _PLUGIN_CACHE_FACTORY = max(slots, 1)
+    _CACHE_SLOT.index = 0
+
+
+def _worker_cache_dir(slot: int) -> Path:
+    """Cache directory for *slot*, created if needed."""
+    assert _PLUGIN_CACHE_DIR is not None
+    cache = _PLUGIN_CACHE_DIR / f"worker{slot:02d}"
+    cache.mkdir(parents=True, exist_ok=True)
+    return cache
+
+
+def claim_cache_slot(slot: int) -> None:
+    """Bind the calling thread to a cache slot (round-robins past the end)."""
+    if _PLUGIN_CACHE_FACTORY:
+        _CACHE_SLOT.index = slot % _PLUGIN_CACHE_FACTORY
 
 
 def _active_plugin_cache_dir() -> Path | None:
     """The cache directory for the calling thread, created if needed."""
-    if _PLUGIN_CACHE_FACTORY is not None:
-        cache = Path(_PLUGIN_CACHE_FACTORY()).expanduser().resolve()
-        cache.mkdir(parents=True, exist_ok=True)
-        return cache
+    if _PLUGIN_CACHE_FACTORY:
+        return _worker_cache_dir(getattr(_CACHE_SLOT, "index", 0))
     return _PLUGIN_CACHE_DIR
 
 
 def warm_plugin_cache(count: int = 1) -> None:
-    """Populate the cache up front by validating a trivial config.
+    """Populate worker caches up front, downloading the provider only once.
 
-    Runs before any concurrent dispatch. With a per-thread factory the
-    warm must happen *on* each worker thread, since the factory keys on
-    the thread id -- and the warms are serialised so no two
-    `terraform init` calls race to fill the same directory.
+    Warms slot 0 by running a real `terraform init`, then copies the
+    populated tree to the remaining slots. The providers are byte-identical
+    across slots -- only the concurrency constraint forces separate
+    directories -- so re-downloading per slot wastes both time and disk.
     """
     count = max(count, 1)
     if _PLUGIN_CACHE_FACTORY is None or count == 1:
         validate_terraform("")
         return
-    lock = threading.Lock()
 
-    def _warm_one() -> None:
-        with lock:  # serialise: the cache is not concurrency safe
-            validate_terraform("")
-
-    with ThreadPoolExecutor(max_workers=count) as pool:
-        # One task per worker thread; the pool reuses threads, so submit
-        # them all at once and let each occupy a distinct thread.
-        barrier = threading.Barrier(count)
-
-        def _warm_on_distinct_thread() -> None:
-            barrier.wait()  # hold every thread until all are running
-            _warm_one()
-
-        list(pool.map(lambda _: _warm_on_distinct_thread(), range(count)))
+    first = _worker_cache_dir(0)
+    _CACHE_SLOT.index = 0
+    validate_terraform("")
+    for slot in range(1, count):
+        target = _worker_cache_dir(slot)
+        for child in first.iterdir():
+            dest = target / child.name
+            if dest.exists():
+                continue
+            if child.is_dir():
+                shutil.copytree(child, dest, symlinks=True)
+            else:
+                shutil.copy2(child, dest)
 
 
 def _terraform_env() -> dict[str, str]:
