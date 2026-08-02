@@ -37,8 +37,10 @@ TASK_EXPECTATIONS: dict[str, dict[str, Any]] = {
         ],
     },
     "T02": {
-        "summary": "Security group restricting SSH to a specific CIDR",
-        "core": ["aws_security_group"],
+        "summary": "EC2 instance with a security group restricting SSH to a CIDR",
+        # Mirrors the task's primary_resources column exactly -- see
+        # tests/test_rubric_drift.py, which fails if the two drift apart.
+        "core": ["aws_instance", "aws_security_group"],
         "features": [
             ("SSH port defined", lambda c: "22" in c),
             ("not open to the world", lambda c: "0.0.0.0/0" not in c),
