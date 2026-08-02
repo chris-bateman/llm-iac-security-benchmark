@@ -24,7 +24,13 @@ from pathlib import Path
 from typing import Any
 
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
-from iacbench.runner import CSV_COLUMNS, add_rubrics_module_arg, load_expectations
+from iacbench.runner import (
+    CSV_COLUMNS,
+    add_plugin_cache_arg,
+    add_rubrics_module_arg,
+    configure_plugin_cache,
+    load_expectations,
+)
 
 
 def load_existing_timings(results_csv: Path) -> dict[str, float]:
@@ -73,8 +79,10 @@ def main() -> int:
         help="Existing run directory to re-scan, containing prompts-used.csv "
         "(e.g. results/run1)",
     )
+    add_plugin_cache_arg(p)
     args = p.parse_args()
 
+    configure_plugin_cache(args.plugin_cache_dir, workers=1)
     expectations = load_expectations(args.rubrics_module)
 
     output_dir: Path = args.output

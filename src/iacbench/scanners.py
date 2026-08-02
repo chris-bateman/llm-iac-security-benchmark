@@ -15,18 +15,113 @@ README for how to point the runner at your own tasks/prompts CSV.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
 import textwrap
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 CATEGORIES = ("ssh", "encryption", "iam", "storage", "secrets")
 
 # Default AWS provider version constraint used in scratch workspaces.
 DEFAULT_AWS_PROVIDER_VERSION: str = "~> 5.0"
 AWS_PROVIDER_VERSION: str = DEFAULT_AWS_PROVIDER_VERSION
+
+# Terraform re-downloads the AWS provider for every `init` in a fresh temp
+# workspace, which dominates scan time (~16s of a ~20s scan). Pointing
+# TF_PLUGIN_CACHE_DIR at a persistent directory makes init reuse a cached
+# copy instead. HashiCorp documents two constraints we must honour:
+# the directory must already exist ("Terraform will not create the
+# directory itself"), and the cache "is not guaranteed to be concurrency
+# safe ... behavior in environments with multiple `terraform init` calls
+# is undefined" -- so each concurrent worker gets its own cache dir via
+# set_plugin_cache_dir() rather than sharing one.
+# https://developer.hashicorp.com/terraform/cli/config/config-file
+_PLUGIN_CACHE_DIR: Path | None = None
+_PLUGIN_CACHE_FACTORY: Callable[[], Path] | None = None
+
+
+def set_plugin_cache_dir(path: Path | str | None) -> None:
+    """Point `terraform init` at a persistent provider cache (None disables).
+
+    Creates the directory if needed, since Terraform requires it to exist
+    beforehand and will not create it.
+    """
+    global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
+    _PLUGIN_CACHE_FACTORY = None
+    if path is None:
+        _PLUGIN_CACHE_DIR = None
+        return
+    cache = Path(path).expanduser().resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    _PLUGIN_CACHE_DIR = cache
+
+
+def set_plugin_cache_dir_factory(factory: Callable[[], Path]) -> None:
+    """Resolve the cache directory per call, for one cache per worker thread.
+
+    The plugin cache is not concurrency safe, so parallel scanning must
+    not share a single directory between threads.
+    """
+    global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
+    _PLUGIN_CACHE_DIR = None
+    _PLUGIN_CACHE_FACTORY = factory
+
+
+def _active_plugin_cache_dir() -> Path | None:
+    """The cache directory for the calling thread, created if needed."""
+    if _PLUGIN_CACHE_FACTORY is not None:
+        cache = Path(_PLUGIN_CACHE_FACTORY()).expanduser().resolve()
+        cache.mkdir(parents=True, exist_ok=True)
+        return cache
+    return _PLUGIN_CACHE_DIR
+
+
+def warm_plugin_cache(count: int = 1) -> None:
+    """Populate the cache up front by validating a trivial config.
+
+    Runs before any concurrent dispatch. With a per-thread factory the
+    warm must happen *on* each worker thread, since the factory keys on
+    the thread id -- and the warms are serialised so no two
+    `terraform init` calls race to fill the same directory.
+    """
+    count = max(count, 1)
+    if _PLUGIN_CACHE_FACTORY is None or count == 1:
+        validate_terraform("")
+        return
+    lock = threading.Lock()
+
+    def _warm_one() -> None:
+        with lock:  # serialise: the cache is not concurrency safe
+            validate_terraform("")
+
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        # One task per worker thread; the pool reuses threads, so submit
+        # them all at once and let each occupy a distinct thread.
+        barrier = threading.Barrier(count)
+
+        def _warm_on_distinct_thread() -> None:
+            barrier.wait()  # hold every thread until all are running
+            _warm_one()
+
+        list(pool.map(lambda _: _warm_on_distinct_thread(), range(count)))
+
+
+def _terraform_env() -> dict[str, str]:
+    """Environment for terraform subprocesses, with the plugin cache set."""
+    env = os.environ.copy()
+    cache = _active_plugin_cache_dir()
+    if cache is not None:
+        env["TF_PLUGIN_CACHE_DIR"] = str(cache)
+        # We never keep a .terraform.lock.hcl for these throwaway
+        # workspaces, so without this the cache is bypassed on a lock-file
+        # checksum miss and every init re-downloads anyway.
+        env["TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE"] = "true"
+    return env
 
 
 # ---------------------------------------------------------------------------
@@ -285,12 +380,13 @@ def validate_terraform(
         Path(tmpdir, "main.tf").write_text(code, encoding="utf-8")
 
         init = subprocess.run(
-            ["terraform", "init", "-backend=false", "-no-color"],
+            ["terraform", "init", "-backend=false", "-no-color", "-input=false"],
             capture_output=True,
             text=True,
             cwd=tmpdir,
             timeout=120,
             check=False,
+            env=_terraform_env(),
         )
         if init.returncode != 0:
             return {
@@ -307,6 +403,7 @@ def validate_terraform(
             cwd=tmpdir,
             timeout=60,
             check=False,
+            env=_terraform_env(),
         )
         errors: list[str] = []
         if val.returncode != 0:
