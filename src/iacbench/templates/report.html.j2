@@ -128,6 +128,13 @@
   .sig { color: var(--text-primary); font-weight: 700; }
   .sig::after { content: " *"; }
   .nosig { color: var(--text-muted); }
+  /* Key for the asterisk above. Deliberately not .sig -- that class's
+     ::after would append a second asterisk to the legend itself. */
+  .stats-legend {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 11.5px; color: var(--text-secondary); margin: -4px 0 16px;
+  }
+  .sig-key { color: var(--text-primary); font-weight: 700; }
   .table-scroll {
     overflow-x: auto;
     scrollbar-width: thin;
@@ -261,6 +268,11 @@
   </div>
 
   <h2>Statistical analysis</h2>
+  {% set alpha = report.alpha if report.alpha is defined and report.alpha is not none else 0.05 %}
+  <div class="stats-legend muted">
+    <strong class="sig-key">*</strong> p &lt; {{ alpha }}. Post-hoc tests are reported only
+    where the omnibus test is significant; Dunn's p-values are Bonferroni-corrected.
+  </div>
   {% for outcome in report.outcomes %}
   <div class="section outcome{{ ' outcome-first' if loop.first else '' }}">
     <h3 style="margin-top:0">{{ outcome.outcome }} <span class="muted">(n={{ outcome.n }})</span></h3>
@@ -282,7 +294,7 @@
                 <td>{{ term.term }}</td>
                 <td class="num">{{ "%.2f"|format(term.f_statistic) }}</td>
                 <td class="num">{{ "%.0f"|format(term.df) }}</td>
-                <td class="num {{ 'sig' if term.p_value < 0.05 else 'nosig' }}">{{ "%.4f"|format(term.p_value) }}</td>
+                <td class="num {{ 'sig' if term.p_value < alpha else 'nosig' }}">{{ "%.4f"|format(term.p_value) }}</td>
                 <td class="num">{{ "%.3f"|format(term.partial_eta_squared) }}</td>
               </tr>
               {% endfor %}
@@ -305,7 +317,7 @@
                 <tr>
                   <td>{{ factor_key }}</td>
                   <td class="num">{{ "%.2f"|format(kw.h_statistic) }}</td>
-                  <td class="num {{ 'sig' if kw.p_value < 0.05 else 'nosig' }}">{{ "%.4f"|format(kw.p_value) }}</td>
+                  <td class="num {{ 'sig' if kw.p_value < alpha else 'nosig' }}">{{ "%.4f"|format(kw.p_value) }}</td>
                   <td class="num">{{ "%.3f"|format(kw.epsilon_squared) }}</td>
                   <td class="num">{{ kw.n_groups }}</td>
                 </tr>
@@ -328,7 +340,7 @@
               <tr>
                 <td>{{ pair.group1 }}</td><td>{{ pair.group2 }}</td>
                 <td class="num">{{ pair.meandiff }}</td>
-                <td class="num {{ 'sig' if pair['p-adj'] < 0.05 else 'nosig' }}">{{ pair['p-adj'] }}</td>
+                <td class="num {{ 'sig' if pair['p-adj'] < alpha else 'nosig' }}">{{ pair['p-adj'] }}</td>
                 <td>{{ pair.reject }}</td>
               </tr>
               {% endfor %}
@@ -339,7 +351,7 @@
               {% for pair in ph.pairs %}
               <tr>
                 <td>{{ pair.group_a }}</td><td>{{ pair.group_b }}</td>
-                <td class="num {{ 'sig' if pair.p_value_adj < 0.05 else 'nosig' }}">{{ "%.4f"|format(pair.p_value_adj) }}</td>
+                <td class="num {{ 'sig' if pair.p_value_adj < alpha else 'nosig' }}">{{ "%.4f"|format(pair.p_value_adj) }}</td>
               </tr>
               {% endfor %}
             </tbody>
