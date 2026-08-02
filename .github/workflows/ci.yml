@@ -51,6 +51,7 @@ jobs:
       - run: python tests/test_failure_classify.py
       - run: python tests/test_load_expectations.py
       - run: python tests/test_rubric_drift.py
+      - run: python tests/test_runlock.py
       - run: python tests/test_analysis.py
       - run: python tests/test_report.py
       - run: python tests/test_pipeline.py

@@ -47,6 +47,7 @@ from typing import Any, Callable
 from iacbench import scanners
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -606,6 +607,42 @@ def run_matrix(
         _print_dry_run(rows, provider, run_id_offset, append, expectations)
         return
 
+    # Everything below writes into output_dir, so hold the directory for
+    # the rest of the run. --append takes the same lock: appending to a
+    # directory another process is writing is the corruption this guards.
+    with RunLock(output_dir):
+        _run_matrix_locked(
+            provider=provider,
+            model=model,
+            rows=rows,
+            output_dir=output_dir,
+            raw_dir=raw_dir,
+            audit_dir=audit_dir,
+            results_csv=results_csv,
+            results_rows=results_rows,
+            run_id_offset=run_id_offset,
+            expectations=expectations,
+            append=append,
+            workers=workers,
+        )
+
+
+def _run_matrix_locked(
+    *,
+    provider: str,
+    model: str,
+    rows: list[dict[str, str]],
+    output_dir: Path,
+    raw_dir: Path,
+    audit_dir: Path,
+    results_csv: Path,
+    results_rows: list[dict[str, Any]],
+    run_id_offset: int,
+    expectations: ExpectationRegistry,
+    append: bool,
+    workers: int,
+) -> None:
+    """Execute the matrix. Caller holds the output directory lock."""
     _write_prompts_used(output_dir / "prompts-used.csv", rows, append)
 
     def _flush_rows(rows_to_write: list[dict[str, Any]]) -> None:
@@ -785,17 +822,21 @@ def main() -> int:
     output_dir = args.output if args.output is not None else default_run_dir()
     if args.output is None:
         print(f"--output not given; writing to {output_dir}")
-    run_matrix(
-        provider=args.provider,
-        model=args.model,
-        tasks_csv=args.tasks_csv,
-        output_dir=output_dir,
-        expectations=expectations,
-        selected_tasks=tuple(args.tasks) if args.tasks else None,
-        dry_run=args.dry_run,
-        append=args.append,
-        workers=args.workers,
-    )
+    try:
+        run_matrix(
+            provider=args.provider,
+            model=args.model,
+            tasks_csv=args.tasks_csv,
+            output_dir=output_dir,
+            expectations=expectations,
+            selected_tasks=tuple(args.tasks) if args.tasks else None,
+            dry_run=args.dry_run,
+            append=args.append,
+            workers=args.workers,
+        )
+    except OutputDirectoryLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

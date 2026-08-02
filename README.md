@@ -327,6 +327,7 @@ python tests/test_extract.py
 python tests/test_failure_classify.py
 python tests/test_load_expectations.py
 python tests/test_rubric_drift.py
+python tests/test_runlock.py
 python tests/test_analysis.py
 python tests/test_report.py
 python tests/test_pipeline.py
@@ -365,6 +366,8 @@ src/iacbench/
   completeness.py   0-3 completeness rubric engine (rubric content supplied
                     by the caller via --rubrics-module)
   rescan.py         Re-run scanners/completeness over existing raw output
+  runlock.py        Exclusive lock over a run's output directory, so two
+                    processes can't silently overwrite each other's results
   analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
                     analysis over results.csv
   report.py         Assembles report.json/html/pdf for one run, and the
@@ -383,6 +386,7 @@ tests/
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
   test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
+  test_runlock.py       Regression tests for the output-directory run lock
   test_run_integrity.py Regression tests for re-scan model preservation + tool preflight
 ```
 
@@ -395,11 +399,30 @@ tests/
 ├── report.json          Descriptive + inferential statistics (after running iacbench-report)
 ├── report.html          Static HTML report (after running iacbench-report)
 ├── report.pdf           PDF export of the same report (after running iacbench-report)
+├── .iacbench.lock       Present only while a run holds the directory (see below)
 ├── raw/
 │   └── r01.tf            Extracted Terraform per run
 └── _audit/
     └── r01.json           Full findings, validation output, completeness audit per run
 ```
+
+### Concurrent runs
+
+`iacbench` and `iacbench-rescan` take an exclusive lock on the output
+directory for the life of a run, recorded in `.iacbench.lock`. Two
+processes writing one directory would otherwise interleave silently:
+each rewrites the whole `results.csv` at the end, so the last writer
+wins and the other run is lost without an error.
+
+A second run against a locked directory exits non-zero and names the
+holding pid. If the holder is gone (an interrupted or killed run), the
+lock is reported as stale and reclaimed automatically. `--append` takes
+the same lock rather than bypassing it — appending to a directory
+another process is actively writing is exactly the corruption this
+prevents. `--dry-run` writes nothing and takes no lock.
+
+The lock is local and advisory: it does not coordinate across machines
+sharing a filesystem.
 
 ## Security scanning notes
 
