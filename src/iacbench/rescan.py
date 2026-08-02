@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench.runlock import OutputDirectoryLocked, RunLock
 from iacbench.runner import (
     CSV_COLUMNS,
     add_plugin_cache_arg,
@@ -82,18 +83,33 @@ def main() -> int:
     add_plugin_cache_arg(p)
     args = p.parse_args()
 
-    configure_plugin_cache(args.plugin_cache_dir, workers=1)
-    expectations = load_expectations(args.rubrics_module)
-
     output_dir: Path = args.output
-    raw_dir = output_dir / "raw"
-    audit_dir = output_dir / "_audit"
-    audit_dir.mkdir(exist_ok=True)
     prompts_used = output_dir / "prompts-used.csv"
-    results_csv = output_dir / "results.csv"
 
     if not prompts_used.exists():
         raise SystemExit(f"missing {prompts_used}; cannot determine row order")
+
+    # A re-scan rewrites results.csv and every _audit record, so it needs
+    # the same exclusive hold on the directory as a collection run.
+    try:
+        with RunLock(output_dir):
+            return _rescan_locked(args, output_dir, prompts_used)
+    except OutputDirectoryLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def _rescan_locked(
+    args: argparse.Namespace, output_dir: Path, prompts_used: Path
+) -> int:
+    """Re-scan every row in `output_dir`. Caller holds the directory lock."""
+    configure_plugin_cache(args.plugin_cache_dir, workers=1)
+    expectations = load_expectations(args.rubrics_module)
+
+    raw_dir = output_dir / "raw"
+    audit_dir = output_dir / "_audit"
+    audit_dir.mkdir(exist_ok=True)
+    results_csv = output_dir / "results.csv"
 
     timings = load_existing_timings(results_csv)
     models = load_existing_models(results_csv)
