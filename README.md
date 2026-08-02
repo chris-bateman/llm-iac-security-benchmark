@@ -440,6 +440,14 @@ sharing a filesystem.
   credential validation disabled, so no cloud account is ever contacted
   and the provider itself cannot influence the security content of the
   generated code.
+- `_audit/<run_id>.json` retains the full pre-merge findings from each
+  tool (`tfsec_findings`, `checkov_findings`) alongside the merged view,
+  so findings can be re-categorised, re-weighted by severity, or
+  re-deduplicated offline without re-scanning. Severity coverage is
+  uneven: tfsec reports CRITICAL/HIGH/MEDIUM/LOW, while the open-source
+  Checkov CLI omits severity (a Prisma Cloud feature) and its findings
+  record `UNKNOWN`. Severity-weighted analysis is therefore only
+  well-defined over tfsec findings.
 
 ## Known limitations
 

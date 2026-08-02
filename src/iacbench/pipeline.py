@@ -121,6 +121,38 @@ def scan_and_audit(
     }
 
 
+def _audit_finding(finding: dict[str, Any]) -> dict[str, Any]:
+    """Reduce one raw scanner finding to its retained audit fields.
+
+    Keeps everything needed to re-categorise, re-weight, or re-dedupe
+    offline: the rule identity, the severity the tool assigned, the
+    resource and file position it fired on, and its description. The
+    category is recomputed here too so a per-tool finding can be read
+    without replaying the mapping.
+
+    Note that severity coverage is uneven between the two tools: tfsec
+    reports CRITICAL/HIGH/MEDIUM/LOW per finding, while the open-source
+    Checkov CLI omits severity entirely (it is a Prisma Cloud feature),
+    so Checkov findings record "UNKNOWN". Severity-weighted analysis is
+    therefore only well-defined over tfsec findings, or over the merged
+    set restricted to those tfsec contributed. Retaining the field
+    unweighted here keeps that an analysis-time decision.
+
+    Deliberately drops the tool's full raw JSON blob, which is large and
+    adds nothing these fields don't already carry.
+    """
+    return {
+        "source": finding.get("source"),
+        "rule_id": finding.get("rule_id"),
+        "avd_id": finding.get("avd_id", ""),
+        "severity": finding.get("severity", "UNKNOWN"),
+        "description": finding.get("description", ""),
+        "resource": finding.get("resource", ""),
+        "location": finding.get("location", ""),
+        "category": categorise(finding),
+    }
+
+
 def build_audit_record(
     run_id: str,
     task_id: str,
@@ -172,11 +204,26 @@ def build_audit_record(
                 "checkov": len(scan["checkov_findings"]),
                 "merged": len(scan["merged_findings"]),
             },
+            # Pre-merge, per-tool findings, retained in full. Ch.3 §3.7 calls
+            # deduplication "a measurement decision, not a technicality" and
+            # §3.9 rests reliability on the audit trail rather than on
+            # determinism, so the *inputs* to the dedup rule have to survive
+            # collection: without them, revising a _CONCEPT_PAIRS mapping
+            # later cannot be evaluated against already-collected data, and
+            # there is no way to show the mapping was applied correctly.
+            # Severity is the other thing lost by counting alone -- a total
+            # that scores "missing security-group rule description" the same
+            # as "unrestricted port 22 ingress" is the crudest possible
+            # aggregation, and neither tool's severity was retained anywhere.
+            # Cost is disk only; these are small JSON documents.
+            "tfsec_findings": [_audit_finding(f) for f in scan["tfsec_findings"]],
+            "checkov_findings": [_audit_finding(f) for f in scan["checkov_findings"]],
             "merged_findings": [
                 {
                     "source": f.get("source"),
                     "rule_id": f.get("rule_id"),
                     "avd_id": f.get("avd_id", ""),
+                    "severity": f.get("severity", "UNKNOWN"),
                     "resource": f.get("resource"),
                     "category": categorise(f),
                     "also_from": f.get("also_from", []),

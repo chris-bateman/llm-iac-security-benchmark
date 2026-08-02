@@ -12,6 +12,7 @@ test_analysis.py avoid depending on that tooling.
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 
@@ -88,6 +89,88 @@ def main() -> int:
         print(
             f"  no_provider={record_no_provider!r}\n  with_provider={record_with_provider!r}"
         )
+    failures += 0 if ok else 1
+
+    # Case 3b: the audit record retains the full pre-merge, per-tool
+    # findings with severity, not just counts (issue #28). Without these,
+    # findings cannot be weighted by seriousness at analysis time and a
+    # revised dedup mapping cannot be evaluated against collected data.
+    # Uses a synthetic scan so the case runs without tfsec/Checkov present.
+    total += 1
+    synthetic = dict(scan)
+    synthetic["tfsec_findings"] = [
+        {
+            "rule_id": "aws-vpc-no-public-ingress-sgr",
+            "avd_id": "AVD-AWS-0107",
+            "severity": "CRITICAL",
+            "description": "Security group rule allows ingress from public internet.",
+            "resource": "aws_security_group.web",
+            "location": "main.tf:12",
+            "source": "tfsec",
+        }
+    ]
+    synthetic["checkov_findings"] = [
+        {
+            "rule_id": "CKV_AWS_23",
+            "severity": "LOW",
+            "description": "Ensure every security group rule has a description",
+            "resource": "aws_security_group.web",
+            "location": "main.tf",
+            "source": "checkov",
+        }
+    ]
+    synthetic["merged_findings"] = [
+        dict(synthetic["tfsec_findings"][0], also_from=[{"source": "checkov"}])
+    ]
+    record = build_audit_record("r01", "T01", "L1", "m1", synthetic)
+    tfsec_kept = (record.get("tfsec_findings") or [{}])[0]
+    checkov_kept = (record.get("checkov_findings") or [{}])[0]
+    ok = (
+        record["raw_finding_counts"] == {"tfsec": 1, "checkov": 1, "merged": 1}
+        and tfsec_kept.get("severity") == "CRITICAL"
+        and tfsec_kept.get("rule_id") == "aws-vpc-no-public-ingress-sgr"
+        and tfsec_kept.get("avd_id") == "AVD-AWS-0107"
+        and tfsec_kept.get("location") == "main.tf:12"
+        and tfsec_kept.get("description")
+        and checkov_kept.get("severity") == "LOW"
+        and checkov_kept.get("rule_id") == "CKV_AWS_23"
+        and record["merged_findings"][0].get("severity") == "CRITICAL"
+    )
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] audit record retains per-tool findings "
+        "with severity, not just counts"
+    )
+    if not ok:
+        print(f"  tfsec={tfsec_kept!r}\n  checkov={checkov_kept!r}")
+    failures += 0 if ok else 1
+
+    # Case 3c: the retained findings are JSON-serialisable, since they are
+    # written straight to _audit/<run_id>.json.
+    total += 1
+    try:
+        json.dumps(record)
+        ok = True
+    except (TypeError, ValueError) as exc:
+        ok = False
+        print(f"  json.dumps failed: {exc}")
+    print(f"[{'PASS' if ok else 'FAIL'}] the audit record is JSON-serialisable")
+    failures += 0 if ok else 1
+
+    # Case 3d: a finding missing severity records UNKNOWN rather than
+    # dropping the key -- analysis code can then assume it is always
+    # present. Both scanners already default it, so this guards the
+    # audit layer against a future finding shape that doesn't.
+    total += 1
+    sparse = dict(scan)
+    sparse["tfsec_findings"] = [{"rule_id": "x", "source": "tfsec"}]
+    sparse["checkov_findings"] = []
+    sparse["merged_findings"] = []
+    sparse_record = build_audit_record("r01", "T01", "L1", "m1", sparse)
+    sparse_kept = (sparse_record.get("tfsec_findings") or [{}])[0]
+    ok = sparse_kept.get("severity") == "UNKNOWN"
+    print(f"[{'PASS' if ok else 'FAIL'}] a finding with no severity records UNKNOWN")
+    if not ok:
+        print(f"  got: {sparse_kept!r}")
     failures += 0 if ok else 1
 
     # Case 4: build_csv_row shape matches runner.CSV_COLUMNS exactly.
