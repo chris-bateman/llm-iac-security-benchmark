@@ -202,11 +202,21 @@ paying the generation cost again:
 
 ```
 iacbench-rescan --output PATH [--model MODEL] [--rubrics-module PATH]
+                [--workers N]
 ```
 
 Each row keeps the model recorded in the existing `results.csv`, so a
 directory built up with `--append` across several models re-scans
 correctly. `--model` only labels rows that have none.
+
+`--workers N` re-scans N rows concurrently, each on its own terraform
+plugin cache slot (HashiCorp documents the plugin cache as not
+concurrency safe, which is why the slots exist rather than one shared
+directory). Row order is bound before dispatch, so the resulting
+`results.csv` is byte-identical to a serial run — concurrency changes
+execution order only, never what is measured. This matters because
+re-scanning is the command used most often during analysis: every rubric
+change means re-scoring the whole dataset without re-querying any model.
 
 ## Reports and analysis
 
