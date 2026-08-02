@@ -100,7 +100,9 @@ def main() -> int:
         workers=3,
     )
     ok = [r["run_id"] for r in existing] == ["old1", "old2", "r01", "r02", "r03", "r04"]
-    print(f"[{'PASS' if ok else 'FAIL'}] --append keeps existing rows ahead of new ones")
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] --append keeps existing rows ahead of new ones"
+    )
     if not ok:
         print(f"  got: {[r.get('run_id') for r in existing]}")
     failures += 0 if ok else 1
