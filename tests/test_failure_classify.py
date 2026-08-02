@@ -4,7 +4,7 @@ Standalone runnable — no pytest dependency. Run with:
 
     .venv/bin/python tests/test_failure_classify.py
 
-Exits 0 on success, 1 on any failure. Cases 1-3 and 7 use real error
+Exits 0 on success, 1 on any failure. Cases 1-3, 7 and 9 use real error
 text captured from the 2026-08-01 OpenRouter smoke tests (llama-4-scout,
 gpt-5.3-codex, qwen3-coder-next) run for issue #8; case 5 is real
 Terraform output reproduced locally to confirm exact wording; the rest
@@ -109,6 +109,12 @@ case("empty errors list returns None", [], None)
 # case: classify_validate_failure used to join all errors into one
 # haystack and return only the first matching category, silently
 # collapsing a multi-category failure down to one label.
+#
+# The trailing "syntax" is "Invalid resource type", which has no dedicated
+# pattern and so takes the fallback. It is deliberate that it shows here:
+# before "Reference to undeclared input variable" moved to schema.variable,
+# both errors classified as "syntax" and deduped into a single entry, which
+# masked the fact that Invalid resource type was never really classified.
 case(
     "multi-category failure reports every distinct category, deduped, in first-seen order",
     [
@@ -123,7 +129,7 @@ case(
         "Error: Unsupported argument",
         "Error: Unsupported argument",
     ],
-    "syntax;schema.argument;schema.block",
+    "schema.variable;schema.argument;schema.block;syntax",
 )
 
 # Case 8: unrecognised error text falls back to "syntax".
@@ -131,6 +137,24 @@ case(
     "unrecognised error text falls back to syntax",
     ["Error: some completely novel Terraform error message"],
     "syntax",
+)
+
+# Case 9 (real capture, qwen3-coder-next, T01/L1, results/pilot5_20260801
+# r73): a reference to an input variable the config never declares. Filed
+# under schema.variable rather than the generic "syntax" fallback because
+# it is the same structural defect as "reference to undeclared resource"
+# (case 2/3) -- a reference to something that does not exist -- and the
+# taxonomy already routes that to schema.*.
+case(
+    "reference to undeclared input variable is schema.variable, not syntax",
+    [
+        "Error: Reference to undeclared input variable\n\n  on main.tf line "
+        '22, in resource "aws_s3_bucket" "static_assets":\n  22:   bucket = '
+        '"${var.environment}-static-assets"\n\nAn input variable with the '
+        'name "environment" has not been declared.\nThis variable can be '
+        'declared with a variable "environment" {} block.'
+    ],
+    "schema.variable",
 )
 
 
