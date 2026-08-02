@@ -324,19 +324,24 @@ rather than relying on bit-for-bit reproducibility.
 
 ```bash
 python tests/test_extract.py
+python tests/test_failure_classify.py
 python tests/test_load_expectations.py
+python tests/test_rubric_drift.py
 python tests/test_analysis.py
 python tests/test_report.py
 python tests/test_pipeline.py
 python tests/test_run_integrity.py
+python tests/test_concurrency.py
 ```
 
 Standalone regression tests, no pytest dependency: the fenced-code
-extractor, the `--rubrics-module` loader, the statistical analysis pipeline
-(including degenerate/zero-variance inputs), report/index generation, and
-the shared scan-and-audit pipeline used by both the runner and the
-rescanner. Runs in CI (`.github/workflows/ci.yml`) on every push/PR to
-`main` and `dev`, against Python 3.12 and 3.13.
+extractor, `terraform validate` failure classification, the
+`--rubrics-module` loader, rubric/task-registry drift, the statistical
+analysis pipeline (including degenerate/zero-variance inputs),
+report/index generation, the shared scan-and-audit pipeline used by both
+the runner and the rescanner, and concurrent-run behaviour. Runs in CI
+(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`,
+against Python 3.12 and 3.13.
 
 Lint/format checks (`black --check`, `pylint`) also run in CI. Install the
 dev extras and run them locally with:
@@ -377,6 +382,7 @@ tests/
   test_analysis.py      Regression tests for the statistical analysis pipeline
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
+  test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
   test_run_integrity.py Regression tests for re-scan model preservation + tool preflight
 ```
 
