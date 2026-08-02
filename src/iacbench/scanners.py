@@ -46,6 +46,11 @@ _PLUGIN_CACHE_DIR: Path | None = None
 _PLUGIN_CACHE_FACTORY: int = 0
 # Which slot the calling thread owns; each worker claims one at start.
 _CACHE_SLOT = threading.local()
+# Slots not currently owned by any live thread. A thread takes one on
+# first use and keeps it for its lifetime, so two threads can never be
+# bound to the same directory at once -- see claim_cache_slot.
+_FREE_CACHE_SLOTS: list[int] = []
+_SLOT_LOCK = threading.Lock()
 
 
 def set_plugin_cache_dir(path: Path | str | None) -> None:
@@ -75,7 +80,13 @@ def set_plugin_cache_slots(root: Path | str, slots: int) -> None:
     global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
     _PLUGIN_CACHE_DIR = Path(root).expanduser().resolve()
     _PLUGIN_CACHE_FACTORY = max(slots, 1)
+    # The calling thread uses slot 0 to warm the cache, but does no
+    # scanning once dispatch starts (_run_concurrent's main thread only
+    # collects results), so every slot including 0 goes back into the
+    # pool for workers to claim.
     _CACHE_SLOT.index = 0
+    with _SLOT_LOCK:
+        _FREE_CACHE_SLOTS[:] = list(reversed(range(_PLUGIN_CACHE_FACTORY)))
 
 
 def _worker_cache_dir(slot: int) -> Path:
@@ -86,10 +97,34 @@ def _worker_cache_dir(slot: int) -> Path:
     return cache
 
 
-def claim_cache_slot(slot: int) -> None:
-    """Bind the calling thread to a cache slot (round-robins past the end)."""
-    if _PLUGIN_CACHE_FACTORY:
-        _CACHE_SLOT.index = slot % _PLUGIN_CACHE_FACTORY
+def claim_cache_slot(_hint: int = 0) -> None:
+    """Bind the calling thread to a cache slot it alone owns.
+
+    The slot is taken from a free pool on the thread's first call and
+    kept for the thread's lifetime, so no two live threads ever share a
+    cache directory. Deriving the slot from the dispatch index instead
+    (``idx % slots``) looked equivalent but was not: with more rows than
+    workers, indices that map to the same slot run on different threads
+    at different times, and nothing stopped two of them overlapping.
+    That produced "cached package ... does not match any of the
+    checksums recorded in the dependency lock file" errors, recorded as
+    ``syntax_valid=false`` with zero violations.
+
+    The positional argument is ignored; it is retained so existing
+    callers passing a dispatch index keep working.
+
+    Slots are still reused across invocations rather than keyed on
+    thread identity, so a fresh 675MB provider copy is not stranded on
+    every run. If more threads run than there are slots, the extra
+    threads fall back to slot 0 -- callers size the pool to the worker
+    count, so that is a safety net rather than an expected path.
+    """
+    if not _PLUGIN_CACHE_FACTORY:
+        return
+    if getattr(_CACHE_SLOT, "index", None) is not None:
+        return
+    with _SLOT_LOCK:
+        _CACHE_SLOT.index = _FREE_CACHE_SLOTS.pop() if _FREE_CACHE_SLOTS else 0
 
 
 def _active_plugin_cache_dir() -> Path | None:

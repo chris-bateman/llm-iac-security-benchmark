@@ -17,9 +17,14 @@ from __future__ import annotations
 
 import random
 import sys
+import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
+from iacbench import scanners
 from iacbench.runner import _run_concurrent
 
 
@@ -105,6 +110,48 @@ def main() -> int:
     )
     if not ok:
         print(f"  got: {[r.get('run_id') for r in existing]}")
+    failures += 0 if ok else 1
+
+    # No two live threads may share a terraform plugin cache slot. The
+    # cache is not concurrency safe, and sharing one produced "cached
+    # package ... does not match any of the checksums recorded in the
+    # dependency lock file" -- recorded as syntax_valid=false with zero
+    # violations, i.e. a valid config silently scored as unscannable.
+    #
+    # The previous implementation derived the slot from the dispatch
+    # index (idx % slots). With more rows than workers that is not
+    # sufficient: indices mapping to the same slot run on different
+    # threads at different times, and nothing stopped two overlapping.
+    total += 1
+    with tempfile.TemporaryDirectory() as tmpdir:
+        scanners.set_plugin_cache_slots(Path(tmpdir), 6)
+        active: dict[int, set[int]] = {}
+        collisions: list[tuple[int, int]] = []
+        guard = threading.Lock()
+
+        def scan_like(idx: int) -> None:
+            scanners.claim_cache_slot(idx)
+            slot = scanners._CACHE_SLOT.index  # pylint: disable=protected-access
+            tid = threading.get_ident()
+            with guard:
+                holders = active.setdefault(slot, set())
+                holders.add(tid)
+                if len(holders) > 1:
+                    collisions.append((slot, len(holders)))
+            time.sleep(random.uniform(0.001, 0.02))
+            with guard:
+                active[slot].discard(tid)
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(scan_like, range(90)))
+
+        ok = not collisions
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] no two concurrent threads share a "
+        "plugin cache slot"
+    )
+    if not ok:
+        print(f"  {len(collisions)} collisions, e.g. {collisions[:3]}")
     failures += 0 if ok else 1
 
     print()
