@@ -12,6 +12,11 @@ Preserving the per-row model matters for a directory built up with
 
 Usage:
     iacbench-rescan --rubrics-module rubrics/task_rubrics.py --output results/run1
+
+This is the command used most often during analysis, since every rubric
+change means re-scoring the whole dataset without re-querying any model.
+Pass --workers N to scan rows concurrently; row order is bound before
+dispatch, so the resulting results.csv is byte-identical to a serial run.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import argparse
 import csv
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +33,7 @@ from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 from iacbench.runlock import OutputDirectoryLocked, RunLock
 from iacbench.runner import (
     CSV_COLUMNS,
+    _run_concurrent,
     add_plugin_cache_arg,
     add_rubrics_module_arg,
     configure_plugin_cache,
@@ -80,6 +87,15 @@ def main() -> int:
         help="Existing run directory to re-scan, containing prompts-used.csv "
         "(e.g. results/run1)",
     )
+    p.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Re-scan this many rows concurrently (default: 1, fully "
+        "serial). Row order is fixed before dispatch, so this changes "
+        "execution order only, not what is measured. Each worker gets its "
+        "own terraform plugin cache slot.",
+    )
     add_plugin_cache_arg(p)
     args = p.parse_args()
 
@@ -103,7 +119,8 @@ def _rescan_locked(
     args: argparse.Namespace, output_dir: Path, prompts_used: Path
 ) -> int:
     """Re-scan every row in `output_dir`. Caller holds the directory lock."""
-    configure_plugin_cache(args.plugin_cache_dir, workers=1)
+    workers = max(1, args.workers)
+    configure_plugin_cache(args.plugin_cache_dir, workers)
     expectations = load_expectations(args.rubrics_module)
 
     raw_dir = output_dir / "raw"
@@ -123,14 +140,18 @@ def _rescan_locked(
     with prompts_used.open() as f:
         prompts_rows = list(csv.DictReader(f))
 
-    out_rows: list[dict[str, Any]] = []
-    for i, prow in enumerate(prompts_rows, start=1):
-        run_id = f"r{i:02d}"
-        model = models.get(run_id) or args.model
-        if model is None:
+    # run_id is bound to the row's position here, before any dispatch, so
+    # concurrency changes only the order rows are scanned in -- never
+    # which run_id, raw/rNN.tf or model a row gets.
+    planned = [(f"r{i:02d}", prow) for i, prow in enumerate(prompts_rows, start=1)]
+    for run_id, _prow in planned:
+        if (models.get(run_id) or args.model) is None:
             raise SystemExit(
                 f"{run_id} has no model in {results_csv} and no --model fallback"
             )
+
+    def rescan_row(run_id: str, prow: dict[str, str]) -> dict[str, Any]:
+        model = models.get(run_id) or args.model
         raw_path = raw_dir / f"{run_id}.tf"
         raw_text = raw_path.read_text(encoding="utf-8") if raw_path.exists() else ""
 
@@ -143,40 +164,55 @@ def _rescan_locked(
             json.dumps(audit, indent=2), encoding="utf-8"
         )
 
-        out_rows.append(
-            build_csv_row(
-                run_id,
-                model,
-                prow["prompt_level"],
-                prow["prompt_label"],
-                prow["task_id"],
-                prow["task_complexity"],
-                prow["task_name"],
-                scan,
-                f"raw/{run_id}.tf",
-                timings.get(run_id, 0.0),
-            )
-        )
-
         counts = scan["counts"]
-        tfsec_n = len(scan["tfsec_findings"])
-        checkov_n = len(scan["checkov_findings"])
-        merged_n = len(scan["merged_findings"])
         print(
             f"{run_id}: syntax_valid={scan['syntax_valid']} "
             f"complete={scan['completeness']} "
             f"total={counts['total']} ssh={counts['ssh']} enc={counts['encryption']} "
             f"iam={counts['iam']} storage={counts['storage']} "
             f"secrets={counts['secrets']} "
-            f"(tfsec={tfsec_n} checkov={checkov_n} merged={merged_n})"
+            f"(tfsec={len(scan['tfsec_findings'])} "
+            f"checkov={len(scan['checkov_findings'])} "
+            f"merged={len(scan['merged_findings'])})",
+            flush=True,
         )
 
-    with results_csv.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
-        w.writeheader()
-        w.writerows(out_rows)
+        return build_csv_row(
+            run_id,
+            model,
+            prow["prompt_level"],
+            prow["prompt_label"],
+            prow["task_id"],
+            prow["task_complexity"],
+            prow["task_name"],
+            scan,
+            f"raw/{run_id}.tf",
+            timings.get(run_id, 0.0),
+        )
 
-    print(f"\nWrote {results_csv} ({len(out_rows)} rows)")
+    def write_rows(rows_to_write: list[dict[str, Any]]) -> None:
+        with results_csv.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
+            writer.writeheader()
+            writer.writerows(rows_to_write)
+
+    out_rows: list[dict[str, Any]] = []
+    start = time.monotonic()
+    if workers > 1 and len(planned) > 1:
+        # Reuses the runner's dispatcher, which slots each result back
+        # into its planned index, so results.csv is byte-identical to a
+        # serial run regardless of completion order.
+        _run_concurrent(planned, rescan_row, out_rows, 0, write_rows, workers)
+    else:
+        for run_id, prow in planned:
+            out_rows.append(rescan_row(run_id, prow))
+        write_rows(out_rows)
+
+    elapsed = time.monotonic() - start
+    print(
+        f"\nWrote {results_csv} ({len(out_rows)} rows) in {elapsed:.1f}s "
+        f"({elapsed/60:.1f} min) at {workers} worker(s)"
+    )
     return 0
 
 

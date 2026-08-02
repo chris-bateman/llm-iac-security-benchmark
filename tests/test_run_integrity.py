@@ -8,20 +8,24 @@ Standalone runnable -- no pytest dependency. Run with:
 
     .venv/bin/python tests/test_run_integrity.py
 
-Exits 0 on success, 1 on any failure. These cover the metadata
-helpers and the preflight check only: the surrounding re-scan loop shells
-out to terraform/tfsec/checkov, which test_pipeline.py exercises
-end-to-end.
+Exits 0 on success, 1 on any failure. The re-scan loop is driven here
+with a stubbed scanner, so nothing shells out to terraform/tfsec/checkov
+(test_pipeline.py exercises those end-to-end); that keeps the ordering
+and model-preservation guarantees testable without the tooling.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
+import random
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
+from iacbench import rescan as rescan_module
 from iacbench.rescan import load_existing_models, load_existing_timings
 from iacbench.runner import check_required_tools, preflight
 
@@ -38,6 +42,99 @@ def _write(path: Path, rows: list[dict[str, str]]) -> None:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+
+
+def _stub_scan(raw_text: str, task_id: str, _expectations) -> dict:
+    """Stand in for scan_and_audit with a deterministic per-row result.
+
+    Sleeps a jittered amount so completion order differs from row order
+    under concurrency -- the ordering guarantee is only meaningful if the
+    two actually diverge. Values are derived from the row's own content,
+    so a row landing in the wrong slot shows up as changed output.
+    """
+    time.sleep(random.uniform(0.001, 0.03))
+    n = len(raw_text)
+    return {
+        "code": raw_text or None,
+        "extraction_method": "single_fence",
+        "syntax_valid": True,
+        "failure_category": "",
+        "validate_errors": [],
+        "validate_stdout": "",
+        "validate_stderr": "",
+        "tfsec_findings": [],
+        "checkov_findings": [],
+        "merged_findings": [],
+        "counts": {
+            "ssh": n % 3,
+            "encryption": 0,
+            "iam": 0,
+            "storage": 0,
+            "secrets": 0,
+            "total": n % 3,
+        },
+        "completeness": len(task_id) % 4,
+        "completeness_audit": {},
+        "scan_errors": [],
+    }
+
+
+def _build_run_dir(root: Path) -> Path:
+    """Lay out a minimal run directory that _rescan_locked can re-scan."""
+    run_dir = root / "run1"
+    (run_dir / "raw").mkdir(parents=True)
+    _write(run_dir / "results.csv", MULTI_MODEL_ROWS)
+    prompts = [
+        {
+            "task_id": f"T{i:02d}",
+            "task_name": f"task {i}",
+            "task_complexity": "simple",
+            "prompt_level": f"L{(i % 3) + 1}",
+            "prompt_label": "Baseline",
+        }
+        for i in range(1, len(MULTI_MODEL_ROWS) + 1)
+    ]
+    _write(run_dir / "prompts-used.csv", prompts)
+    for i in range(1, len(MULTI_MODEL_ROWS) + 1):
+        (run_dir / "raw" / f"r{i:02d}.tf").write_text(
+            f'resource "aws_s3_bucket" "b{i}" {{}}' + "x" * i, encoding="utf-8"
+        )
+    return run_dir
+
+
+def _rescan_both_ways() -> tuple[str | None, str | None, list[tuple[str, str]]]:
+    """Re-scan one fixture serially and at 6 workers; return both CSVs.
+
+    Patches the pipeline's scanner entry point so nothing shells out, and
+    disables the plugin cache so no terraform init is attempted.
+    """
+    outputs: list[str | None] = []
+    models_seen: list[tuple[str, str]] = []
+    real_scan = rescan_module.scan_and_audit
+    try:
+        rescan_module.scan_and_audit = _stub_scan
+        for workers in (1, 6):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                run_dir = _build_run_dir(Path(tmpdir))
+                args = argparse.Namespace(
+                    model=None,
+                    rubrics_module=None,
+                    output=run_dir,
+                    plugin_cache_dir=None,
+                    workers=workers,
+                )
+                rescan_module._rescan_locked(
+                    args, run_dir, run_dir / "prompts-used.csv"
+                )
+                outputs.append((run_dir / "results.csv").read_text(encoding="utf-8"))
+                if workers == 6:
+                    with (run_dir / "results.csv").open() as handle:
+                        models_seen = [
+                            (r["run_id"], r["model"]) for r in csv.DictReader(handle)
+                        ]
+    finally:
+        rescan_module.scan_and_audit = real_scan
+    return outputs[0], outputs[1], models_seen
 
 
 def main() -> int:
@@ -108,6 +205,39 @@ def main() -> int:
         if not ok:
             print(f"  got: {models!r}")
         failures += 0 if ok else 1
+
+    # Re-scanning at --workers N must produce byte-identical output to a
+    # serial re-scan (issue #35): concurrency is a speed optimisation and
+    # must never change what is measured. Uses a stubbed scan_and_audit
+    # with jittered durations, so completion order differs from row order
+    # without shelling out to terraform/tfsec/checkov.
+    total += 1
+    serial_bytes, parallel_bytes, per_row_models = _rescan_both_ways()
+    ok = serial_bytes == parallel_bytes and serial_bytes is not None
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] --workers 6 re-scan is byte-identical "
+        "to a serial re-scan"
+    )
+    if not ok:
+        print(f"  serial={serial_bytes!r}\n  parallel={parallel_bytes!r}")
+    failures += 0 if ok else 1
+
+    # The crossed factor must survive parallel dispatch: a row landing
+    # under another row's model would relabel models and destroy the
+    # model x prompt-level design.
+    total += 1
+    ok = per_row_models == [
+        ("r01", "openai/gpt-5.3-codex"),
+        ("r02", "openai/gpt-5.3-codex"),
+        ("r03", "google/gemini-3.6-flash"),
+        ("r04", "qwen/qwen3-coder-next"),
+    ]
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] a parallel re-scan keeps each row's " "own model"
+    )
+    if not ok:
+        print(f"  got: {per_row_models!r}")
+    failures += 0 if ok else 1
 
     # A missing scanner is silent at run time (the scan records an error and
     # continues with the other tool), so a whole matrix can complete having
