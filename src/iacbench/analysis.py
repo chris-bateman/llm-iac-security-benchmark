@@ -340,6 +340,9 @@ def run_analysis(results_csv: Path) -> dict[str, Any]:
         "n_rows": int(len(df)),
         "models": sorted(df["model"].dropna().unique().tolist()),
         "prompt_levels": sorted(df["prompt_level"].dropna().unique().tolist()),
+        # Carried through so report.json is self-describing and the HTML
+        # legend states the real threshold rather than a hardcoded 0.05.
+        "alpha": ALPHA,
         "descriptive": descriptive_summary(df),
         "outcomes": [analyse_outcome(df, outcome) for outcome in available],
     }

@@ -193,6 +193,52 @@ def main() -> int:
         )
         failures += 0 if ok else 1
 
+        # Case 5c: the significance asterisk has a legend defining it, and
+        # the legend states the alpha actually used rather than a
+        # hardcoded 0.05 (issue #30: an unexplained * on a stats table is
+        # ambiguous -- some papers use */**/*** for .05/.01/.001).
+        total += 1
+        report_html = (run_dir / "report.html").read_text()
+        ok = "stats-legend" in report_html and "p &lt; 0.05" in report_html
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] report.html defines what the "
+            "significance asterisk means"
+        )
+        if not ok:
+            print(f"  stats-legend present: {'stats-legend' in report_html}")
+        failures += 0 if ok else 1
+
+        # Case 5d: alpha is carried in report.json too, so the
+        # machine-readable artefact is self-describing.
+        total += 1
+        ok = report_json.get("alpha") == 0.05
+        print(f"[{'PASS' if ok else 'FAIL'}] report.json records the alpha level")
+        if not ok:
+            print(f"  got: {report_json.get('alpha')!r}")
+        failures += 0 if ok else 1
+
+        # Case 5e: the legend tracks alpha rather than restating 0.05, so
+        # it stays correct if ALPHA ever changes.
+        total += 1
+        alpha_env = Environment(loader=PackageLoader("iacbench"), autoescape=True)
+        rendered_alpha = alpha_env.get_template("report.html.j2").render(
+            report={
+                "run_directory": "x",
+                "n_rows": 1,
+                "models": ["m1"],
+                "prompt_levels": ["L1"],
+                "alpha": 0.01,
+                "descriptive": {"cells": []},
+                "outcomes": [],
+            },
+            max_violation_mean=1,
+        )
+        ok = "p &lt; 0.01" in rendered_alpha
+        print(f"[{'PASS' if ok else 'FAIL'}] the legend reflects a non-default alpha")
+        if not ok:
+            print("  '0.01' not found in the rendered legend")
+        failures += 0 if ok else 1
+
         # Case 6: PDF rendering, only if weasyprint is installed.
         total += 1
         try:
