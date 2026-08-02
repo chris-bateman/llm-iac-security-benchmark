@@ -491,6 +491,7 @@ VALIDATE_FAILURE_CATEGORIES = (
     "schema.attribute",
     "schema.block",
     "schema.resource",
+    "schema.variable",
     "runtime",
     "syntax",
 )
@@ -503,6 +504,13 @@ _FAILURE_PATTERNS: list[tuple[str, str]] = [
     (r"duplicate resource", "schema.resource"),
     (r"duplicate data", "schema.resource"),
     (r"reference to undeclared resource", "schema.resource"),
+    # A reference to a variable that was never declared is structurally the
+    # same defect as "reference to undeclared resource" above -- a reference
+    # to something that does not exist -- so it belongs in schema.*, not in
+    # the generic "syntax" fallback. Observed live (qwen3-coder-next, T01/L1,
+    # results/pilot5_20260801 r73): a single fence referencing var.environment
+    # while declaring no variable blocks at all.
+    (r"reference to undeclared input variable", "schema.variable"),
     (r"unsupported argument", "schema.argument"),
     (r"missing required argument", "schema.argument"),
     (r"invalid (?:value|combination) for", "schema.argument"),
