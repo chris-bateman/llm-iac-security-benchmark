@@ -57,7 +57,7 @@
     {% for run in runs %}
     <li>
       <a href="{{ run.dir }}/report.html">{{ run.dir }}</a>
-      <span class="run-meta">{{ run.n_rows }} rows · {{ run.models | join(", ") }}</span>
+      <span class="run-meta">{{ run.n_rows }} rows{% if run.prompt_levels %} · {{ run.prompt_levels | join("/") }}{% endif %} · {{ run.models | join(", ") }}</span>
     </li>
     {% endfor %}
   </ul>
