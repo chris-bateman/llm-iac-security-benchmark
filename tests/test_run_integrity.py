@@ -287,7 +287,9 @@ def main() -> int:
     finally:
         shutil.which = real_which
         sys.argv = real_argv
-    print(f"[{'PASS' if ok else 'FAIL'}] iacbench-rescan preflights before overwriting results")
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] iacbench-rescan preflights before overwriting results"
+    )
     failures += 0 if ok else 1
 
     print()
