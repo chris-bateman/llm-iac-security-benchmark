@@ -1,4 +1,4 @@
-"""Factorial matrix runner: N models x 3 prompt levels x M tasks.
+"""Factorial matrix runner: N models x P prompt levels x M tasks.
 
 Emits a flat results.csv (schema in CSV_COLUMNS below), plus the raw
 per-run .tf files and the prompts CSV subset actually used.
@@ -579,7 +579,7 @@ def run_matrix(
     append: bool = False,
     workers: int = 1,
 ) -> None:
-    """Run the (selected_tasks x 3 prompt levels) matrix.
+    """Run the (selected_tasks x prompt levels) matrix.
 
     Args:
         append: if True, do NOT clobber existing results.csv /
@@ -756,7 +756,7 @@ def add_plugin_cache_arg(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """Build the iacbench CLI argument parser."""
     p = argparse.ArgumentParser(
-        description="Run the (tasks x 3 prompt levels) matrix against one model."
+        description="Run the (tasks x prompt levels) matrix against one model."
     )
     p.add_argument(
         "--provider",
