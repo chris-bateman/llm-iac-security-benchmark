@@ -22,7 +22,7 @@ to skip completeness scoring (rated as 1 for every syntax-valid run).
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
-        --tasks-csv docs/prompts/tasks_and_prompts.csv \\
+        --tasks-csv tasks_and_prompts.csv \\
         --rubrics-module rubrics/task_rubrics.py --output results/run1
 """
 
@@ -51,7 +51,11 @@ from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_TASKS_CSV = REPO_ROOT / "docs" / "prompts" / "tasks_and_prompts.csv"
+# The canonical prompt set lives at the repo root (.gitignore: "Real
+# task/prompt data"); docs/ is ignored wholesale, so a copy under it is
+# incidental. Defaulting here rather than to docs/prompts kept two
+# divergeable sources of truth for the matrix a run collects (#52).
+DEFAULT_TASKS_CSV = REPO_ROOT / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
 # Persistent terraform provider cache, reused across runs and machines-local
 # only (never committed). See scanners.set_plugin_cache_dir.
