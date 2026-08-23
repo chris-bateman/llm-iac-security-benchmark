@@ -15,6 +15,22 @@ enumerates the requested features explicitly. L1 and L3 ratings use the
 same per-task expectations: a "complete" answer for the task should
 include the same set of features regardless of prompt level (security
 quality is measured separately via violation counts).
+
+L4 is a deliberate exception, and the expectations below are NOT changed
+for it. The L4 Verbose-neutral control (issue #27) is length-matched to
+L3 but requests no security controls at all, so a compliant L4 response
+can satisfy every ``core`` resource -- scoring 2 -- while structurally
+never satisfying the security ``features`` that gate a 3. Observed on the
+first L4 collection (2026-08-23): every valid L4 run across all five
+models scored exactly 2.
+
+That is the instrument behaving correctly, not a defect, but it means
+**completeness is not a comparable outcome for L4** and the L4 row must
+be footnoted or omitted in any completeness comparison (issue #36).
+Retuning these expectations to suit L4 would break the pre-hoc guarantee
+above and make the completeness figures unpublishable, so it is not done.
+Validity and violation counts remain fully comparable across all four
+levels.
 """
 
 from __future__ import annotations

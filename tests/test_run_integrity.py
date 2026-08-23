@@ -27,6 +27,7 @@ from pathlib import Path
 
 from iacbench import rescan as rescan_module
 from iacbench.rescan import load_existing_models, load_existing_timings
+from iacbench.rescan import main as rescan_main
 from iacbench.runner import check_required_tools, preflight
 
 MULTI_MODEL_ROWS = [
@@ -262,6 +263,31 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] preflight aborts on a missing scanner")
     if not ok:
         print(f"  missing={missing!r} aborted={aborted!r}")
+    failures += 0 if ok else 1
+
+    # The rescanner needs the same guard, and needs it more: it *overwrites*
+    # an existing results.csv, so a one-tool pass silently replaces correct
+    # two-tool numbers with plausible-looking lower ones. Observed live on
+    # 2026-08-23 -- a rescan without checkov on PATH cut mean violations from
+    # 14.55 to 5.40 on identical input, reporting no error to the operator.
+    total += 1
+    real_which = shutil.which
+    real_argv = sys.argv
+    try:
+        shutil.which = lambda tool: None if tool == "checkov" else f"/usr/bin/{tool}"
+        sys.argv = ["iacbench-rescan", "--output", "/nonexistent-run-dir"]
+        aborted = False
+        try:
+            rescan_main()
+        except SystemExit as exc:
+            # Must abort on the missing tool, not on the missing directory:
+            # preflight has to run before any path handling.
+            aborted = "checkov" in str(exc)
+        ok = aborted
+    finally:
+        shutil.which = real_which
+        sys.argv = real_argv
+    print(f"[{'PASS' if ok else 'FAIL'}] iacbench-rescan preflights before overwriting results")
     failures += 0 if ok else 1
 
     print()
