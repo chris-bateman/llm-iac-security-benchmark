@@ -65,6 +65,8 @@ def _stub_scan(raw_text: str, task_id: str, _expectations) -> dict:
         "tfsec_findings": [],
         "checkov_findings": [],
         "merged_findings": [],
+        "n_loc": n % 40,
+        "n_resources": n % 5,
         "counts": {
             "ssh": n % 3,
             "encryption": 0,

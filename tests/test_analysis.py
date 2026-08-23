@@ -18,6 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pandas as pd
+
 from iacbench.analysis import (
     OUTCOME_COLUMNS,
     analyse_outcome,
@@ -253,8 +255,82 @@ def main() -> int:
         )
         failures += 0 if ok else 1
 
+    # Case 8: task enters as an additive blocking term when present, which is
+    # what the methods plan specifies. Blocking must absorb task variance and
+    # not appear as a crossed factor.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2"):
+                for tid, offset in (("T01", 0), ("T02", 20), ("T03", 40)):
+                    for rep in range(2):
+                        i += 1
+                        r = _row(f"r{i}", m, lvl, offset + rep)
+                        r["task_id"] = tid
+                        rows.append(r)
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        terms = {t["term"] for t in anova["terms"]}
+        ok = (
+            anova.get("task_blocked") is True
+            and "C(task_id)" in terms
+            and "C(model):C(task_id)" not in terms
+        )
+        print(f"[{'PASS' if ok else 'FAIL'}] task enters as an additive blocking term")
+        if not ok:
+            print(f"  blocked={anova.get('task_blocked')} terms={sorted(terms)}")
+        failures += 0 if ok else 1
+
+    # Case 9: a frame with one task (or no task_id) must not be blocked -- a
+    # single-level block is not estimable and would drop the whole term.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2"):
+                for rep in range(3):
+                    i += 1
+                    rows.append(_row(f"r{i}", m, lvl, rep))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        ok = anova.get("task_blocked") is False and not any(
+            "task" in t["term"] for t in anova["terms"]
+        )
+        print(f"[{'PASS' if ok else 'FAIL'}] a single-task frame is not blocked")
+        failures += 0 if ok else 1
+
+    # Case 10: violations_per_kloc is derived from n_loc, guards a zero
+    # denominator, and is absent (not NaN-filled) for legacy result sets.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for i, (loc, viol) in enumerate([(100, 5), (200, 5), (0, 3)], start=1):
+            r = _row(f"r{i}", "m1", "L1", viol)
+            r["n_loc"] = loc
+            r["n_resources"] = 2
+            rows.append(r)
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        vals = list(df["violations_per_kloc"])
+        ok = (
+            abs(vals[0] - 50.0) < 1e-9  # 5 / (100/1000)
+            and abs(vals[1] - 25.0) < 1e-9  # 5 / (200/1000)
+            and pd.isna(vals[2])  # zero LOC -> NaN, never a divide-by-zero
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] violations_per_kloc derives and guards zero LOC"
+        )
+        if not ok:
+            print(f"  values={vals}")
+        failures += 0 if ok else 1
+
     print()
-    total = 9
+    total = 12
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

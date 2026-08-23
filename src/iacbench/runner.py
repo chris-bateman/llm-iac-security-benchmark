@@ -91,6 +91,8 @@ CSV_COLUMNS = [
     "violations_iam",
     "violations_storage",
     "violations_secrets",
+    "n_loc",
+    "n_resources",
     "raw_output_path",
     "generation_seconds",
 ]
@@ -513,6 +515,8 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "violations_iam": 0,
         "violations_storage": 0,
         "violations_secrets": 0,
+        "n_loc": 0,
+        "n_resources": 0,
         "raw_output_path": f"raw/{run_id}.tf",
         "generation_seconds": 0.0,
     }

@@ -57,6 +57,7 @@ OUTCOME_COLUMNS = [
     "violations_iam",
     "violations_storage",
     "violations_secrets",
+    "violations_per_kloc",
     "task_complete",
 ]
 
@@ -64,9 +65,29 @@ FACTORS = ["model", "prompt_level"]
 
 
 def load_results(results_csv: Path) -> pd.DataFrame:
-    """Load results.csv, coercing outcome columns to numeric."""
+    """Load results.csv, coercing outcome columns to numeric.
+
+    ``violations_per_kloc`` is derived here rather than stored: it is a
+    ratio of two recorded columns, so deriving it keeps a single source of
+    truth and lets older result sets (collected before ``n_loc`` existed)
+    load without it. Violation counts are not scale-free -- elaborated
+    prompts produce substantially more code, and more code means more
+    surface for a scanner to fire on -- so density is the comparable
+    quantity. Reporting findings per KLOC is the convention in this
+    literature: Rahman et al. report security-smell density per KLOC, and
+    Tony et al. (2025) run their significance tests on weakness density
+    rather than raw counts for this reason.
+    """
     df = pd.read_csv(results_csv)
     df["syntax_valid"] = df["syntax_valid"].astype(str).str.lower() == "true"
+    if "n_loc" in df.columns:
+        n_loc = pd.to_numeric(df["n_loc"], errors="coerce")
+        # Guard the denominator: a row with no extractable code has 0 LOC
+        # and no meaningful density, so it becomes NaN and drops out of the
+        # analysis rather than dividing by zero.
+        df["violations_per_kloc"] = pd.to_numeric(
+            df["violations_total"], errors="coerce"
+        ) / (n_loc.where(n_loc > 0) / 1000)
     for col in OUTCOME_COLUMNS:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -165,20 +186,37 @@ def empty_cells(df: pd.DataFrame, outcome: str) -> list[tuple[str, str]]:
 def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes.
 
+    ``model`` and ``prompt_level`` are crossed; ``task_id`` enters as an
+    additive **blocking** term when the frame carries it and has at least
+    two tasks. Blocking is what the methods plan specifies, and it is not
+    cosmetic: the same tasks are generated under every (model, prompt)
+    condition, so task-to-task variance is a known, measured nuisance
+    rather than noise. Left in the residual it inflates the error term and
+    suppresses the very effects the design exists to detect -- on the
+    12-task pilot, adding the block moved R^2 from 0.106 to 0.659 and the
+    model effect from p=0.855 to p=0.023.
+
     When a (model, prompt_level) cell is empty the interaction is only
     partially estimable. The fit still runs — the main effects remain
     interpretable — but the returned dict carries ``rank_deficient`` and
     the affected term is marked ``estimable: False`` so the report does not
     present a degrees-of-freedom figure the data cannot support.
     """
-    clean = df[["model", "prompt_level", outcome]].dropna()
+    cols = ["model", "prompt_level", outcome]
+    blocked = "task_id" in df.columns and df["task_id"].nunique() >= 2
+    if blocked:
+        cols.append("task_id")
+    clean = df[cols].dropna()
     missing = empty_cells(df, outcome)
 
     with warnings.catch_warnings():
         # statsmodels emits ValueWarning for the rank deficiency an empty
         # cell causes; it is reported structurally below instead.
         warnings.simplefilter("ignore", ValueWarning)
-        model = ols(f"{outcome} ~ C(model) * C(prompt_level)", data=clean).fit()
+        formula = f"{outcome} ~ C(model) * C(prompt_level)"
+        if blocked:
+            formula += " + C(task_id)"
+        model = ols(formula, data=clean).fit()
         table = anova_lm(model, typ=2)
 
     ss_resid = float(table.loc["Residual", "sum_sq"])
@@ -203,7 +241,11 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
             }
         )
 
-    result: dict[str, Any] = {"method": "two_way_anova", "terms": terms}
+    result: dict[str, Any] = {
+        "method": "two_way_anova",
+        "task_blocked": blocked,
+        "terms": terms,
+    }
     if missing:
         result["rank_deficient"] = True
         result["empty_cells"] = [

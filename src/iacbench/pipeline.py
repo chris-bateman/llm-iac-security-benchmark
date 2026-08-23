@@ -9,6 +9,7 @@ differ in how they obtain the raw text and what they do with the result.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from iacbench.completeness import ExpectationRegistry, feature_audit, rate_completeness
@@ -99,6 +100,7 @@ def scan_and_audit(
         else {c: 0 for c in CATEGORIES} | {"total": 0}
     )
     completeness = rate_completeness(expectations, task_id, code)
+    n_loc, n_resources = measure_code_size(code)
     failure_category = (
         None if syntax_valid else classify_validate_failure(validate_errors)
     )
@@ -115,10 +117,43 @@ def scan_and_audit(
         "checkov_findings": checkov_findings,
         "merged_findings": merged,
         "counts": counts,
+        "n_loc": n_loc,
+        "n_resources": n_resources,
         "completeness": completeness,
         "completeness_audit": feature_audit(expectations, task_id, code),
         "scan_errors": scan_errors,
     }
+
+
+def measure_code_size(code: str | None) -> tuple[int, int]:
+    """Return (non-comment LOC, resource-block count) for extracted HCL.
+
+    Violation counts are not scale-free: a configuration that declares
+    more infrastructure has more surface for a scanner to fire on, and
+    elaborated prompts produce substantially more code than terse ones.
+    Reporting findings as a density rather than a raw count is the
+    convention in this literature -- Rahman et al. report security-smell
+    density per KLOC, and Tony et al. (2025) run their significance tests
+    on weakness density rather than raw counts for exactly this reason.
+
+    Measured on the *extracted* HCL, never on the raw model response,
+    which also contains prose and markdown fences and would inflate LOC
+    for conversational models.
+
+    Blank lines and whole-line ``#``/``//`` comments are excluded.
+    Resources are counted from top-level ``resource "..."`` declarations,
+    which is what the scanners attach findings to.
+    """
+    if not code:
+        return 0, 0
+    loc = 0
+    for line in code.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "//")):
+            continue
+        loc += 1
+    resources = len(re.findall(r'^\s*resource\s+"', code, re.MULTILINE))
+    return loc, resources
 
 
 def _audit_finding(finding: dict[str, Any]) -> dict[str, Any]:
@@ -200,6 +235,8 @@ def build_audit_record(
             "validate_stderr": scan["validate_stderr"],
             "completeness": scan["completeness"],
             "completeness_audit": scan["completeness_audit"],
+            "n_loc": scan["n_loc"],
+            "n_resources": scan["n_resources"],
             "raw_finding_counts": {
                 "tfsec": len(scan["tfsec_findings"]),
                 "checkov": len(scan["checkov_findings"]),
@@ -268,6 +305,8 @@ def build_csv_row(
         "violations_iam": counts["iam"],
         "violations_storage": counts["storage"],
         "violations_secrets": counts["secrets"],
+        "n_loc": scan["n_loc"],
+        "n_resources": scan["n_resources"],
         "raw_output_path": raw_output_path,
         "generation_seconds": round(generation_seconds, 2),
     }
