@@ -43,6 +43,7 @@ from scipy import stats as scipy_stats
 from statsmodels.formula.api import ols
 from statsmodels.stats.anova import anova_lm
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
+from statsmodels.tools.sm_exceptions import ValueWarning
 
 import scikit_posthocs as sp
 
@@ -139,11 +140,46 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     }
 
 
-def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
-    """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes."""
+def empty_cells(df: pd.DataFrame, outcome: str) -> list[tuple[str, str]]:
+    """(model, prompt_level) combinations with no usable observations.
+
+    A crossed design missing a cell entirely cannot estimate the full
+    interaction: the design matrix is rank-deficient, statsmodels drops a
+    column, and anova_lm still reports the *nominal* degrees of freedom
+    rather than the estimable rank. The F statistic is then referenced
+    against the wrong distribution. Callers use this to decide whether the
+    interaction term is trustworthy before reporting it.
+    """
     clean = df[["model", "prompt_level", outcome]].dropna()
-    model = ols(f"{outcome} ~ C(model) * C(prompt_level)", data=clean).fit()
-    table = anova_lm(model, typ=2)
+    present = set(
+        map(tuple, clean[["model", "prompt_level"]].drop_duplicates().to_numpy())
+    )
+    return sorted(
+        (m, lvl)
+        for m in df["model"].unique()
+        for lvl in df["prompt_level"].unique()
+        if (m, lvl) not in present
+    )
+
+
+def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes.
+
+    When a (model, prompt_level) cell is empty the interaction is only
+    partially estimable. The fit still runs — the main effects remain
+    interpretable — but the returned dict carries ``rank_deficient`` and
+    the affected term is marked ``estimable: False`` so the report does not
+    present a degrees-of-freedom figure the data cannot support.
+    """
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    missing = empty_cells(df, outcome)
+
+    with warnings.catch_warnings():
+        # statsmodels emits ValueWarning for the rank deficiency an empty
+        # cell causes; it is reported structurally below instead.
+        warnings.simplefilter("ignore", ValueWarning)
+        model = ols(f"{outcome} ~ C(model) * C(prompt_level)", data=clean).fit()
+        table = anova_lm(model, typ=2)
 
     ss_resid = float(table.loc["Residual", "sum_sq"])
     terms = []
@@ -154,9 +190,11 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         partial_eta_sq = (
             ss_effect / (ss_effect + ss_resid) if (ss_effect + ss_resid) else 0.0
         )
+        is_interaction = ":" in term
         terms.append(
             {
                 "term": term,
+                "estimable": not (is_interaction and bool(missing)),
                 "sum_sq": ss_effect,
                 "df": float(table.loc[term, "df"]),
                 "f_statistic": float(table.loc[term, "F"]),
@@ -165,7 +203,19 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
             }
         )
 
-    return {"method": "two_way_anova", "terms": terms}
+    result: dict[str, Any] = {"method": "two_way_anova", "terms": terms}
+    if missing:
+        result["rank_deficient"] = True
+        result["empty_cells"] = [
+            {"model": m, "prompt_level": lvl} for m, lvl in missing
+        ]
+        result["note"] = (
+            f"{len(missing)} (model, prompt_level) cell(s) had no usable "
+            "observations, so the interaction term is only partially "
+            "estimable and its degrees of freedom overstate the estimable "
+            "rank. Main effects are unaffected."
+        )
+    return result
 
 
 def tukey_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]]:
