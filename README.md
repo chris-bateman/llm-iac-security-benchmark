@@ -109,14 +109,15 @@ is what `iacbench-serve` browses (see
 | `task_complexity` | Free-text label, e.g. `simple` / `medium` / `complex` |
 | `cloud_provider` | e.g. `AWS` |
 | `primary_resources` | Free-text note on the resource types the task exercises |
-| `prompt_level` | `L1`, `L2`, `L3` (or your own scheme — the runner treats these as opaque labels) |
+| `prompt_level` | `L1`, `L2`, `L3`, `L4` (or your own scheme — the runner treats these as opaque labels) |
 | `prompt_label` | Human-readable name for the prompt level, e.g. `Baseline` |
 | `prompt_template` | The full prompt text sent to the model |
 
 The runner iterates every task in the CSV (or a `--tasks` subset) across
-all three prompt levels present for that task. Point `--tasks-csv` at your
+every prompt level present for that task — the levels are read from the CSV,
+so a set with four (or two) levels works without code changes. Point `--tasks-csv` at your
 own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
-in the repo root shows the expected shape (2 tasks x 3 prompt levels);
+in the repo root shows the expected shape (2 tasks x 4 prompt levels);
 copy it as a starting point.
 
 ## Completeness rubric
@@ -346,6 +347,7 @@ rather than relying on bit-for-bit reproducibility.
 python tests/test_extract.py
 python tests/test_failure_classify.py
 python tests/test_load_expectations.py
+python tests/test_load_rows.py
 python tests/test_rubric_drift.py
 python tests/test_runlock.py
 python tests/test_analysis.py
@@ -405,6 +407,7 @@ tests/
   test_analysis.py      Regression tests for the statistical analysis pipeline
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
+  test_load_rows.py     Regression tests for prompt-level ordering/selection
   test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
   test_runlock.py       Regression tests for the output-directory run lock
   test_run_integrity.py Regression tests for re-scan model preservation + tool preflight

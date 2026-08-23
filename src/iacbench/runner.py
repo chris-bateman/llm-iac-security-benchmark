@@ -410,16 +410,24 @@ def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
 def load_rows(
     tasks_csv: Path, selected_tasks: tuple[str, ...] | None
 ) -> list[dict[str, str]]:
-    """Load and order rows: (task in selection order, or CSV order) x (L1, L2, L3)."""
+    """Load and order rows: (task in selection order, or CSV order) x prompt level.
+
+    Prompt levels are read from the CSV in first-appearance order rather than
+    hardcoded, so a task set carrying an extra level (e.g. the L4
+    length-matched control) is not silently dropped from a --tasks-filtered
+    run. The runner treats level labels as opaque throughout.
+    """
     with tasks_csv.open() as f:
         all_rows = list(csv.DictReader(f))
 
     if selected_tasks is None:
         return all_rows
 
+    levels = list(dict.fromkeys(r["prompt_level"] for r in all_rows))
+
     selected: list[dict[str, str]] = []
     for tid in selected_tasks:
-        for lvl in ("L1", "L2", "L3"):
+        for lvl in levels:
             matches = [
                 r for r in all_rows if r["task_id"] == tid and r["prompt_level"] == lvl
             ]

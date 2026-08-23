@@ -168,7 +168,8 @@ def build_audit_record(
     Args:
         run_id: Row identifier, e.g. "r01".
         task_id: Task ID for this run.
-        prompt_level: One of "L1", "L2", "L3".
+        prompt_level: Prompt level label for this run (e.g. "L1"),
+            opaque to the pipeline.
         model: Model identifier used for this run.
         scan: Output of scan_and_audit.
         provider: Provider name (only present when generation happened in
