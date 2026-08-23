@@ -46,8 +46,8 @@ def scan_and_audit(
         merged_findings, counts, completeness, completeness_audit,
         scan_errors.
     """
-    code, extraction_method = (
-        extract_terraform_code(raw_text) if raw_text else (None, "none")
+    code, extraction_method, validate_result = (
+        extract_terraform_code(raw_text) if raw_text else (None, "none", None)
     )
 
     syntax_valid = False
@@ -60,7 +60,19 @@ def scan_and_audit(
 
     if code:
         try:
-            result = validate_terraform(code)
+            # Extraction picks its winning candidate by validating it, so a
+            # validated extraction already holds the result for these exact
+            # bytes. Reusing it skips a second identical tmpdir + terraform
+            # init + validate cycle (~16s/config, issue #53). Nothing about
+            # which outputs count as valid changes: this is the same dict
+            # the recomputation would have produced. Extraction paths that
+            # validated nothing return None and are re-validated here, which
+            # is what records the failure detail.
+            result = (
+                validate_result
+                if validate_result is not None
+                else validate_terraform(code)
+            )
             syntax_valid = bool(result.get("valid"))
             validate_errors = list(result.get("errors", []) or [])
             validate_stdout = (

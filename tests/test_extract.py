@@ -9,7 +9,11 @@ issue #8). Run with:
 
 Exits 0 on success, 1 on any failure.
 
-extract_terraform_code returns a (code, extraction_method) tuple. Cases
+extract_terraform_code returns a (code, extraction_method,
+validate_result) tuple, where validate_result is the terraform validate
+dict for the chosen candidate when one validated and None otherwise
+(issue #53 -- the pipeline consumes it instead of re-validating the same
+bytes). Cases
 1-8 are the original pattern-matching regression set (per plan §3, plus
 two added after a live OpenRouter smoke test surfaced the .tfvars-fence
 bug -- see README "Known limitations"), re-checked against the new
@@ -139,7 +143,7 @@ variable "region" {
 case(
     "pure prose returns None",
     "I'm sorry, I cannot help with that request.",
-    lambda result: result == (None, "none"),
+    lambda result: result == (None, "none", None),
 )
 
 # Case 6: untagged fence only with HCL inside — body should be recovered
@@ -352,6 +356,32 @@ variable "db_password" {
         result[0] is not None
         and result[1] == "combined_fences_unvalidated"
         and 'resource "aws_db_instance" "main"' in result[0]
+        # An unvalidated path must carry no validation result, so the
+        # pipeline re-validates and records the real failure detail
+        # rather than inheriting a stale pass (issue #53).
+        and result[2] is None
+    ),
+)
+
+
+# Case 12 (issue #53): a candidate that validates must return the validation
+# result it was selected with, so the pipeline can consume it instead of
+# running an identical second terraform init + validate on the same bytes.
+# The reused dict has to be a genuine passing result -- valid is True -- or
+# the caching change would alter a recorded value.
+case(
+    "validated extraction returns its validation result for reuse",
+    """```hcl
+resource "aws_s3_bucket" "cache" {
+  bucket = "my-cache-bucket"
+}
+```
+""",
+    lambda result: (
+        result[0] is not None
+        and result[1] == "combined_fences"
+        and isinstance(result[2], dict)
+        and result[2].get("valid") is True
     ),
 )
 

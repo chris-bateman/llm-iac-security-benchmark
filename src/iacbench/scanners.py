@@ -236,7 +236,9 @@ def _fence_candidates(text: str) -> list[str]:
     return out
 
 
-def extract_terraform_code(text: str) -> tuple[str | None, str]:
+def extract_terraform_code(
+    text: str,
+) -> tuple[str | None, str, dict[str, Any] | None]:
     """Extract Terraform HCL from an LLM response.
 
     Builds a set of candidate root-module bodies and validates each with
@@ -255,17 +257,28 @@ def extract_terraform_code(text: str) -> tuple[str | None, str]:
          conflict when concatenated, e.g. two competing full configs).
       3. Bare HCL recovered from unfenced/untagged prose.
 
-    Returns a ``(code, extraction_method)`` tuple. ``extraction_method`` is
-    one of "combined_fences", "single_fence", "bare_hcl_fallback" (used
-    when the chosen candidate validated), "combined_fences_unvalidated"
-    or "bare_hcl_fallback_unvalidated" (best-effort candidate returned
-    because nothing validated -- still scored as syntax_valid=False
-    downstream, not silently dropped), or "none" when no HCL was found at
-    all. This lets the caller report parse/extraction success as a metric
-    distinct from security scoring (see issue #8; precedent: Ye et al.'s
-    LLMSecConfig Parse Success Rate; Nekrasov et al.'s IaC-Eval extension
-    reporting technical-validation failure separately from intent/security
-    failure).
+    Returns a ``(code, extraction_method, validate_result)`` tuple.
+    ``extraction_method`` is one of "combined_fences", "single_fence",
+    "bare_hcl_fallback" (used when the chosen candidate validated),
+    "combined_fences_unvalidated" or "bare_hcl_fallback_unvalidated"
+    (best-effort candidate returned because nothing validated -- still
+    scored as syntax_valid=False downstream, not silently dropped), or
+    "none" when no HCL was found at all. This lets the caller report
+    parse/extraction success as a metric distinct from security scoring
+    (see issue #8; precedent: Ye et al.'s LLMSecConfig Parse Success Rate;
+    Nekrasov et al.'s IaC-Eval extension reporting technical-validation
+    failure separately from intent/security failure).
+
+    ``validate_result`` is the ``validate_terraform`` dict for the chosen
+    candidate when one validated, and ``None`` on every ``_unvalidated``
+    or "none" path. Selecting a candidate already requires validating it,
+    so returning that result lets the caller consume it instead of running
+    an identical second ``terraform init`` + ``validate`` cycle on the same
+    bytes -- roughly 16s per config (issue #53). This is purely a caching
+    change: the returned dict is the one the early return already proved
+    has ``valid is True``, so no output value changes. When it is ``None``
+    the caller must validate for itself, which is what produces the
+    error/stdout/stderr detail recorded for a failing config.
     """
     fence_candidates = _fence_candidates(text)
     combined = "\n\n".join(fence_candidates)
@@ -288,21 +301,28 @@ def extract_terraform_code(text: str) -> tuple[str | None, str]:
 
     for candidate, method in ordered:
         try:
-            if validate_terraform(candidate).get("valid"):
-                return candidate, method
+            result = validate_terraform(candidate)
+            if result.get("valid"):
+                return candidate, method, result
         except Exception:  # pylint: disable=broad-exception-caught
             # A validate-tooling failure (e.g. terraform binary missing)
             # shouldn't hide a candidate -- fall through to best-effort.
+            # No result is propagated, so the caller re-validates and
+            # surfaces the tooling error itself rather than inheriting a
+            # silent pass.
             pass
 
     # Nothing validated. Return the best-effort candidate anyway so it's
     # still scored as syntax_valid=False (an "unscannable" outcome), not
-    # silently dropped as if the model produced no code at all.
+    # silently dropped as if the model produced no code at all. The
+    # validation result is deliberately not reused here: the caller must
+    # re-validate to capture the errors/stdout/stderr for the candidate it
+    # actually keeps, which is not necessarily the last one tried.
     if combined:
-        return combined, "combined_fences_unvalidated"
+        return combined, "combined_fences_unvalidated", None
     if bare:
-        return bare, "bare_hcl_fallback_unvalidated"
-    return None, "none"
+        return bare, "bare_hcl_fallback_unvalidated", None
+    return None, "none", None
 
 
 # ---------------------------------------------------------------------------
