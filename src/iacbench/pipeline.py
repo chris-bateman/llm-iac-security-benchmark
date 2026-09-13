@@ -217,6 +217,7 @@ def build_audit_record(
     *,
     provider: str | None = None,
     gen_error: str | None = None,
+    routing: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the per-run audit JSON written to `_audit/<run_id>.json`.
 
@@ -230,6 +231,11 @@ def build_audit_record(
         provider: Provider name (only present when generation happened in
             this process; omitted on rescan since no generation occurred).
         gen_error: Generation error message, if any (omitted on rescan).
+        routing: What served the call and under what policy -- the
+            requested provider order, the provider that answered, the
+            resolved model id and the system fingerprint. Recorded so the
+            routing pin can be audited after the fact rather than
+            assumed; omitted on rescan, where no call was made.
 
     Returns:
         A JSON-serialisable audit record.
@@ -242,6 +248,8 @@ def build_audit_record(
     }
     if provider is not None:
         record["provider"] = provider
+    if routing is not None:
+        record["routing"] = routing
     if gen_error is not None:
         record["gen_error"] = gen_error
     record.update(
@@ -304,6 +312,7 @@ def build_csv_row(
     scan: dict[str, Any],
     raw_output_path: str,
     generation_seconds: float,
+    served_by: str = "",
 ) -> dict[str, Any]:
     """Assemble one results.csv row (see runner.CSV_COLUMNS for the schema)."""
     counts = scan["counts"]
@@ -329,4 +338,10 @@ def build_csv_row(
         "n_resources": scan["n_resources"],
         "raw_output_path": raw_output_path,
         "generation_seconds": round(generation_seconds, 2),
+        # Which upstream provider actually served the call. Routing is
+        # pinned, so this column is the evidence the pin held rather than
+        # a free-floating covariate: a value that varies within a model
+        # means the dataset mixes endpoints, possibly at differing
+        # quantisation, and the model factor is confounded.
+        "served_by": served_by,
     }

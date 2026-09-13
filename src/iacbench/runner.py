@@ -47,6 +47,7 @@ from typing import Any, Callable
 
 from iacbench import scanners
 from iacbench import environment
+from iacbench.routing import openrouter_routing
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 from iacbench.runlock import OutputDirectoryLocked, RunLock
@@ -100,7 +101,7 @@ def _transient_generation_error(message: str) -> bool:
     )
 
 
-# 19 columns in this exact order with these exact names.
+# 23 columns in this exact order with these exact names.
 CSV_COLUMNS = [
     "run_id",
     "model",
@@ -123,6 +124,7 @@ CSV_COLUMNS = [
     "n_resources",
     "raw_output_path",
     "generation_seconds",
+    "served_by",
 ]
 
 
@@ -228,6 +230,7 @@ def call_openrouter_deterministic(
     seed: int = 42,
     top_p: float = 1.0,
     timeout_s: int = OPENROUTER_TIMEOUT_SECONDS,
+    routing: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Call the OpenRouter chat completions API with deterministic options.
 
@@ -249,15 +252,23 @@ def call_openrouter_deterministic(
             "error": "OPENROUTER_API_KEY is not set",
         }
 
-    body = json.dumps(
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": temperature,
-            "top_p": top_p,
-            "seed": seed,
-        }
-    ).encode("utf-8")
+    request_body: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+        "top_p": top_p,
+        "seed": seed,
+    }
+    # No "tools" key and no "plugins" key, deliberately. Both server-side
+    # tools (including web search) and client-executed function calling
+    # are opt-in on OpenRouter: a request that omits them reaches the
+    # model with no retrieval and no tool access, so every response is
+    # parametric knowledge alone. That is the condition the design
+    # assumes -- what the model knows about IaC security, not what it can
+    # look up mid-task -- so the omission is load-bearing, not incidental.
+    if routing:
+        request_body["provider"] = routing
+    body = json.dumps(request_body).encode("utf-8")
 
     req = urllib.request.Request(
         OPENROUTER_BASE_URL,
@@ -277,9 +288,17 @@ def call_openrouter_deterministic(
         content = ""
         if choices:
             content = (choices[0].get("message") or {}).get("content", "") or ""
+        # One slug can be served by several upstream providers at
+        # differing quantisation (llama-4-scout: fp8 on DeepInfra, bf16 on
+        # Novita) and context length. Routing is therefore a confound that
+        # moves with neither the model nor the prompt factor, so record
+        # what actually served each call rather than inferring it.
         return {
             "raw_response": content,
             "duration_seconds": duration,
+            "served_by": payload.get("provider") or "",
+            "served_model": payload.get("model") or "",
+            "system_fingerprint": payload.get("system_fingerprint") or "",
             "error": None,
             "done_reason": (choices[0].get("finish_reason") if choices else None),
             "usage": payload.get("usage"),
@@ -302,9 +321,16 @@ def call_openrouter_deterministic(
         }
 
 
+def _openrouter_with_routing(model: str, prompt: str) -> dict[str, Any]:
+    """Dispatch wrapper carrying the run-wide routing policy."""
+    return call_openrouter_deterministic(
+        model, prompt, routing=openrouter_routing(model)
+    )
+
+
 PROVIDERS = {
     "ollama": call_ollama_deterministic,
-    "openrouter": call_openrouter_deterministic,
+    "openrouter": _openrouter_with_routing,
 }
 
 
@@ -367,6 +393,16 @@ def process_run(
         scan,
         provider=provider,
         gen_error=gen.get("error"),
+        routing={
+            "requested_order": (
+                openrouter_routing(model).get("order", [])
+                if provider == "openrouter"
+                else []
+            ),
+            "served_by": gen.get("served_by", ""),
+            "served_model": gen.get("served_model", ""),
+            "system_fingerprint": gen.get("system_fingerprint", ""),
+        },
     )
     (audit_dir / f"{run_id}.json").write_text(
         json.dumps(audit, indent=2), encoding="utf-8"
@@ -413,6 +449,7 @@ def process_run(
         scan,
         str(raw_path.relative_to(output_dir)),
         gen_seconds,
+        gen.get("served_by", ""),
     )
 
 
@@ -622,6 +659,7 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "n_resources": 0,
         "raw_output_path": f"raw/{run_id}.tf",
         "generation_seconds": 0.0,
+        "served_by": "",
     }
 
 
