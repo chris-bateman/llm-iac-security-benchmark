@@ -33,6 +33,7 @@ import csv
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -76,6 +77,28 @@ OPENROUTER_TIMEOUT_SECONDS = 300
 # (which classify defects in the generated code) so the two can't be
 # conflated when the failure_category distribution is tabulated.
 HARNESS_FAILURE_CATEGORY = "harness.error"
+
+# Generation faults that affect one call and may clear on the next. Every
+# other shape -- a missing or rejected key, an unknown model slug, a bad
+# endpoint -- affects every remaining row and must stop the run.
+TRANSIENT_GENERATION_PATTERNS = (
+    r"HTTP 429",
+    r"HTTP 5\d\d",
+    r"rate.?limit",
+    r"timed? ?out",
+    r"timeout",
+    r"connection reset",
+    r"temporarily unavailable",
+)
+
+
+def _transient_generation_error(message: str) -> bool:
+    """True when a generation error is worth continuing past."""
+    return any(
+        re.search(pattern, message, re.IGNORECASE)
+        for pattern in TRANSIENT_GENERATION_PATTERNS
+    )
+
 
 # 19 columns in this exact order with these exact names.
 CSV_COLUMNS = [
@@ -315,8 +338,24 @@ def process_run(
     raw_path.write_text(raw_text, encoding="utf-8")
     gen_seconds = gen["duration_seconds"]
 
-    if gen.get("error"):
-        print(f"  ! {provider} error: {gen['error']}", flush=True)
+    gen_error = gen.get("error")
+    if gen_error:
+        print(f"  ! {provider} error: {gen_error}", flush=True)
+        # A generation failure yields an empty response, which scans as
+        # syntax_valid=false with zero violations -- indistinguishable
+        # from a secure configuration, exactly as an unreachable registry
+        # is (issue #54). A credential or endpoint fault affects every
+        # remaining row, so it must stop the run rather than fill the
+        # matrix with rows that read as results. Transient per-call
+        # faults (rate limits, upstream 5xx) are left to fall through.
+        if not _transient_generation_error(gen_error):
+            raise SystemExit(
+                f"error: aborting at {run_id} -- {provider} generation "
+                f"failed ({gen_error}). Rows collected from here would "
+                "record syntax_valid=false with zero violations, which is "
+                "indistinguishable from a secure result. Resolve, then "
+                "re-run to resume."
+            )
 
     scan = scan_and_audit(raw_text, row["task_id"], expectations)
 
@@ -390,11 +429,11 @@ def check_required_tools() -> list[str]:
     return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
 
 
-def preflight(skip: bool) -> None:
+def preflight(skip: bool, provider: str = "ollama") -> None:
     """Abort before generating if the environment cannot produce valid results.
 
-    Two failures are checked, both of which are silent at run time and
-    both of which corrupt the dataset rather than stopping it.
+    Three failures are checked, all of which are silent at run time and
+    all of which corrupt the dataset rather than stopping it.
 
     A missing scanner: the per-run scan records an entry in scan_errors
     and continues with the other tool's findings, so a whole matrix can
@@ -411,6 +450,10 @@ def preflight(skip: bool) -> None:
     configuration, so the fault is not neutral with respect to the
     independent variable -- it manufactures apparent security. Fail
     loudly up front instead of discovering it 400 configurations later.
+
+    A missing API key: every generation call returns empty, which
+    scans identically to an unreachable registry -- syntax_valid=false
+    with zero violations, across the whole matrix.
     """
     problems: list[str] = []
 
@@ -427,6 +470,16 @@ def preflight(skip: bool) -> None:
             f"cannot reach registry.terraform.io ({registry_error}). "
             "Every configuration would record syntax_valid=false with zero "
             "violations, which reads as a result rather than an error."
+        )
+
+    # Same failure shape, different cause: with no key every generation
+    # returns empty, and the matrix completes full of zero-violation rows.
+    if provider == "openrouter" and not os.environ.get("OPENROUTER_API_KEY"):
+        problems.append(
+            "OPENROUTER_API_KEY is not set (checked the environment and "
+            ".env). Every configuration would record syntax_valid=false "
+            "with zero violations, which reads as a result rather than "
+            "an error."
         )
 
     if not problems:
@@ -877,8 +930,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     """Entry point for the `iacbench` console script."""
     args = build_parser().parse_args()
+    loaded = environment.load_dotenv()
+    if loaded:
+        print(f"loaded {', '.join(loaded)} from .env")
     if not args.dry_run:
-        preflight(args.skip_preflight)
+        preflight(args.skip_preflight, provider=args.provider)
         configure_plugin_cache(args.plugin_cache_dir, args.workers)
     expectations = load_expectations(args.rubrics_module)
     output_dir = args.output if args.output is not None else default_run_dir()

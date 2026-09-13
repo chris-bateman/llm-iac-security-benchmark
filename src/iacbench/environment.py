@@ -19,8 +19,10 @@ fault hundreds of configurations later.
 
 from __future__ import annotations
 
+import os
 import re
 import urllib.request
+from pathlib import Path
 
 REGISTRY_PROBE_URL = "https://registry.terraform.io/.well-known/terraform.json"
 
@@ -73,3 +75,34 @@ def registry_reachable(timeout: int = 15) -> str | None:
             return None
     except Exception as exc:  # pylint: disable=broad-exception-caught
         return f"{type(exc).__name__}: {exc}"
+
+
+def load_dotenv(path: Path | None = None) -> list[str]:
+    """Load KEY=VALUE pairs from a .env file into os.environ.
+
+    Nothing in the pipeline loaded .env, so OPENROUTER_API_KEY had to be
+    exported by hand before every run. Forgetting meant the generation
+    step failed for every row while the matrix still completed, writing
+    syntax_valid=false with zero violations throughout -- the same
+    bias shape as an unreachable registry (issue #54).
+
+    Existing environment variables win, so an explicit export still
+    overrides the file. Returns the names of the variables set.
+    """
+    target = path or Path.cwd() / ".env"
+    if not target.is_file():
+        return []
+    loaded = []
+    for line in target.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip("'\"")
+        # A blank value would satisfy a presence check while still
+        # failing every call, so treat it as absent.
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+            loaded.append(key)
+    return loaded
