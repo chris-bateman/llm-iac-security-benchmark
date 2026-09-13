@@ -321,7 +321,9 @@
             p={{ "%.3g"|format(outcome.assumptions.levene_p_value) }}
             ({{ "met" if outcome.assumptions.levene_equal_variance else "not met" }})
           {% else %}not computed{% endif %}.
-          A check shown as met did not contribute to the fallback.
+          {% if outcome.assumptions.shapiro_all_normal or outcome.assumptions.levene_equal_variance %}
+            A check shown as met did not contribute to the fallback.
+          {% endif %}
         </div>
         <div class="table-scroll" style="margin-top:8px;">
           <table>
