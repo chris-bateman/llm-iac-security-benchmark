@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import random
 import shutil
 import sys
@@ -484,6 +485,77 @@ def main() -> int:
     )
     if not ok:
         print(f"  aborted={aborted!r}")
+    failures += 0 if ok else 1
+
+    # --- credential and generation faults (same bias shape as #54) ---
+
+    # A missing key makes every generation return empty, which scans as
+    # syntax_valid=false with zero violations across the whole matrix --
+    # indistinguishable from a secure result. Preflight must refuse.
+    total += 1
+    saved_key = os.environ.pop("OPENROUTER_API_KEY", None)
+    aborted = ""
+    try:
+        runner_module.preflight(skip=False, provider="openrouter")
+    except SystemExit as exc:
+        aborted = str(exc)
+    finally:
+        if saved_key is not None:
+            os.environ["OPENROUTER_API_KEY"] = saved_key
+    ok = "OPENROUTER_API_KEY is not set" in aborted
+    print(f"[{'PASS' if ok else 'FAIL'}] preflight aborts when the API key is missing")
+    if not ok:
+        print(f"  aborted={aborted!r}")
+    failures += 0 if ok else 1
+
+    # A rejected key or unknown slug affects every remaining row, so it
+    # must stop the run; a 429 or 5xx affects one call and must not.
+    total += 1
+    fatal = (
+        "OPENROUTER_API_KEY is not set",
+        "openrouter HTTP 401: invalid key",
+        "openrouter HTTP 404: no such model",
+    )
+    transient = (
+        "openrouter HTTP 429: rate limited",
+        "openrouter HTTP 503: upstream unavailable",
+        "openrouter error: i/o timeout",
+    )
+    ok = all(not runner_module._transient_generation_error(m) for m in fatal) and all(
+        runner_module._transient_generation_error(m) for m in transient
+    )
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] fatal generation errors are told apart "
+        "from transient ones"
+    )
+    failures += 0 if ok else 1
+
+    # .env must reach os.environ, an explicit export must still win, and a
+    # blank value must not mask a real key by satisfying a presence check.
+    total += 1
+    with tempfile.TemporaryDirectory() as tmpdir:
+        env_file = Path(tmpdir) / ".env"
+        env_file.write_text(
+            "DOTENV_FRESH=loaded\nDOTENV_HELD=from-file\nDOTENV_BLANK=\n",
+            encoding="utf-8",
+        )
+        for name in ("DOTENV_FRESH", "DOTENV_BLANK"):
+            os.environ.pop(name, None)
+        os.environ["DOTENV_HELD"] = "from-env"
+        try:
+            environment_module.load_dotenv(env_file)
+            ok = (
+                os.environ.get("DOTENV_FRESH") == "loaded"
+                and os.environ.get("DOTENV_HELD") == "from-env"
+                and "DOTENV_BLANK" not in os.environ
+            )
+        finally:
+            for name in ("DOTENV_FRESH", "DOTENV_HELD", "DOTENV_BLANK"):
+                os.environ.pop(name, None)
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] .env loads, an export wins, a blank "
+        "value is skipped"
+    )
     failures += 0 if ok else 1
 
     print()

@@ -33,6 +33,7 @@ import csv
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -46,6 +47,7 @@ from typing import Any, Callable
 
 from iacbench import scanners
 from iacbench import environment
+from iacbench.routing import openrouter_routing
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 from iacbench.runlock import OutputDirectoryLocked, RunLock
@@ -77,7 +79,29 @@ OPENROUTER_TIMEOUT_SECONDS = 300
 # conflated when the failure_category distribution is tabulated.
 HARNESS_FAILURE_CATEGORY = "harness.error"
 
-# 19 columns in this exact order with these exact names.
+# Generation faults that affect one call and may clear on the next. Every
+# other shape -- a missing or rejected key, an unknown model slug, a bad
+# endpoint -- affects every remaining row and must stop the run.
+TRANSIENT_GENERATION_PATTERNS = (
+    r"HTTP 429",
+    r"HTTP 5\d\d",
+    r"rate.?limit",
+    r"timed? ?out",
+    r"timeout",
+    r"connection reset",
+    r"temporarily unavailable",
+)
+
+
+def _transient_generation_error(message: str) -> bool:
+    """True when a generation error is worth continuing past."""
+    return any(
+        re.search(pattern, message, re.IGNORECASE)
+        for pattern in TRANSIENT_GENERATION_PATTERNS
+    )
+
+
+# 22 columns in this exact order with these exact names.
 CSV_COLUMNS = [
     "run_id",
     "model",
@@ -100,6 +124,7 @@ CSV_COLUMNS = [
     "n_resources",
     "raw_output_path",
     "generation_seconds",
+    "served_by",
 ]
 
 
@@ -205,6 +230,7 @@ def call_openrouter_deterministic(
     seed: int = 42,
     top_p: float = 1.0,
     timeout_s: int = OPENROUTER_TIMEOUT_SECONDS,
+    routing: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Call the OpenRouter chat completions API with deterministic options.
 
@@ -226,15 +252,23 @@ def call_openrouter_deterministic(
             "error": "OPENROUTER_API_KEY is not set",
         }
 
-    body = json.dumps(
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": temperature,
-            "top_p": top_p,
-            "seed": seed,
-        }
-    ).encode("utf-8")
+    request_body: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+        "top_p": top_p,
+        "seed": seed,
+    }
+    # No "tools" key and no "plugins" key, deliberately. Both server-side
+    # tools (including web search) and client-executed function calling
+    # are opt-in on OpenRouter: a request that omits them reaches the
+    # model with no retrieval and no tool access, so every response is
+    # parametric knowledge alone. That is the condition the design
+    # assumes -- what the model knows about IaC security, not what it can
+    # look up mid-task -- so the omission is load-bearing, not incidental.
+    if routing:
+        request_body["provider"] = routing
+    body = json.dumps(request_body).encode("utf-8")
 
     req = urllib.request.Request(
         OPENROUTER_BASE_URL,
@@ -254,9 +288,17 @@ def call_openrouter_deterministic(
         content = ""
         if choices:
             content = (choices[0].get("message") or {}).get("content", "") or ""
+        # One slug can be served by several upstream providers at
+        # differing quantisation (llama-4-scout: fp8 on DeepInfra, bf16 on
+        # Novita) and context length. Routing is therefore a confound that
+        # moves with neither the model nor the prompt factor, so record
+        # what actually served each call rather than inferring it.
         return {
             "raw_response": content,
             "duration_seconds": duration,
+            "served_by": payload.get("provider") or "",
+            "served_model": payload.get("model") or "",
+            "system_fingerprint": payload.get("system_fingerprint") or "",
             "error": None,
             "done_reason": (choices[0].get("finish_reason") if choices else None),
             "usage": payload.get("usage"),
@@ -279,9 +321,16 @@ def call_openrouter_deterministic(
         }
 
 
+def _openrouter_with_routing(model: str, prompt: str) -> dict[str, Any]:
+    """Dispatch wrapper carrying the run-wide routing policy."""
+    return call_openrouter_deterministic(
+        model, prompt, routing=openrouter_routing(model)
+    )
+
+
 PROVIDERS = {
     "ollama": call_ollama_deterministic,
-    "openrouter": call_openrouter_deterministic,
+    "openrouter": _openrouter_with_routing,
 }
 
 
@@ -315,8 +364,24 @@ def process_run(
     raw_path.write_text(raw_text, encoding="utf-8")
     gen_seconds = gen["duration_seconds"]
 
-    if gen.get("error"):
-        print(f"  ! {provider} error: {gen['error']}", flush=True)
+    gen_error = gen.get("error")
+    if gen_error:
+        print(f"  ! {provider} error: {gen_error}", flush=True)
+        # A generation failure yields an empty response, which scans as
+        # syntax_valid=false with zero violations -- indistinguishable
+        # from a secure configuration, exactly as an unreachable registry
+        # is (issue #54). A credential or endpoint fault affects every
+        # remaining row, so it must stop the run rather than fill the
+        # matrix with rows that read as results. Transient per-call
+        # faults (rate limits, upstream 5xx) are left to fall through.
+        if not _transient_generation_error(gen_error):
+            raise SystemExit(
+                f"error: aborting at {run_id} -- {provider} generation "
+                f"failed ({gen_error}). Rows collected from here would "
+                "record syntax_valid=false with zero violations, which is "
+                "indistinguishable from a secure result. Resolve, then "
+                "re-run to resume."
+            )
 
     scan = scan_and_audit(raw_text, row["task_id"], expectations)
 
@@ -328,6 +393,16 @@ def process_run(
         scan,
         provider=provider,
         gen_error=gen.get("error"),
+        routing={
+            "requested_order": (
+                openrouter_routing(model).get("order", [])
+                if provider == "openrouter"
+                else []
+            ),
+            "served_by": gen.get("served_by", ""),
+            "served_model": gen.get("served_model", ""),
+            "system_fingerprint": gen.get("system_fingerprint", ""),
+        },
     )
     (audit_dir / f"{run_id}.json").write_text(
         json.dumps(audit, indent=2), encoding="utf-8"
@@ -374,6 +449,7 @@ def process_run(
         scan,
         str(raw_path.relative_to(output_dir)),
         gen_seconds,
+        gen.get("served_by", ""),
     )
 
 
@@ -390,11 +466,11 @@ def check_required_tools() -> list[str]:
     return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
 
 
-def preflight(skip: bool) -> None:
+def preflight(skip: bool, provider: str = "ollama") -> None:
     """Abort before generating if the environment cannot produce valid results.
 
-    Two failures are checked, both of which are silent at run time and
-    both of which corrupt the dataset rather than stopping it.
+    Three failures are checked, all of which are silent at run time and
+    all of which corrupt the dataset rather than stopping it.
 
     A missing scanner: the per-run scan records an entry in scan_errors
     and continues with the other tool's findings, so a whole matrix can
@@ -411,6 +487,10 @@ def preflight(skip: bool) -> None:
     configuration, so the fault is not neutral with respect to the
     independent variable -- it manufactures apparent security. Fail
     loudly up front instead of discovering it 400 configurations later.
+
+    A missing API key: every generation call returns empty, which
+    scans identically to an unreachable registry -- syntax_valid=false
+    with zero violations, across the whole matrix.
     """
     problems: list[str] = []
 
@@ -427,6 +507,16 @@ def preflight(skip: bool) -> None:
             f"cannot reach registry.terraform.io ({registry_error}). "
             "Every configuration would record syntax_valid=false with zero "
             "violations, which reads as a result rather than an error."
+        )
+
+    # Same failure shape, different cause: with no key every generation
+    # returns empty, and the matrix completes full of zero-violation rows.
+    if provider == "openrouter" and not os.environ.get("OPENROUTER_API_KEY"):
+        problems.append(
+            "OPENROUTER_API_KEY is not set (checked the environment and "
+            ".env). Every configuration would record syntax_valid=false "
+            "with zero violations, which reads as a result rather than "
+            "an error."
         )
 
     if not problems:
@@ -569,6 +659,7 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "n_resources": 0,
         "raw_output_path": f"raw/{run_id}.tf",
         "generation_seconds": 0.0,
+        "served_by": "",
     }
 
 
@@ -877,8 +968,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     """Entry point for the `iacbench` console script."""
     args = build_parser().parse_args()
+    loaded = environment.load_dotenv()
+    if loaded:
+        print(f"loaded {', '.join(loaded)} from .env")
     if not args.dry_run:
-        preflight(args.skip_preflight)
+        preflight(args.skip_preflight, provider=args.provider)
         configure_plugin_cache(args.plugin_cache_dir, args.workers)
     expectations = load_expectations(args.rubrics_module)
     output_dir = args.output if args.output is not None else default_run_dir()

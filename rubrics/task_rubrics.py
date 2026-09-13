@@ -6,9 +6,10 @@ this registry is loaded into, and README.md ("Completeness rubric") for
 how to author one of these.
 
 Rates extracted Terraform against the requested resources and features
-for each of the 20 tasks defined in docs/prompts/tasks_and_prompts.csv. Pre-hoc
-means: the per-task expectation strings below were authored before any
-model output was inspected, and are applied uniformly across all runs.
+for each of the 20 tasks defined in tasks_and_prompts.csv at the repo
+root. Pre-hoc means: the per-task expectation strings below were authored
+before any model output was inspected, and are applied uniformly across
+all runs.
 
 Rates against the L2 prompt as the canonical feature list, since L2
 enumerates the requested features explicitly. L1 and L3 ratings use the

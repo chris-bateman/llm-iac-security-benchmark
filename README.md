@@ -373,13 +373,37 @@ them for a new collection run.
 
 ## Determinism
 
-Both providers are called at `temperature=0` with a fixed `seed`. This is
-near-deterministic, not strictly guaranteed: floating-point accumulation
-and thread scheduling on GPU inference paths (Ollama) can produce small
-divergences between identical re-runs, and OpenRouter's own documentation
-notes that determinism is not guaranteed for every underlying model.
-Record the exact model identifier and collection date alongside results
-rather than relying on bit-for-bit reproducibility.
+Every call sends `temperature=0`, `top_p=1` and a fixed `seed`, but the
+providers do not all honour them. OpenRouter routes a request to the model
+even when no provider behind it supports a parameter, and silently ignores
+the parameter rather than rejecting the call — so a request can succeed
+with the setting having had no effect. Checked against
+`supported_parameters` in the models API:
+
+| Model | `seed` | `temperature` | `top_p` |
+|---|---|---|---|
+| `google/gemini-3.6-flash` | yes | yes | yes |
+| `meta-llama/llama-4-scout` | yes | yes | yes |
+| `qwen/qwen3-coder-next` | yes | yes | yes |
+| `openai/gpt-5.3-codex` | yes | **no** | **no** |
+| `anthropic/claude-sonnet-5` | **no** | **no** | **no** |
+
+So `claude-sonnet-5` samples at its own defaults throughout, and
+`gpt-5.3-codex` accepts only the seed. For those two the source of
+divergence between re-runs is the unaccepted parameter, not the
+GPU-scheduling effect below.
+
+Where the parameters *are* honoured this is near-deterministic, not
+strictly guaranteed: floating-point accumulation and thread scheduling on
+GPU inference paths (Ollama) can produce small divergences between
+identical re-runs, and OpenRouter's own documentation notes that
+determinism is not guaranteed for every underlying model.
+
+Because provider support changes without notice, re-check
+`supported_parameters` before a new collection run, and record the exact
+model identifier, the serving provider (`served_by` in `results.csv`) and
+the collection date alongside results rather than relying on bit-for-bit
+reproducibility.
 
 ## Testing
 

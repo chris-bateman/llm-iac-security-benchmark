@@ -22,7 +22,10 @@ import pandas as pd
 
 from iacbench.analysis import (
     OUTCOME_COLUMNS,
+    _fallback_reason,
     analyse_outcome,
+    cell_balance,
+    check_assumptions,
     empty_cells,
     load_results,
     run_analysis,
@@ -329,8 +332,197 @@ def main() -> int:
             print(f"  values={vals}")
         failures += 0 if ok else 1
 
+    # Case 13: the non-parametric fallback names cell imbalance ahead of
+    # normality. A minority of non-normal cells sits inside the regime
+    # where ANOVA is robust; markedly unequal cell sizes do not. Reporting
+    # the weaker reason when the stronger one also holds is what issue #48
+    # flagged as indefensible in the writeup.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        # model-a: 6 runs per level. model-b: 2 per level except L2, empty.
+        for lvl_i, lvl in enumerate(("L1", "L2")):
+            for i in range(6):
+                rows.append(_row(f"a{lvl}{i}", "model-a", lvl, 10 + i + lvl_i))
+            if lvl == "L1":
+                for i in range(2):
+                    rows.append(_row(f"b{lvl}{i}", "model-b", lvl, 3 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        balance = cell_balance(df, "violations_total")
+        reason = _fallback_reason(False, True, balance)
+        ok = (
+            balance["empty_cells"] == [{"model": "model-b", "prompt_level": "L2"}]
+            and balance["max_min_ratio"] is None  # empty cell, not a ratio
+            and balance["imbalanced"] is True
+            and "empty" in reason
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] empty cell is reported as imbalance, not a ratio"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={reason!r}")
+        failures += 0 if ok else 1
+
+    # Case 14: with every cell occupied but sizes far apart, the ratio is
+    # what is reported -- and a balanced design falls back on the
+    # distributional reason instead, so the two grounds stay distinct.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for lvl in ("L1", "L2"):
+            for i in range(8):
+                rows.append(_row(f"a{lvl}{i}", "model-a", lvl, 10 + i))
+            for i in range(2):
+                rows.append(_row(f"b{lvl}{i}", "model-b", lvl, 3 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        balance = cell_balance(df, "violations_total")
+        reason = _fallback_reason(False, True, balance)
+        ok = (
+            balance["empty_cells"] == []
+            and balance["largest_cell"] == 8
+            and balance["smallest_cell"] == 2
+            and balance["max_min_ratio"] == 4.0
+            and balance["imbalanced"] is True
+            and reason is not None
+            and "ratio 4.0" in reason
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] unequal cell sizes are reported as a ratio"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={reason!r}")
+        failures += 0 if ok else 1
+
+    # Case 15: a fallback reason appears only when a fallback happens, and
+    # a balanced design is never blamed on imbalance -- so the field cannot
+    # be read as always-on boilerplate.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for model in ("model-a", "model-b"):
+            for lvl in ("L1", "L2"):
+                for i in range(6):
+                    rows.append(_row(f"{model}{lvl}{i}", model, lvl, 10 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        assumptions = check_assumptions(df, "violations_total")
+        balance = assumptions["cell_balance"]
+        ok = (
+            balance["imbalanced"] is False
+            and balance["max_min_ratio"] == 1.0
+            and (
+                not assumptions["parametric_ok"]
+                or assumptions["fallback_reason"] is None
+            )
+            and "imbalance" not in (_fallback_reason(False, True, balance) or "")
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] a balanced design is never blamed on imbalance"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={assumptions['fallback_reason']!r}")
+        failures += 0 if ok else 1
+
+    # Case 16: every outcome records which rows it was computed over.
+    # Invalid runs carry violations_total=0 because nothing could be
+    # scanned, so averaging them in reads unscannable output as clean code
+    # -- the artefact that made the weakest pilot model look second-safest
+    # (#36). The basis is not recoverable from the numbers, so it is
+    # recorded next to them.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for model in ("model-a", "model-b"):
+            for lvl in ("L1", "L2"):
+                for i in range(3):
+                    # model-b never compiles: its zeros must not be averaged
+                    # into the violation outcomes.
+                    valid = "true" if model == "model-a" else "false"
+                    rows.append(
+                        _row(
+                            f"{model}{lvl}{i}",
+                            model,
+                            lvl,
+                            10 + i,
+                            valid=valid,
+                        )
+                    )
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        viol = analyse_outcome(df, "violations_total")
+        comp = analyse_outcome(df, "task_complete")
+        ok = (
+            viol["basis"] == "syntax_valid rows only"
+            and viol["n_excluded_invalid"] == 6
+            and viol["n_total_rows"] == 12
+            and comp["basis"] == "all rows"
+            and comp["n_excluded_invalid"] == 0
+            and comp["n"] == 12
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] each outcome records the rows it was computed over"
+        )
+        if not ok:
+            print(f"  violations={viol.get('basis')} {viol.get('n_excluded_invalid')}")
+            print(f"  complete={comp.get('basis')} {comp.get('n_excluded_invalid')}")
+        failures += 0 if ok else 1
+
+    # Case 17: Levene at n=2 per cell is arithmetically degenerate. Every
+    # observation's absolute deviation from its cell centre equals half the
+    # cell range, so the deviations have zero within-cell variance, the test
+    # statistic diverges (~1e34) and the p-value underflows (~1e-256). That
+    # reads as a confident "unequal variance" verdict manufactured entirely
+    # by the arithmetic. scipy neither warns nor raises, so the cells must be
+    # screened on size before the test is run.
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "results.csv"
+        rows = []
+        i = 0
+        for model in ("model-a", "model-b", "model-c"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                # Exactly 2 rows per cell, with a wide spread inside each.
+                for viol in (0, 200):
+                    i += 1
+                    rows.append(_row(f"r{i}", model, lvl, viol))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        a = check_assumptions(df, "violations_total")
+        p_val = a["levene_p_value"]
+        # No cell reaches n=3, so Levene must be declined outright rather
+        # than returning an underflowed p-value.
+        ok = p_val is None and a["levene_equal_variance"] is False
+        print(f"[{'PASS' if ok else 'FAIL'}] Levene declines degenerate n=2 cells")
+        if not ok:
+            print(
+                f"  levene_p_value={p_val!r} equal_variance={a['levene_equal_variance']!r}"
+            )
+        failures += 0 if ok else 1
+
+    # Case 18: the screen must not throw away a usable test. With n=3 per
+    # cell the deviations carry real variance and Levene stays meaningful.
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "results.csv"
+        rows = []
+        i = 0
+        for model in ("model-a", "model-b", "model-c"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                for viol in (10, 12, 14):
+                    i += 1
+                    rows.append(_row(f"r{i}", model, lvl, viol))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        a = check_assumptions(df, "violations_total")
+        p_val = a["levene_p_value"]
+        ok = p_val is not None and 0.0 < p_val <= 1.0
+        print(f"[{'PASS' if ok else 'FAIL'}] Levene still runs on cells of n=3")
+        if not ok:
+            print(f"  levene_p_value={p_val!r}")
+        failures += 0 if ok else 1
+
     print()
-    total = 12
+    total = 18
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

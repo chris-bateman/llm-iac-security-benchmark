@@ -49,6 +49,10 @@ import scikit_posthocs as sp
 
 ALPHA = 0.05
 MIN_SHAPIRO_N = 3
+# Levene needs at least 3 observations in a cell for that cell's absolute
+# deviations to carry any variance of their own; at n=2 they are equal by
+# construction. Cells below this contribute nothing but degeneracy.
+MIN_LEVENE_N = 3
 
 OUTCOME_COLUMNS = [
     "violations_total",
@@ -102,6 +106,78 @@ def _cell_groups(df: pd.DataFrame, outcome: str) -> list[pd.Series]:
     ]
 
 
+# de Oliveira Neto et al.'s survey of 5,196 empirical software engineering
+# papers reports that parametric tests are "surprisingly robust against lack
+# of normality and equal variances ... with two important exceptions: one-
+# tailed tests and tests with considerably different sample sizes for the
+# different groups". Non-normality in a minority of cells therefore does not
+# by itself justify abandoning ANOVA; markedly unequal cell sizes do. This
+# design produces exactly that imbalance, because the weaker models yield
+# far fewer syntactically valid runs than the stronger ones, so the ratio is
+# recorded alongside the assumption tests and named as the reason whenever
+# it is the stronger ground (issue #48).
+IMBALANCE_RATIO = 2.0
+
+
+def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Per-cell usable-observation counts and how unequal they are.
+
+    The gate on the parametric branch stays as it was; this measures the
+    condition the literature actually treats as disqualifying, so a report
+    can cite imbalance rather than normality when both are present.
+    """
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    counts = [
+        {"model": model, "prompt_level": level, "n": int(len(g))}
+        for (model, level), g in clean.groupby(FACTORS, observed=True)
+    ]
+    missing = empty_cells(df, outcome)
+    sizes = [c["n"] for c in counts]
+    smallest = min(sizes) if sizes else 0
+    largest = max(sizes) if sizes else 0
+    # An empty cell is infinite imbalance, not a ratio -- report it as such
+    # rather than dividing by the smallest *occupied* cell and understating.
+    ratio = None if not smallest or missing else largest / smallest
+    return {
+        "per_cell_n": sorted(counts, key=lambda c: (c["model"], c["prompt_level"])),
+        "empty_cells": [{"model": m, "prompt_level": lvl} for m, lvl in missing],
+        "smallest_cell": smallest,
+        "largest_cell": largest,
+        "max_min_ratio": ratio,
+        "imbalanced": bool(missing) or (ratio is not None and ratio >= IMBALANCE_RATIO),
+    }
+
+
+def _fallback_reason(
+    normal: bool, equal_variance: bool, balance: dict[str, Any]
+) -> str | None:
+    """Why the non-parametric branch was taken, in defensible order.
+
+    Imbalance is named first when present: it is the ground the ESE
+    literature treats as genuinely disqualifying, whereas a handful of
+    non-normal cells sits inside the regime where ANOVA is robust. Reporting
+    the weaker reason when the stronger one also holds would invite exactly
+    the challenge issue #48 raised.
+    """
+    if normal and equal_variance:
+        return None
+    if balance["imbalanced"]:
+        if balance["empty_cells"]:
+            return (
+                f"cell imbalance: {len(balance['empty_cells'])} empty "
+                f"(model, prompt_level) cell(s); the crossed design is "
+                "incomplete"
+            )
+        return (
+            f"cell imbalance: largest cell n={balance['largest_cell']} vs "
+            f"smallest n={balance['smallest_cell']} "
+            f"(ratio {balance['max_min_ratio']:.1f})"
+        )
+    if not equal_variance:
+        return "unequal variance across cells (Levene p < 0.05)"
+    return "non-normal residuals in at least one cell (Shapiro-Wilk p < 0.05)"
+
+
 def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Per-cell Shapiro-Wilk + Levene across cells for one outcome column."""
     cells = _cell_groups(df, outcome)
@@ -137,27 +213,36 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
 
     levene_p = None
     equal_variance = False
-    # Levene's test divides by a within-group deviation term that can be
-    # exactly zero with very small per-cell samples (e.g. n=2, where the
-    # median-centered absolute deviations tie) -- fall back to "assumption
-    # not met" rather than let scipy raise on the degenerate case.
-    if len(cells) >= 2 and all(len(c) >= 2 for c in cells):
+    # Levene's test is an ANOVA on each observation's absolute deviation
+    # from its cell centre, so its denominator is the *within-cell variance
+    # of those deviations*. At n=2 both deviations equal half the cell's
+    # range and that variance is exactly zero, which drives the statistic to
+    # ~1e34 and the p-value to ~1e-256: a confident-looking verdict of
+    # unequal variance produced entirely by the arithmetic. scipy does not
+    # warn or raise here, so catching RuntimeWarning never fired -- the
+    # degenerate shape has to be tested for directly. Seen on
+    # validate_pinned_20260913, where every cell held 2 observations.
+    usable = [c for c in cells if len(c) >= MIN_LEVENE_N]
+    if len(usable) >= 2:
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             try:
-                stat, p = scipy_stats.levene(*cells, center="median")
+                stat, p = scipy_stats.levene(*usable, center="median")
                 levene_p = float(p)
                 equal_variance = p >= ALPHA
             except RuntimeWarning:
                 levene_p = None
                 equal_variance = False
 
+    balance = cell_balance(df, outcome)
     return {
         "shapiro_per_cell": shapiro_results,
         "shapiro_all_normal": normal,
         "levene_p_value": levene_p,
         "levene_equal_variance": equal_variance,
         "parametric_ok": normal and equal_variance,
+        "cell_balance": balance,
+        "fallback_reason": _fallback_reason(normal, equal_variance, balance),
     }
 
 
@@ -330,10 +415,26 @@ def dunn_posthoc(
 
 def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Full analysis pipeline for one outcome column."""
-    valid_rows = df[df["syntax_valid"]] if outcome != "task_complete" else df
+    valid_only = outcome != "task_complete"
+    valid_rows = df[df["syntax_valid"]] if valid_only else df
     n = int(valid_rows[outcome].notna().sum())
 
-    result: dict[str, Any] = {"outcome": outcome, "n": n}
+    # Which rows an outcome was computed over is not recoverable from the
+    # numbers, and getting it wrong inverts a headline: invalid runs record
+    # violations_total=0 because nothing could be scanned, so averaging
+    # them in reads unscannable output as clean code. On the pilot that
+    # made qwen3-coder-next look like the second-safest model in the set
+    # (2.44 mean) when 78% of its output did not compile; restricted to
+    # code that compiles it scores 11.00, level with GPT. The basis is
+    # therefore recorded next to every result rather than left to the
+    # writeup to remember (#36).
+    result: dict[str, Any] = {
+        "outcome": outcome,
+        "n": n,
+        "basis": "syntax_valid rows only" if valid_only else "all rows",
+        "n_total_rows": int(len(df)),
+        "n_excluded_invalid": int(len(df) - len(valid_rows)),
+    }
 
     if (
         n < 4
@@ -381,6 +482,7 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         kw_level = kruskal_by_factor(valid_rows, outcome, "prompt_level")
         result["primary_test"] = {
             "method": "kruskal_wallis_per_factor",
+            "fallback_reason": assumptions["fallback_reason"],
             "note": "no widely-adopted non-parametric two-way interaction test; "
             "each factor tested independently",
             "model": kw_model,

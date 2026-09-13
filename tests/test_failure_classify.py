@@ -110,11 +110,15 @@ case("empty errors list returns None", [], None)
 # haystack and return only the first matching category, silently
 # collapsing a multi-category failure down to one label.
 #
-# The trailing "syntax" is "Invalid resource type", which has no dedicated
-# pattern and so takes the fallback. It is deliberate that it shows here:
+# The trailing entry is "Invalid resource type". It used to take the
+# "syntax" fallback, and this case existed partly to keep that visible:
 # before "Reference to undeclared input variable" moved to schema.variable,
 # both errors classified as "syntax" and deduped into a single entry, which
 # masked the fact that Invalid resource type was never really classified.
+# It now has a dedicated pattern and reads as schema.resource -- an
+# invented resource type is a reference to a schema entry that does not
+# exist, not a grammar violation. The expectation below records that the
+# gap this case was watching is closed.
 case(
     "multi-category failure reports every distinct category, deduped, in first-seen order",
     [
@@ -129,7 +133,7 @@ case(
         "Error: Unsupported argument",
         "Error: Unsupported argument",
     ],
-    "schema.variable;schema.argument;schema.block;syntax",
+    "schema.variable;schema.argument;schema.block;schema.resource",
 )
 
 # Case 8: unrecognised error text falls back to "syntax".
@@ -155,6 +159,44 @@ case(
         'declared with a variable "environment" {} block.'
     ],
     "schema.variable",
+)
+
+CASES.append(
+    (
+        "hallucinated local module is a schema fault, not a runtime one",
+        [
+            "terraform init failed: Error: Unreadable module directory\n\n"
+            "Unable to evaluate directory symlink: lstat modules: no such "
+            "file or directory\n\nError: Unreadable module directory\n\n"
+            'The directory  could not be read for module "s3_read_role" at '
+            "main.tf:223"
+        ],
+        # Surfaces at init, so without a dedicated pattern it falls to the
+        # generic "terraform init failed" wrapper and reads as an
+        # environment fault -- when the model simply referenced a directory
+        # it never wrote.
+        "schema.resource",
+    )
+)
+
+CASES.append(
+    (
+        "invented resource type is a schema fault, not a grammar one",
+        ["Error: Invalid resource type"],
+        "schema.resource",
+    )
+)
+
+CASES.append(
+    (
+        "a genuine init-stage environment fault still reads as runtime",
+        [
+            "terraform init failed: could not install provider registry.terraform.io/hashicorp/aws"
+        ],
+        # The new module patterns sit above the generic wrapper, so this
+        # guards against them shadowing real runtime faults.
+        "runtime",
+    )
 )
 
 
