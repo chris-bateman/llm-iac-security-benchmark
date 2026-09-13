@@ -74,6 +74,14 @@ def scan_and_audit(
                 else validate_terraform(code)
             )
             syntax_valid = bool(result.get("valid"))
+            # An unreachable provider registry fails init for valid code and
+            # records it as syntax_valid=false with zero violations, which
+            # reads as a more secure configuration rather than as an error
+            # (issue #54). Surface it as a scan error so the row is flagged
+            # rather than silently counted as a result.
+            environment_error = result.get("environment_error")
+            if environment_error:
+                scan_errors.append(f"environment: {environment_error}")
             validate_errors = list(result.get("errors", []) or [])
             validate_stdout = (
                 result.get("validate_stdout", "") or result.get("init_stdout", "") or ""

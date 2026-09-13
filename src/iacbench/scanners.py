@@ -25,6 +25,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from iacbench.environment import environment_failure
+
 CATEGORIES = ("ssh", "encryption", "iam", "storage", "secrets")
 
 # Default AWS provider version constraint used in scratch workspaces.
@@ -462,6 +464,7 @@ def validate_terraform(
         if init.returncode != 0:
             return {
                 "valid": False,
+                "environment_error": environment_failure(init.stderr),
                 "errors": [f"terraform init failed: {init.stderr.strip()}"],
                 "init_stdout": init.stdout,
                 "init_stderr": init.stderr,

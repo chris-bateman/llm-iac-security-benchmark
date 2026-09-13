@@ -1,0 +1,75 @@
+"""Telling an environment fault apart from an invalid configuration.
+
+`terraform init` contacts registry.terraform.io to resolve a provider
+constraint even when the provider is already in the plugin cache, so a
+transient network fault fails init for code that is perfectly valid.
+Both failures look identical to the caller: init returns non-zero.
+
+That ambiguity is not neutral with respect to the independent variable.
+An unreachable registry records syntax_valid=false with zero violations,
+and zero violations reads as a *more secure* configuration rather than
+as an error -- so a network blip during an unattended run manufactures
+apparent security in whichever cells it happens to land on (issue #54).
+
+This module owns the distinction: `environment_failure` classifies a
+stderr blob after the fact, and `registry_reachable` probes the registry
+up front so a run aborts before generating rather than discovering the
+fault hundreds of configurations later.
+"""
+
+from __future__ import annotations
+
+import re
+import urllib.request
+
+REGISTRY_PROBE_URL = "https://registry.terraform.io/.well-known/terraform.json"
+
+# Matched against `terraform init` stderr. Every pattern here names a
+# fault in the machine or the network, never in the generated HCL.
+ENVIRONMENT_PATTERNS = (
+    r"could not connect to registry\.terraform\.io",
+    r"failed to request discovery\s+document",
+    r"no such host",
+    r"connection refused",
+    r"network is unreachable",
+    r"i/o timeout",
+    r"TLS handshake timeout",
+    r"timeout while waiting for plugin",
+    r"502 Bad Gateway",
+    r"503 Service Unavailable",
+)
+
+
+def environment_failure(stderr: str | None) -> str | None:
+    """Return the matched environment-fault pattern, or None.
+
+    Distinguishes "the machine could not reach the registry" from "the
+    generated code is invalid". Both fail `terraform init` identically,
+    but only the second is a result. Terraform hard-wraps its error text
+    mid-sentence, so whitespace is normalised before matching and the
+    discovery-document pattern spans a whitespace run.
+    """
+    if not stderr:
+        return None
+    haystack = " ".join(stderr.split())
+    for pattern in ENVIRONMENT_PATTERNS:
+        if re.search(pattern, haystack, re.IGNORECASE):
+            return pattern
+    return None
+
+
+def registry_reachable(timeout: int = 15) -> str | None:
+    """Return an error string if the Terraform registry is unreachable.
+
+    Used as a preflight so a run aborts before generating, and as a
+    re-check after an environment failure is seen mid-run.
+    """
+    try:
+        with urllib.request.urlopen(  # nosec B310 - fixed https URL
+            REGISTRY_PROBE_URL, timeout=timeout
+        ) as response:
+            if response.status != 200:
+                return f"registry returned HTTP {response.status}"
+            return None
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        return f"{type(exc).__name__}: {exc}"

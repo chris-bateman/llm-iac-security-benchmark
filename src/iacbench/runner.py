@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from iacbench import scanners
+from iacbench import environment
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
 from iacbench.runlock import OutputDirectoryLocked, RunLock
@@ -332,6 +333,26 @@ def process_run(
         json.dumps(audit, indent=2), encoding="utf-8"
     )
 
+    # The registry can go down *after* preflight passed. Every affected row
+    # records syntax_valid=false with zero violations, which reads as a more
+    # secure configuration rather than as an error (issue #54), so a silent
+    # outage biases whichever cells it lands on. Re-probe to tell a genuine
+    # outage apart from a one-off blip, and abort the run if it is real:
+    # a partial matrix can be resumed, a quietly-corrupted one cannot be
+    # distinguished from a real result after the fact.
+    env_errors = [e for e in scan["scan_errors"] if e.startswith("environment:")]
+    if env_errors:
+        print(f"  ! environment fault: {'; '.join(env_errors)}", flush=True)
+        still_down = environment.registry_reachable()
+        if still_down:
+            raise SystemExit(
+                f"error: aborting at {run_id} -- registry.terraform.io is "
+                f"unreachable ({still_down}). Rows collected from here would "
+                "record syntax_valid=false with zero violations, which is "
+                "indistinguishable from a secure result. Re-run to resume."
+            )
+        print("  registry reachable again; continuing", flush=True)
+
     counts = scan["counts"]
     print(
         f"  syntax_valid={scan['syntax_valid']} completeness={scan['completeness']} "
@@ -370,27 +391,52 @@ def check_required_tools() -> list[str]:
 
 
 def preflight(skip: bool) -> None:
-    """Abort before generating if a scanner is missing, unless *skip*.
+    """Abort before generating if the environment cannot produce valid results.
 
-    A missing scanner is silent at run time: the per-run scan records an
-    entry in scan_errors and continues with the other tool's findings, so
-    a whole matrix can complete with a plausible-looking results.csv that
-    was only ever scanned by one of the two tools. Since the deduplicated
-    union of two scanners is the primary measure, that quietly changes
-    what the numbers mean -- and it is only discoverable after the
-    generation cost has been paid. Fail loudly up front instead.
+    Two failures are checked, both of which are silent at run time and
+    both of which corrupt the dataset rather than stopping it.
+
+    A missing scanner: the per-run scan records an entry in scan_errors
+    and continues with the other tool's findings, so a whole matrix can
+    complete with a plausible-looking results.csv that was only ever
+    scanned by one of the two tools. Since the deduplicated union of two
+    scanners is the primary measure, that quietly changes what the
+    numbers mean -- and it is only discoverable after the generation cost
+    has been paid.
+
+    An unreachable provider registry: `terraform init` resolves the
+    provider constraint over the network even when the plugin is cached,
+    so every configuration records syntax_valid=false with zero
+    violations (issue #54). Zero violations reads as a *more secure*
+    configuration, so the fault is not neutral with respect to the
+    independent variable -- it manufactures apparent security. Fail
+    loudly up front instead of discovering it 400 configurations later.
     """
+    problems: list[str] = []
+
     missing = check_required_tools()
-    if not missing:
+    if missing:
+        problems.append(
+            f"missing required tool(s) on PATH: {', '.join(missing)}. "
+            "Findings would be incomplete and silently so."
+        )
+
+    registry_error = environment.registry_reachable()
+    if registry_error:
+        problems.append(
+            f"cannot reach registry.terraform.io ({registry_error}). "
+            "Every configuration would record syntax_valid=false with zero "
+            "violations, which reads as a result rather than an error."
+        )
+
+    if not problems:
         return
-    message = (
-        f"missing required tool(s) on PATH: {', '.join(missing)}. "
-        "Findings would be incomplete and silently so."
-    )
+
+    message = " ".join(problems)
     if skip:
         print(f"WARNING: {message} Continuing because --skip-preflight was given.")
         return
-    raise SystemExit(f"error: {message}\nInstall them, or pass --skip-preflight.")
+    raise SystemExit(f"error: {message}\nResolve, or pass --skip-preflight.")
 
 
 def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
