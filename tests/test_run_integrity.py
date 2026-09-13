@@ -25,7 +25,10 @@ import tempfile
 import time
 from pathlib import Path
 
+from iacbench import pipeline as pipeline_module
 from iacbench import rescan as rescan_module
+from iacbench import runner as runner_module
+from iacbench import environment as environment_module
 from iacbench.rescan import load_existing_models, load_existing_timings
 from iacbench.rescan import main as rescan_main
 from iacbench.runner import check_required_tools, preflight
@@ -247,8 +250,12 @@ def main() -> int:
     # been scanned by only one of the two tools. Preflight must refuse.
     total += 1
     real_which = shutil.which
+    real_registry = environment_module.registry_reachable
     try:
         shutil.which = lambda tool: None if tool == "tfsec" else f"/usr/bin/{tool}"
+        # Pin the registry check: this case is about the scanner, and the
+        # test must not depend on the machine having network access.
+        environment_module.registry_reachable = lambda timeout=15: None
         missing = check_required_tools()
         aborted = False
         try:
@@ -260,6 +267,7 @@ def main() -> int:
         ok = missing == ["tfsec"] and aborted
     finally:
         shutil.which = real_which
+        environment_module.registry_reachable = real_registry
     print(f"[{'PASS' if ok else 'FAIL'}] preflight aborts on a missing scanner")
     if not ok:
         print(f"  missing={missing!r} aborted={aborted!r}")
@@ -273,8 +281,10 @@ def main() -> int:
     total += 1
     real_which = shutil.which
     real_argv = sys.argv
+    real_registry = environment_module.registry_reachable
     try:
         shutil.which = lambda tool: None if tool == "checkov" else f"/usr/bin/{tool}"
+        environment_module.registry_reachable = lambda timeout=15: None
         sys.argv = ["iacbench-rescan", "--output", "/nonexistent-run-dir"]
         aborted = False
         try:
@@ -287,9 +297,193 @@ def main() -> int:
     finally:
         shutil.which = real_which
         sys.argv = real_argv
+        environment_module.registry_reachable = real_registry
     print(
         f"[{'PASS' if ok else 'FAIL'}] iacbench-rescan preflights before overwriting results"
     )
+    failures += 0 if ok else 1
+
+    # Issue #54. `terraform init` resolves the provider constraint over the
+    # network even when the plugin is cached, so an unreachable registry
+    # fails init for code that is perfectly valid. The row then records
+    # syntax_valid=false with zero violations -- and zero violations reads
+    # as a *more secure* configuration, so the fault is not neutral with
+    # respect to the independent variable. Three guards are tested: the
+    # detector distinguishes an environment fault from a genuine HCL error,
+    # preflight refuses to start a run with the registry down, and the
+    # pipeline surfaces a mid-run fault as a scan error rather than
+    # recording it as a result.
+    total += 1
+    registry_stderr = (
+        "Error: Failed to query available provider packages\n\n"
+        "Could not retrieve the list of available versions for provider\n"
+        "hashicorp/aws: could not connect to registry.terraform.io: failed to\n"
+        "request discovery document: Get "
+        '"https://registry.terraform.io/.well-known/terraform.json": dial tcp: '
+        "lookup registry.terraform.io: no such host"
+    )
+    # Terraform hard-wraps its error text, so the detector must survive a
+    # newline landing inside the phrase it matches on.
+    detected = environment_module.environment_failure(registry_stderr)
+    genuine = environment_module.environment_failure(
+        'Error: Unsupported argument\n\nAn argument named "node_groups" is not '
+        "expected here."
+    )
+    ok = detected is not None and genuine is None
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] a registry fault is told apart from invalid HCL"
+    )
+    if not ok:
+        print(f"  detected={detected!r} genuine={genuine!r}")
+    failures += 0 if ok else 1
+
+    # Preflight must abort on an unreachable registry for the same reason it
+    # aborts on a missing scanner: the damage is silent and is only visible
+    # after the whole generation cost has been paid.
+    total += 1
+    real_which = shutil.which
+    real_registry = environment_module.registry_reachable
+    try:
+        shutil.which = lambda tool: f"/usr/bin/{tool}"
+        environment_module.registry_reachable = lambda timeout=15: "URLError: no route"
+        aborted = ""
+        try:
+            preflight(skip=False)
+        except SystemExit as exc:
+            aborted = str(exc)
+        # A deliberate operator override still works.
+        preflight(skip=True)
+        ok = "registry.terraform.io" in aborted
+    finally:
+        shutil.which = real_which
+        environment_module.registry_reachable = real_registry
+    print(f"[{'PASS' if ok else 'FAIL'}] preflight aborts on an unreachable registry")
+    if not ok:
+        print(f"  aborted={aborted!r}")
+    failures += 0 if ok else 1
+
+    # The registry can also go down *during* an unattended run, after
+    # preflight has passed. The row must carry an explicit scan error so it
+    # can be excluded, rather than entering the dataset as a clean zero.
+    total += 1
+    real_validate = pipeline_module.validate_terraform
+    real_extract = pipeline_module.extract_terraform_code
+    try:
+        # Extraction validates its own candidate, so the pre-validated
+        # result has to be absent for scan_and_audit to reach the
+        # re-validation path where an environment fault surfaces.
+        pipeline_module.extract_terraform_code = lambda raw: (
+            'resource "aws_s3_bucket" "b" {}',
+            "fenced_hcl",
+            None,
+        )
+        pipeline_module.validate_terraform = lambda code: {
+            "valid": False,
+            "environment_error": r"could not connect to registry\.terraform\.io",
+            "errors": ["terraform init failed: ..."],
+            "init_stdout": "",
+            "init_stderr": registry_stderr,
+        }
+        scan = pipeline_module.scan_and_audit(
+            '```hcl\nresource "aws_s3_bucket" "b" {\n  bucket = "x"\n}\n```',
+            "T01",
+            {},
+        )
+        flagged = [e for e in scan["scan_errors"] if e.startswith("environment:")]
+        # The row still reports syntax_valid=false -- the point is not to
+        # relabel it as valid, but to make the cause recoverable.
+        ok = bool(flagged) and scan["syntax_valid"] is False
+    finally:
+        pipeline_module.validate_terraform = real_validate
+        pipeline_module.extract_terraform_code = real_extract
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] a mid-run registry fault is recorded as a scan error"
+    )
+    if not ok:
+        print(f"  scan_errors={scan['scan_errors']!r}")
+    failures += 0 if ok else 1
+
+    # The registry can also go down after preflight has already passed. A
+    # sustained outage must abort the run: a partial matrix can be resumed,
+    # but a matrix quietly seeded with zero-violation rows cannot be told
+    # apart from a real result once collection has finished.
+    def run_one_cell() -> str:
+        """Drive process_run over a stubbed generator and scanner."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for sub in ("raw", "audit"):
+                (root / sub).mkdir()
+            return runner_module.process_run(
+                "r07",
+                "stub",
+                "stub/model",
+                {
+                    "task_id": "T01",
+                    "prompt_level": "L1",
+                    "prompt_label": "Baseline",
+                    "task_complexity": "simple",
+                    "task_name": "bucket",
+                    "prompt_template": "make a bucket",
+                },
+                root / "raw",
+                root / "audit",
+                root,
+                {},
+            )
+
+    total += 1
+    real_scan = runner_module.scan_and_audit
+    real_registry = environment_module.registry_reachable
+    real_providers = dict(runner_module.PROVIDERS)
+    try:
+        runner_module.PROVIDERS["stub"] = lambda model, prompt: {
+            "raw_response": "resource {}",
+            "duration_seconds": 0.1,
+            "error": None,
+        }
+        runner_module.scan_and_audit = lambda raw, task, exp: {
+            "code": "resource {}",
+            "extraction_method": "fenced_hcl",
+            "syntax_valid": False,
+            "failure_category": "runtime",
+            "validate_errors": [],
+            "validate_stdout": "",
+            "validate_stderr": "",
+            "tfsec_findings": [],
+            "checkov_findings": [],
+            "merged_findings": [],
+            "counts": {c: 0 for c in ("ssh", "encryption", "iam", "storage", "secrets")}
+            | {"total": 0},
+            "n_loc": 1,
+            "n_resources": 1,
+            "completeness": 0,
+            "completeness_audit": {},
+            "scan_errors": ["environment: could not connect to registry"],
+        }
+
+        # Sustained outage -> abort.
+        environment_module.registry_reachable = lambda timeout=15: "URLError: down"
+        aborted = ""
+        try:
+            run_one_cell()
+        except SystemExit as exc:
+            aborted = str(exc)
+
+        # Transient blip that has already cleared -> keep going, since
+        # aborting a 400-cell run over one recovered hiccup is its own cost.
+        environment_module.registry_reachable = lambda timeout=15: None
+        recovered = run_one_cell()
+        ok = "unreachable" in aborted and recovered["run_id"] == "r07"
+    finally:
+        runner_module.scan_and_audit = real_scan
+        environment_module.registry_reachable = real_registry
+        runner_module.PROVIDERS.clear()
+        runner_module.PROVIDERS.update(real_providers)
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] a sustained outage aborts the run, a blip does not"
+    )
+    if not ok:
+        print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
     print()

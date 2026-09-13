@@ -25,6 +25,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from iacbench.environment import environment_failure
+
 CATEGORIES = ("ssh", "encryption", "iam", "storage", "secrets")
 
 # Default AWS provider version constraint used in scratch workspaces.
@@ -261,9 +263,13 @@ def extract_terraform_code(
     ``extraction_method`` is one of "combined_fences", "single_fence",
     "bare_hcl_fallback" (used when the chosen candidate validated),
     "combined_fences_unvalidated" or "bare_hcl_fallback_unvalidated"
-    (best-effort candidate returned because nothing validated -- still
-    scored as syntax_valid=False downstream, not silently dropped), or
-    "none" when no HCL was found at all. This lets the caller report
+    (best-effort candidate returned because no candidate validated during
+    *selection*, rather than being silently dropped), or "none" when no
+    HCL was found at all. Note that an ``_unvalidated`` method does not
+    imply syntax_valid=False: it records only that extraction did not
+    settle the question, so the caller re-validates and the candidate may
+    well pass. Combined-fence assembly in particular can produce valid
+    HCL that no individual fence produced. This lets the caller report
     parse/extraction success as a metric distinct from security scoring
     (see issue #8; precedent: Ye et al.'s LLMSecConfig Parse Success Rate;
     Nekrasov et al.'s IaC-Eval extension reporting technical-validation
@@ -462,6 +468,7 @@ def validate_terraform(
         if init.returncode != 0:
             return {
                 "valid": False,
+                "environment_error": environment_failure(init.stderr),
                 "errors": [f"terraform init failed: {init.stderr.strip()}"],
                 "init_stdout": init.stdout,
                 "init_stderr": init.stderr,
