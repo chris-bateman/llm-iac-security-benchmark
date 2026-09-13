@@ -58,3 +58,4 @@ jobs:
       - run: python tests/test_run_integrity.py
       - run: python tests/test_concurrency.py
       - run: python tests/test_routing.py
+      - run: python tests/test_load_rows.py

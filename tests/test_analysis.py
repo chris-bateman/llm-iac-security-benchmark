@@ -22,7 +22,10 @@ import pandas as pd
 
 from iacbench.analysis import (
     OUTCOME_COLUMNS,
+    _fallback_reason,
     analyse_outcome,
+    cell_balance,
+    check_assumptions,
     empty_cells,
     load_results,
     run_analysis,
@@ -329,8 +332,101 @@ def main() -> int:
             print(f"  values={vals}")
         failures += 0 if ok else 1
 
+    # Case 13: the non-parametric fallback names cell imbalance ahead of
+    # normality. A minority of non-normal cells sits inside the regime
+    # where ANOVA is robust; markedly unequal cell sizes do not. Reporting
+    # the weaker reason when the stronger one also holds is what issue #48
+    # flagged as indefensible in the writeup.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        # model-a: 6 runs per level. model-b: 2 per level except L2, empty.
+        for lvl_i, lvl in enumerate(("L1", "L2")):
+            for i in range(6):
+                rows.append(_row(f"a{lvl}{i}", "model-a", lvl, 10 + i + lvl_i))
+            if lvl == "L1":
+                for i in range(2):
+                    rows.append(_row(f"b{lvl}{i}", "model-b", lvl, 3 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        balance = cell_balance(df, "violations_total")
+        reason = _fallback_reason(False, True, balance)
+        ok = (
+            balance["empty_cells"] == [{"model": "model-b", "prompt_level": "L2"}]
+            and balance["max_min_ratio"] is None  # empty cell, not a ratio
+            and balance["imbalanced"] is True
+            and "empty" in reason
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] empty cell is reported as imbalance, not a ratio"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={reason!r}")
+        failures += 0 if ok else 1
+
+    # Case 14: with every cell occupied but sizes far apart, the ratio is
+    # what is reported -- and a balanced design falls back on the
+    # distributional reason instead, so the two grounds stay distinct.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for lvl in ("L1", "L2"):
+            for i in range(8):
+                rows.append(_row(f"a{lvl}{i}", "model-a", lvl, 10 + i))
+            for i in range(2):
+                rows.append(_row(f"b{lvl}{i}", "model-b", lvl, 3 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        balance = cell_balance(df, "violations_total")
+        reason = _fallback_reason(False, True, balance)
+        ok = (
+            balance["empty_cells"] == []
+            and balance["largest_cell"] == 8
+            and balance["smallest_cell"] == 2
+            and balance["max_min_ratio"] == 4.0
+            and balance["imbalanced"] is True
+            and reason is not None
+            and "ratio 4.0" in reason
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] unequal cell sizes are reported as a ratio"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={reason!r}")
+        failures += 0 if ok else 1
+
+    # Case 15: a fallback reason appears only when a fallback happens, and
+    # a balanced design is never blamed on imbalance -- so the field cannot
+    # be read as always-on boilerplate.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for model in ("model-a", "model-b"):
+            for lvl in ("L1", "L2"):
+                for i in range(6):
+                    rows.append(_row(f"{model}{lvl}{i}", model, lvl, 10 + i))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        assumptions = check_assumptions(df, "violations_total")
+        balance = assumptions["cell_balance"]
+        ok = (
+            balance["imbalanced"] is False
+            and balance["max_min_ratio"] == 1.0
+            and (
+                not assumptions["parametric_ok"]
+                or assumptions["fallback_reason"] is None
+            )
+            and "imbalance" not in (_fallback_reason(False, True, balance) or "")
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] a balanced design is never blamed on imbalance"
+        )
+        if not ok:
+            print(f"  balance={balance} reason={assumptions['fallback_reason']!r}")
+        failures += 0 if ok else 1
+
     print()
-    total = 12
+    total = 15
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

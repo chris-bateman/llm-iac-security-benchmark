@@ -101,7 +101,7 @@ def _transient_generation_error(message: str) -> bool:
     )
 
 
-# 23 columns in this exact order with these exact names.
+# 22 columns in this exact order with these exact names.
 CSV_COLUMNS = [
     "run_id",
     "model",

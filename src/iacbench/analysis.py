@@ -102,6 +102,78 @@ def _cell_groups(df: pd.DataFrame, outcome: str) -> list[pd.Series]:
     ]
 
 
+# de Oliveira Neto et al.'s survey of 5,196 empirical software engineering
+# papers reports that parametric tests are "surprisingly robust against lack
+# of normality and equal variances ... with two important exceptions: one-
+# tailed tests and tests with considerably different sample sizes for the
+# different groups". Non-normality in a minority of cells therefore does not
+# by itself justify abandoning ANOVA; markedly unequal cell sizes do. This
+# design produces exactly that imbalance, because the weaker models yield
+# far fewer syntactically valid runs than the stronger ones, so the ratio is
+# recorded alongside the assumption tests and named as the reason whenever
+# it is the stronger ground (issue #48).
+IMBALANCE_RATIO = 2.0
+
+
+def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Per-cell usable-observation counts and how unequal they are.
+
+    The gate on the parametric branch stays as it was; this measures the
+    condition the literature actually treats as disqualifying, so a report
+    can cite imbalance rather than normality when both are present.
+    """
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    counts = [
+        {"model": model, "prompt_level": level, "n": int(len(g))}
+        for (model, level), g in clean.groupby(FACTORS, observed=True)
+    ]
+    missing = empty_cells(df, outcome)
+    sizes = [c["n"] for c in counts]
+    smallest = min(sizes) if sizes else 0
+    largest = max(sizes) if sizes else 0
+    # An empty cell is infinite imbalance, not a ratio -- report it as such
+    # rather than dividing by the smallest *occupied* cell and understating.
+    ratio = None if not smallest or missing else largest / smallest
+    return {
+        "per_cell_n": sorted(counts, key=lambda c: (c["model"], c["prompt_level"])),
+        "empty_cells": [{"model": m, "prompt_level": lvl} for m, lvl in missing],
+        "smallest_cell": smallest,
+        "largest_cell": largest,
+        "max_min_ratio": ratio,
+        "imbalanced": bool(missing) or (ratio is not None and ratio >= IMBALANCE_RATIO),
+    }
+
+
+def _fallback_reason(
+    normal: bool, equal_variance: bool, balance: dict[str, Any]
+) -> str | None:
+    """Why the non-parametric branch was taken, in defensible order.
+
+    Imbalance is named first when present: it is the ground the ESE
+    literature treats as genuinely disqualifying, whereas a handful of
+    non-normal cells sits inside the regime where ANOVA is robust. Reporting
+    the weaker reason when the stronger one also holds would invite exactly
+    the challenge issue #48 raised.
+    """
+    if normal and equal_variance:
+        return None
+    if balance["imbalanced"]:
+        if balance["empty_cells"]:
+            return (
+                f"cell imbalance: {len(balance['empty_cells'])} empty "
+                f"(model, prompt_level) cell(s); the crossed design is "
+                "incomplete"
+            )
+        return (
+            f"cell imbalance: largest cell n={balance['largest_cell']} vs "
+            f"smallest n={balance['smallest_cell']} "
+            f"(ratio {balance['max_min_ratio']:.1f})"
+        )
+    if not equal_variance:
+        return "unequal variance across cells (Levene p < 0.05)"
+    return "non-normal residuals in at least one cell (Shapiro-Wilk p < 0.05)"
+
+
 def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Per-cell Shapiro-Wilk + Levene across cells for one outcome column."""
     cells = _cell_groups(df, outcome)
@@ -152,12 +224,15 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
                 levene_p = None
                 equal_variance = False
 
+    balance = cell_balance(df, outcome)
     return {
         "shapiro_per_cell": shapiro_results,
         "shapiro_all_normal": normal,
         "levene_p_value": levene_p,
         "levene_equal_variance": equal_variance,
         "parametric_ok": normal and equal_variance,
+        "cell_balance": balance,
+        "fallback_reason": _fallback_reason(normal, equal_variance, balance),
     }
 
 
@@ -381,6 +456,7 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         kw_level = kruskal_by_factor(valid_rows, outcome, "prompt_level")
         result["primary_test"] = {
             "method": "kruskal_wallis_per_factor",
+            "fallback_reason": assumptions["fallback_reason"],
             "note": "no widely-adopted non-parametric two-way interaction test; "
             "each factor tested independently",
             "model": kw_model,
