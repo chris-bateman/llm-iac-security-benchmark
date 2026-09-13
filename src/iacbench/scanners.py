@@ -538,6 +538,16 @@ _FAILURE_PATTERNS: list[tuple[str, str]] = [
     # results/pilot5_20260801 r73): a single fence referencing var.environment
     # while declaring no variable blocks at all.
     (r"reference to undeclared input variable", "schema.variable"),
+    # A module block pointing at a directory the model never wrote, and an
+    # invented resource type, are both references to something that does
+    # not exist. The module case surfaces at init, so without a pattern it
+    # took the generic "terraform init failed" wrapper and read as
+    # `runtime` -- an environment fault, when it is squarely a model
+    # failure. Both seen live and reclassified: qwen3-coder-next
+    # (validate_pinned_20260913 r38) and llama-4-scout (run100 r62). #25.
+    (r"unreadable module directory", "schema.resource"),
+    (r"unable to evaluate directory symlink", "schema.resource"),
+    (r"invalid resource type", "schema.resource"),
     (r"unsupported argument", "schema.argument"),
     (r"missing required argument", "schema.argument"),
     (r"invalid (?:value|combination) for", "schema.argument"),
