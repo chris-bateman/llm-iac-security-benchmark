@@ -128,6 +128,7 @@ def build_index(results_root: Path) -> Path:
                 "dir": child.name,
                 "n_rows": data.get("n_rows", 0),
                 "models": data.get("models", []),
+                "prompt_levels": data.get("prompt_levels", []),
             }
         )
 

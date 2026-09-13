@@ -18,7 +18,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-from iacbench.analysis import OUTCOME_COLUMNS, load_results, run_analysis
+import pandas as pd
+
+from iacbench.analysis import (
+    OUTCOME_COLUMNS,
+    analyse_outcome,
+    empty_cells,
+    load_results,
+    run_analysis,
+    two_way_anova,
+)
 from iacbench.runner import CSV_COLUMNS as CSV_HEADER
 
 
@@ -152,8 +161,176 @@ def main() -> int:
             print(f"  missing: {set(OUTCOME_COLUMNS) - seen!r}")
         failures += 0 if ok else 1
 
+    # Case 5: a four-level prompt factor (the L4 length-matched control) is
+    # analysed as four levels, with all six pairwise post-hoc comparisons.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2", "m3"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                for rep in range(5):
+                    i += 1
+                    # L3 separated from the rest so the omnibus is significant
+                    # and the post-hoc block is actually populated.
+                    base = 2 if lvl == "L3" else 10
+                    rows.append(_row(f"r{i}", m, lvl, base + rep))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        result = analyse_outcome(df, "violations_total")
+        levels = sorted(df["prompt_level"].unique())
+        pairs = result.get("posthoc", {}).get("prompt_level", {}).get("pairs") or []
+        seen_pairs = {
+            frozenset(
+                (p.get("group1", p.get("group_a")), p.get("group2", p.get("group_b")))
+            )
+            for p in pairs
+        }
+        ok = (
+            levels == ["L1", "L2", "L3", "L4"]
+            and len(pairs) == 6
+            and frozenset(("L3", "L4")) in seen_pairs
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] four prompt levels give six post-hoc pairs incl. L3 vs L4"
+        )
+        if not ok:
+            print(f"  levels={levels!r} n_pairs={len(pairs)}")
+        failures += 0 if ok else 1
+
+    # Case 6: an empty (model, prompt_level) cell makes the interaction term
+    # only partially estimable. anova_lm still reports nominal df, so the
+    # result must say so rather than presenting an unsupported figure.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                # m2/L4 deliberately absent -> empty cell.
+                if m == "m2" and lvl == "L4":
+                    continue
+                for rep in range(4):
+                    i += 1
+                    rows.append(_row(f"r{i}", m, lvl, rep + (1 if lvl == "L3" else 5)))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        missing = empty_cells(df[df["syntax_valid"]], "violations_total")
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        interaction = [t for t in anova["terms"] if ":" in t["term"]]
+        ok = (
+            missing == [("m2", "L4")]
+            and anova.get("rank_deficient") is True
+            and interaction
+            and interaction[0]["estimable"] is False
+            and all(t["estimable"] for t in anova["terms"] if ":" not in t["term"])
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] an empty cell flags the interaction as non-estimable"
+        )
+        if not ok:
+            print(
+                f"  missing={missing!r} rank_deficient={anova.get('rank_deficient')!r}"
+            )
+        failures += 0 if ok else 1
+
+    # Case 7: with no empty cells the flag is absent and every term estimable.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                for rep in range(4):
+                    i += 1
+                    rows.append(_row(f"r{i}", m, lvl, rep + (1 if lvl == "L3" else 5)))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        ok = "rank_deficient" not in anova and all(
+            t["estimable"] for t in anova["terms"]
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] a balanced four-level design reports no rank deficiency"
+        )
+        failures += 0 if ok else 1
+
+    # Case 8: task enters as an additive blocking term when present, which is
+    # what the methods plan specifies. Blocking must absorb task variance and
+    # not appear as a crossed factor.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2"):
+                for tid, offset in (("T01", 0), ("T02", 20), ("T03", 40)):
+                    for rep in range(2):
+                        i += 1
+                        r = _row(f"r{i}", m, lvl, offset + rep)
+                        r["task_id"] = tid
+                        rows.append(r)
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        terms = {t["term"] for t in anova["terms"]}
+        ok = (
+            anova.get("task_blocked") is True
+            and "C(task_id)" in terms
+            and "C(model):C(task_id)" not in terms
+        )
+        print(f"[{'PASS' if ok else 'FAIL'}] task enters as an additive blocking term")
+        if not ok:
+            print(f"  blocked={anova.get('task_blocked')} terms={sorted(terms)}")
+        failures += 0 if ok else 1
+
+    # Case 9: a frame with one task (or no task_id) must not be blocked -- a
+    # single-level block is not estimable and would drop the whole term.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        i = 0
+        for m in ("m1", "m2"):
+            for lvl in ("L1", "L2"):
+                for rep in range(3):
+                    i += 1
+                    rows.append(_row(f"r{i}", m, lvl, rep))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        anova = two_way_anova(df[df["syntax_valid"]], "violations_total")
+        ok = anova.get("task_blocked") is False and not any(
+            "task" in t["term"] for t in anova["terms"]
+        )
+        print(f"[{'PASS' if ok else 'FAIL'}] a single-task frame is not blocked")
+        failures += 0 if ok else 1
+
+    # Case 10: violations_per_kloc is derived from n_loc, guards a zero
+    # denominator, and is absent (not NaN-filled) for legacy result sets.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for i, (loc, viol) in enumerate([(100, 5), (200, 5), (0, 3)], start=1):
+            r = _row(f"r{i}", "m1", "L1", viol)
+            r["n_loc"] = loc
+            r["n_resources"] = 2
+            rows.append(r)
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        vals = list(df["violations_per_kloc"])
+        ok = (
+            abs(vals[0] - 50.0) < 1e-9  # 5 / (100/1000)
+            and abs(vals[1] - 25.0) < 1e-9  # 5 / (200/1000)
+            and pd.isna(vals[2])  # zero LOC -> NaN, never a divide-by-zero
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] violations_per_kloc derives and guards zero LOC"
+        )
+        if not ok:
+            print(f"  values={vals}")
+        failures += 0 if ok else 1
+
     print()
-    total = 6
+    total = 12
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

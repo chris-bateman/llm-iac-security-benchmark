@@ -291,7 +291,7 @@
             <tbody>
               {% for term in pt.terms %}
               <tr>
-                <td>{{ term.term }}</td>
+                <td>{{ term.term }}{% if term.estimable is defined and not term.estimable %} <span class="muted">†</span>{% endif %}</td>
                 <td class="num">{{ "%.2f"|format(term.f_statistic) }}</td>
                 <td class="num">{{ "%.0f"|format(term.df) }}</td>
                 <td class="num {{ 'sig' if term.p_value < alpha else 'nosig' }}">{{ "%.4f"|format(term.p_value) }}</td>
@@ -301,6 +301,13 @@
             </tbody>
           </table>
         </div>
+        {% if pt.rank_deficient %}
+        <div class="muted" style="font-size:11.5px; margin-top:6px;">
+          <strong>†</strong> {{ pt.note }}
+          Empty cell{{ "s" if pt.empty_cells | length > 1 }}:
+          {% for c in pt.empty_cells %}{{ c.model }}/{{ c.prompt_level }}{{ ", " if not loop.last }}{% endfor %}.
+        </div>
+        {% endif %}
       {% else %}
         <span class="badge badge-kw">Kruskal-Wallis (per factor)</span>
         <span class="muted" style="margin-left:8px;">

@@ -109,14 +109,15 @@ is what `iacbench-serve` browses (see
 | `task_complexity` | Free-text label, e.g. `simple` / `medium` / `complex` |
 | `cloud_provider` | e.g. `AWS` |
 | `primary_resources` | Free-text note on the resource types the task exercises |
-| `prompt_level` | `L1`, `L2`, `L3` (or your own scheme — the runner treats these as opaque labels) |
+| `prompt_level` | `L1`, `L2`, `L3`, `L4` (or your own scheme — the runner treats these as opaque labels) |
 | `prompt_label` | Human-readable name for the prompt level, e.g. `Baseline` |
 | `prompt_template` | The full prompt text sent to the model |
 
 The runner iterates every task in the CSV (or a `--tasks` subset) across
-all three prompt levels present for that task. Point `--tasks-csv` at your
+every prompt level present for that task — the levels are read from the CSV,
+so a set with four (or two) levels works without code changes. Point `--tasks-csv` at your
 own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
-in the repo root shows the expected shape (2 tasks x 3 prompt levels);
+in the repo root shows the expected shape (2 tasks x 4 prompt levels);
 copy it as a starting point.
 
 ## Completeness rubric
@@ -186,7 +187,29 @@ iacbench --provider {ollama,openrouter} --model MODEL [options]
                           PATH (findings will be incomplete)
   --append                Append to existing results.csv rather than overwriting,
                           continuing run_ids on from however many rows already exist
+  --workers N             Generate N runs concurrently (default: 1, fully serial).
+                          run_ids and row order are fixed before dispatch, so this
+                          changes execution order only, never what is measured.
+                          Each worker gets its own terraform plugin cache slot.
+  --plugin-cache-dir PATH Persistent terraform provider cache, reused across runs
+                          so `terraform init` stops re-downloading the AWS provider
+                          for every configuration. Pass "" to disable.
 ```
+
+A serial run spends roughly as long validating and scanning as it does
+waiting on the model, so `--workers` is the main lever on wall-clock time
+for a large matrix:
+
+```bash
+iacbench --provider openrouter --model openai/gpt-4o \
+    --tasks-csv path/to/tasks.csv --output results/run1 --workers 4
+```
+
+HashiCorp documents the plugin cache as ["not guaranteed to be concurrency
+safe"](https://developer.hashicorp.com/terraform/cli/config/config-file) —
+"the provider installer's behavior in environments with multiple `terraform
+init` calls is undefined" — which is why each worker gets its own cache slot
+rather than sharing one, each warmed serially before any dispatch.
 
 Before generating anything, `iacbench` checks that `terraform`, `tfsec`
 and `checkov` are all on PATH and aborts if any is missing. A missing
@@ -196,13 +219,21 @@ deduplicated union of two. Since that quietly changes what the numbers
 mean — and is only discoverable after the generation cost is paid — it
 fails loudly up front.
 
+`iacbench-rescan` performs the same check, and needs it more: a re-scan
+*overwrites* an existing `results.csv` in place, so a one-tool pass replaces
+correct numbers with plausible-looking lower ones. Both accept
+`--skip-preflight` to proceed anyway.
+
+Note that `checkov` installs into the virtualenv (`.venv/bin/checkov`), not
+onto the system PATH, so activate the venv before running either command.
+
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
 re-querying the model. Useful after a scanner or dedup fix, to avoid
 paying the generation cost again:
 
 ```
 iacbench-rescan --output PATH [--model MODEL] [--rubrics-module PATH]
-                [--workers N]
+                [--workers N] [--skip-preflight]
 ```
 
 Each row keeps the model recorded in the existing `results.csv`, so a
@@ -249,15 +280,25 @@ iacbench-report --output results/run1
 ### Statistical analysis
 
 For each outcome column (`violations_total`, the five per-category
-violation counts, and `task_complete`), `model` and `prompt_level` are
-treated as crossed factors in a two-way factorial analysis:
+violation counts, `violations_per_kloc`, and `task_complete`), `model` and
+`prompt_level` are treated as crossed factors, with `task_id` entering as an
+additive **blocking** term, in a two-way factorial analysis:
 
 1. **Assumption checks per cell**: Shapiro-Wilk for normality, Levene's
    test for homogeneity of variance across cells.
 2. **If both hold**: two-way ANOVA (Type II sum of squares, via
    [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.anova.anova_lm.html)),
-   reporting partial η² as the effect size for each term (both main effects
-   and the interaction).
+   fitting `outcome ~ C(model) * C(prompt_level) + C(task_id)` and reporting
+   partial η² as the effect size for each term (both main effects and the
+   interaction). The same tasks are generated under every (model, prompt)
+   condition, so task-to-task variance is a measured nuisance rather than
+   noise; left in the residual it inflates the error term and suppresses the
+   effects the design exists to detect. The block is dropped, and
+   `task_blocked: false` reported, when the data carries fewer than two
+   tasks. An empty (model, prompt_level) cell makes the interaction only
+   partially estimable — `anova_lm` still reports nominal degrees of freedom
+   — so the affected term is marked `estimable: false` and the result
+   carries `rank_deficient` with the offending cells named.
 3. **Otherwise**: [Kruskal-Wallis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html)
    run independently per factor (there's no widely-adopted non-parametric
    two-way interaction test), with ε² as the effect size.
@@ -346,6 +387,7 @@ rather than relying on bit-for-bit reproducibility.
 python tests/test_extract.py
 python tests/test_failure_classify.py
 python tests/test_load_expectations.py
+python tests/test_load_rows.py
 python tests/test_rubric_drift.py
 python tests/test_runlock.py
 python tests/test_analysis.py
@@ -405,6 +447,7 @@ tests/
   test_analysis.py      Regression tests for the statistical analysis pipeline
   test_report.py        Regression tests for report/index generation
   test_load_expectations.py  Regression tests for the --rubrics-module loader
+  test_load_rows.py     Regression tests for prompt-level ordering/selection
   test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
   test_runlock.py       Regression tests for the output-directory run lock
   test_run_integrity.py Regression tests for re-scan model preservation + tool preflight
@@ -421,10 +464,38 @@ tests/
 ├── report.pdf           PDF export of the same report (after running iacbench-report)
 ├── .iacbench.lock       Present only while a run holds the directory (see below)
 ├── raw/
-│   └── r01.tf            Extracted Terraform per run
+│   └── r01.tf            The *unmodified* model response per run, prose and
+│                         markdown fences included — not the extracted HCL.
+│                         Kept verbatim so `iacbench-rescan` can re-extract
+│                         without re-querying the model; it will not
+│                         `terraform fmt`.
 └── _audit/
     └── r01.json           Full findings, validation output, completeness audit per run
 ```
+
+### Measuring code size
+
+Each row records `n_loc` (non-blank, non-comment lines) and `n_resources`
+(top-level `resource "..."` blocks), both measured on the **extracted HCL**
+rather than the raw response, which would count prose and fences too.
+
+These exist because raw violation counts are not scale-free. A configuration
+that declares more infrastructure gives a scanner more to fire on, and
+elaborated prompts produce substantially more code than terse ones, so a raw
+count conflates "this is insecure" with "this is large". On one collected
+sample `corr(n_loc, violations)` was 0.888 and
+`corr(n_resources, violations)` 0.919.
+
+`iacbench-report` therefore derives **`violations_per_kloc`** — the metric the
+statistics run on alongside the raw counts. Reporting findings per KLOC is the
+convention in this literature: Rahman et al. report security-smell density per
+KLOC, and Tony et al. (2025) run their significance tests on weakness density
+rather than raw counts for exactly this reason.
+
+The column is derived at load time rather than stored, so a result set
+collected before `n_loc` existed still loads and is simply analysed without
+it. A row with no extractable code has zero LOC and no meaningful density, so
+it becomes `NaN` and drops out rather than dividing by zero.
 
 ### Concurrent runs
 

@@ -38,6 +38,7 @@ from iacbench.runner import (
     add_rubrics_module_arg,
     configure_plugin_cache,
     load_expectations,
+    preflight,
 )
 
 
@@ -81,6 +82,12 @@ def main() -> int:
     )
     add_rubrics_module_arg(p)
     p.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="Re-scan even if terraform/tfsec/checkov are missing from PATH "
+        "(findings will be incomplete).",
+    )
+    p.add_argument(
         "--output",
         type=Path,
         required=True,
@@ -98,6 +105,14 @@ def main() -> int:
     )
     add_plugin_cache_arg(p)
     args = p.parse_args()
+
+    # A re-scan is exactly where a missing scanner does the most damage: it
+    # rewrites every existing row, so a tfsec-only pass silently replaces a
+    # correct two-tool results.csv with numbers that look plausible and are
+    # roughly a third lower. The collection runner has always checked this;
+    # the rescanner did not, and overwriting good data is worse than never
+    # producing it.
+    preflight(args.skip_preflight)
 
     output_dir: Path = args.output
     prompts_used = output_dir / "prompts-used.csv"

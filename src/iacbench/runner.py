@@ -1,4 +1,4 @@
-"""Factorial matrix runner: N models x 3 prompt levels x M tasks.
+"""Factorial matrix runner: N models x P prompt levels x M tasks.
 
 Emits a flat results.csv (schema in CSV_COLUMNS below), plus the raw
 per-run .tf files and the prompts CSV subset actually used.
@@ -22,7 +22,7 @@ to skip completeness scoring (rated as 1 for every syntax-valid run).
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
-        --tasks-csv docs/prompts/tasks_and_prompts.csv \\
+        --tasks-csv tasks_and_prompts.csv \\
         --rubrics-module rubrics/task_rubrics.py --output results/run1
 """
 
@@ -51,7 +51,11 @@ from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_TASKS_CSV = REPO_ROOT / "docs" / "prompts" / "tasks_and_prompts.csv"
+# The canonical prompt set lives at the repo root (.gitignore: "Real
+# task/prompt data"); docs/ is ignored wholesale, so a copy under it is
+# incidental. Defaulting here rather than to docs/prompts kept two
+# divergeable sources of truth for the matrix a run collects (#52).
+DEFAULT_TASKS_CSV = REPO_ROOT / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
 # Persistent terraform provider cache, reused across runs and machines-local
 # only (never committed). See scanners.set_plugin_cache_dir.
@@ -91,6 +95,8 @@ CSV_COLUMNS = [
     "violations_iam",
     "violations_storage",
     "violations_secrets",
+    "n_loc",
+    "n_resources",
     "raw_output_path",
     "generation_seconds",
 ]
@@ -410,16 +416,24 @@ def load_expectations(rubrics_module: str | None) -> ExpectationRegistry:
 def load_rows(
     tasks_csv: Path, selected_tasks: tuple[str, ...] | None
 ) -> list[dict[str, str]]:
-    """Load and order rows: (task in selection order, or CSV order) x (L1, L2, L3)."""
+    """Load and order rows: (task in selection order, or CSV order) x prompt level.
+
+    Prompt levels are read from the CSV in first-appearance order rather than
+    hardcoded, so a task set carrying an extra level (e.g. the L4
+    length-matched control) is not silently dropped from a --tasks-filtered
+    run. The runner treats level labels as opaque throughout.
+    """
     with tasks_csv.open() as f:
         all_rows = list(csv.DictReader(f))
 
     if selected_tasks is None:
         return all_rows
 
+    levels = list(dict.fromkeys(r["prompt_level"] for r in all_rows))
+
     selected: list[dict[str, str]] = []
     for tid in selected_tasks:
-        for lvl in ("L1", "L2", "L3"):
+        for lvl in levels:
             matches = [
                 r for r in all_rows if r["task_id"] == tid and r["prompt_level"] == lvl
             ]
@@ -505,6 +519,8 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "violations_iam": 0,
         "violations_storage": 0,
         "violations_secrets": 0,
+        "n_loc": 0,
+        "n_resources": 0,
         "raw_output_path": f"raw/{run_id}.tf",
         "generation_seconds": 0.0,
     }
@@ -571,7 +587,7 @@ def run_matrix(
     append: bool = False,
     workers: int = 1,
 ) -> None:
-    """Run the (selected_tasks x 3 prompt levels) matrix.
+    """Run the (selected_tasks x prompt levels) matrix.
 
     Args:
         append: if True, do NOT clobber existing results.csv /
@@ -748,7 +764,7 @@ def add_plugin_cache_arg(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """Build the iacbench CLI argument parser."""
     p = argparse.ArgumentParser(
-        description="Run the (tasks x 3 prompt levels) matrix against one model."
+        description="Run the (tasks x prompt levels) matrix against one model."
     )
     p.add_argument(
         "--provider",
