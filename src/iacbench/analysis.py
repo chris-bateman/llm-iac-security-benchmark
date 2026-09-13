@@ -49,6 +49,10 @@ import scikit_posthocs as sp
 
 ALPHA = 0.05
 MIN_SHAPIRO_N = 3
+# Levene needs at least 3 observations in a cell for that cell's absolute
+# deviations to carry any variance of their own; at n=2 they are equal by
+# construction. Cells below this contribute nothing but degeneracy.
+MIN_LEVENE_N = 3
 
 OUTCOME_COLUMNS = [
     "violations_total",
@@ -209,15 +213,21 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
 
     levene_p = None
     equal_variance = False
-    # Levene's test divides by a within-group deviation term that can be
-    # exactly zero with very small per-cell samples (e.g. n=2, where the
-    # median-centered absolute deviations tie) -- fall back to "assumption
-    # not met" rather than let scipy raise on the degenerate case.
-    if len(cells) >= 2 and all(len(c) >= 2 for c in cells):
+    # Levene's test is an ANOVA on each observation's absolute deviation
+    # from its cell centre, so its denominator is the *within-cell variance
+    # of those deviations*. At n=2 both deviations equal half the cell's
+    # range and that variance is exactly zero, which drives the statistic to
+    # ~1e34 and the p-value to ~1e-256: a confident-looking verdict of
+    # unequal variance produced entirely by the arithmetic. scipy does not
+    # warn or raise here, so catching RuntimeWarning never fired -- the
+    # degenerate shape has to be tested for directly. Seen on
+    # validate_pinned_20260913, where every cell held 2 observations.
+    usable = [c for c in cells if len(c) >= MIN_LEVENE_N]
+    if len(usable) >= 2:
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             try:
-                stat, p = scipy_stats.levene(*cells, center="median")
+                stat, p = scipy_stats.levene(*usable, center="median")
                 levene_p = float(p)
                 equal_variance = p >= ALPHA
             except RuntimeWarning:

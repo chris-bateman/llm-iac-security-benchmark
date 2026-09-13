@@ -469,8 +469,60 @@ def main() -> int:
             print(f"  complete={comp.get('basis')} {comp.get('n_excluded_invalid')}")
         failures += 0 if ok else 1
 
+    # Case 17: Levene at n=2 per cell is arithmetically degenerate. Every
+    # observation's absolute deviation from its cell centre equals half the
+    # cell range, so the deviations have zero within-cell variance, the test
+    # statistic diverges (~1e34) and the p-value underflows (~1e-256). That
+    # reads as a confident "unequal variance" verdict manufactured entirely
+    # by the arithmetic. scipy neither warns nor raises, so the cells must be
+    # screened on size before the test is run.
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "results.csv"
+        rows = []
+        i = 0
+        for model in ("model-a", "model-b", "model-c"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                # Exactly 2 rows per cell, with a wide spread inside each.
+                for viol in (0, 200):
+                    i += 1
+                    rows.append(_row(f"r{i}", model, lvl, viol))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        a = check_assumptions(df, "violations_total")
+        p_val = a["levene_p_value"]
+        # No cell reaches n=3, so Levene must be declined outright rather
+        # than returning an underflowed p-value.
+        ok = p_val is None and a["levene_equal_variance"] is False
+        print(f"[{'PASS' if ok else 'FAIL'}] Levene declines degenerate n=2 cells")
+        if not ok:
+            print(
+                f"  levene_p_value={p_val!r} equal_variance={a['levene_equal_variance']!r}"
+            )
+        failures += 0 if ok else 1
+
+    # Case 18: the screen must not throw away a usable test. With n=3 per
+    # cell the deviations carry real variance and Levene stays meaningful.
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "results.csv"
+        rows = []
+        i = 0
+        for model in ("model-a", "model-b", "model-c"):
+            for lvl in ("L1", "L2", "L3", "L4"):
+                for viol in (10, 12, 14):
+                    i += 1
+                    rows.append(_row(f"r{i}", model, lvl, viol))
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        a = check_assumptions(df, "violations_total")
+        p_val = a["levene_p_value"]
+        ok = p_val is not None and 0.0 < p_val <= 1.0
+        print(f"[{'PASS' if ok else 'FAIL'}] Levene still runs on cells of n=3")
+        if not ok:
+            print(f"  levene_p_value={p_val!r}")
+        failures += 0 if ok else 1
+
     print()
-    total = 16
+    total = 18
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 
