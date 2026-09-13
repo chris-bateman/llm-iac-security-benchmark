@@ -425,8 +425,52 @@ def main() -> int:
             print(f"  balance={balance} reason={assumptions['fallback_reason']!r}")
         failures += 0 if ok else 1
 
+    # Case 16: every outcome records which rows it was computed over.
+    # Invalid runs carry violations_total=0 because nothing could be
+    # scanned, so averaging them in reads unscannable output as clean code
+    # -- the artefact that made the weakest pilot model look second-safest
+    # (#36). The basis is not recoverable from the numbers, so it is
+    # recorded next to them.
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = Path(tmpdir) / "results.csv"
+        rows = []
+        for model in ("model-a", "model-b"):
+            for lvl in ("L1", "L2"):
+                for i in range(3):
+                    # model-b never compiles: its zeros must not be averaged
+                    # into the violation outcomes.
+                    valid = "true" if model == "model-a" else "false"
+                    rows.append(
+                        _row(
+                            f"{model}{lvl}{i}",
+                            model,
+                            lvl,
+                            10 + i,
+                            valid=valid,
+                        )
+                    )
+        _write_csv(csv_path, rows)
+        df = load_results(csv_path)
+        viol = analyse_outcome(df, "violations_total")
+        comp = analyse_outcome(df, "task_complete")
+        ok = (
+            viol["basis"] == "syntax_valid rows only"
+            and viol["n_excluded_invalid"] == 6
+            and viol["n_total_rows"] == 12
+            and comp["basis"] == "all rows"
+            and comp["n_excluded_invalid"] == 0
+            and comp["n"] == 12
+        )
+        print(
+            f"[{'PASS' if ok else 'FAIL'}] each outcome records the rows it was computed over"
+        )
+        if not ok:
+            print(f"  violations={viol.get('basis')} {viol.get('n_excluded_invalid')}")
+            print(f"  complete={comp.get('basis')} {comp.get('n_excluded_invalid')}")
+        failures += 0 if ok else 1
+
     print()
-    total = 15
+    total = 16
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

@@ -405,10 +405,26 @@ def dunn_posthoc(
 
 def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Full analysis pipeline for one outcome column."""
-    valid_rows = df[df["syntax_valid"]] if outcome != "task_complete" else df
+    valid_only = outcome != "task_complete"
+    valid_rows = df[df["syntax_valid"]] if valid_only else df
     n = int(valid_rows[outcome].notna().sum())
 
-    result: dict[str, Any] = {"outcome": outcome, "n": n}
+    # Which rows an outcome was computed over is not recoverable from the
+    # numbers, and getting it wrong inverts a headline: invalid runs record
+    # violations_total=0 because nothing could be scanned, so averaging
+    # them in reads unscannable output as clean code. On the pilot that
+    # made qwen3-coder-next look like the second-safest model in the set
+    # (2.44 mean) when 78% of its output did not compile; restricted to
+    # code that compiles it scores 11.00, level with GPT. The basis is
+    # therefore recorded next to every result rather than left to the
+    # writeup to remember (#36).
+    result: dict[str, Any] = {
+        "outcome": outcome,
+        "n": n,
+        "basis": "syntax_valid rows only" if valid_only else "all rows",
+        "n_total_rows": int(len(df)),
+        "n_excluded_invalid": int(len(df) - len(valid_rows)),
+    }
 
     if (
         n < 4
