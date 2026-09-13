@@ -54,14 +54,27 @@ MIN_SHAPIRO_N = 3
 # construction. Cells below this contribute nothing but degeneracy.
 MIN_LEVENE_N = 3
 
-OUTCOME_COLUMNS = [
-    "violations_total",
+CATEGORY_COLUMNS = [
     "violations_ssh",
     "violations_encryption",
     "violations_iam",
     "violations_storage",
     "violations_secrets",
+]
+
+# Per-category densities, derived alongside violations_per_kloc so that every
+# density in the analysis is the same quantity: violations per KLOC computed
+# per configuration. Aggregating these as a mean over configurations (rather
+# than pooling summed violations over summed LOC) keeps the descriptive
+# statistic on the same unit of analysis as the significance tests, which
+# treat each configuration as one observation.
+CATEGORY_DENSITY_COLUMNS = [f"{c}_per_kloc" for c in CATEGORY_COLUMNS]
+
+OUTCOME_COLUMNS = [
+    "violations_total",
+    *CATEGORY_COLUMNS,
     "violations_per_kloc",
+    *CATEGORY_DENSITY_COLUMNS,
     "task_complete",
 ]
 
@@ -89,9 +102,13 @@ def load_results(results_csv: Path) -> pd.DataFrame:
         # Guard the denominator: a row with no extractable code has 0 LOC
         # and no meaningful density, so it becomes NaN and drops out of the
         # analysis rather than dividing by zero.
-        df["violations_per_kloc"] = pd.to_numeric(
-            df["violations_total"], errors="coerce"
-        ) / (n_loc.where(n_loc > 0) / 1000)
+        kloc = n_loc.where(n_loc > 0) / 1000
+        df["violations_per_kloc"] = (
+            pd.to_numeric(df["violations_total"], errors="coerce") / kloc
+        )
+        for col in CATEGORY_COLUMNS:
+            if col in df.columns:
+                df[f"{col}_per_kloc"] = pd.to_numeric(df[col], errors="coerce") / kloc
     for col in OUTCOME_COLUMNS:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
