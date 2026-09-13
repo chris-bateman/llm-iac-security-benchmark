@@ -311,9 +311,18 @@
       {% else %}
         <span class="badge badge-kw">Kruskal-Wallis (per factor)</span>
         <span class="muted" style="margin-left:8px;">
-          assumptions not met — Shapiro-Wilk normal: {{ outcome.assumptions.shapiro_all_normal }},
-          Levene p={{ "%.3f"|format(outcome.assumptions.levene_p_value) if outcome.assumptions.levene_p_value is not none else "n/a" }}
+          {{ pt.fallback_reason or outcome.assumptions.fallback_reason }}
         </span>
+        <div class="muted" style="font-size:11.5px; margin-top:4px;">
+          Assumption checks — normality (Shapiro-Wilk, every cell):
+          {{ "met" if outcome.assumptions.shapiro_all_normal else "not met" }};
+          equal variance (Brown-Forsythe, median-centred):
+          {% if outcome.assumptions.levene_p_value is not none %}
+            p={{ "%.3g"|format(outcome.assumptions.levene_p_value) }}
+            ({{ "met" if outcome.assumptions.levene_equal_variance else "not met" }})
+          {% else %}not computed{% endif %}.
+          A check shown as met did not contribute to the fallback.
+        </div>
         <div class="table-scroll" style="margin-top:8px;">
           <table>
             <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">ε²</th><th class="num">groups</th></tr></thead>
