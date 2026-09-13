@@ -4,8 +4,8 @@ results/
 
 docs/
 
-# Real task/prompt data
-/tasks_and_prompts.csv
+# Task/prompt data is published as part of the replication package.
+# See README "Replication package" for the contamination caveat.
 
 # Secrets / environment
 .env

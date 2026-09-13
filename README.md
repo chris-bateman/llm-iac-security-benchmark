@@ -405,6 +405,31 @@ model identifier, the serving provider (`served_by` in `results.csv`) and
 the collection date alongside results rather than relying on bit-for-bit
 reproducibility.
 
+## Replication package
+
+`tasks_and_prompts.csv` is published with this repository: 80 rows covering
+20 tasks at 4 prompt levels, which is the input a replication most needs and
+the one that cannot be reconstructed from the code. It is released in
+machine-readable form deliberately — a benchmark is only independently
+replicable if its inputs can be fed to a runner without being retyped out of
+a PDF. The completeness rubrics (`rubrics/task_rubrics.py`), the
+cross-scanner deduplication map (`src/iacbench/scanners.py`) and the model
+matrix (`models.json`) are likewise tracked.
+
+**Contamination caveat.** Publishing prompts in plaintext means they may be
+scraped into the training data of later models, so a re-run against a model
+released after September 2026 is not a clean replication of these results —
+it is a different experiment, and should be reported as one. Two things
+limit the damage. The benchmark stores no reference solutions: scoring runs
+tfsec and Checkov against whatever code the model emits, so there is no
+answer key to memorise, and a model that has seen a prompt must still
+generate Terraform that a scanner then judges. And the prompts are published
+in the dissertation appendix regardless, so withholding the CSV would cost
+machine-readability without meaningfully slowing scraping.
+
+Record the exact model identifier, the serving provider (`served_by`) and
+the collection date with any results produced from this package.
+
 ## Testing
 
 ```bash
