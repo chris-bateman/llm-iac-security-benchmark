@@ -6,17 +6,60 @@ build-backend = "setuptools.build_meta"
 name = "iacbench"
 version = "0.1.0"
 description = "Benchmark the security of LLM-generated Terraform"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
-    "checkov>=3.2.0",
+    "checkov>=3.3.0",
+    "pandas>=3.0.0",
+    "scipy>=1.18.0",
+    "statsmodels>=0.14.0",
+    "scikit-posthocs>=0.14.0",
+    "jinja2>=3.1.0",
 ]
 
 [project.optional-dependencies]
-ollama = ["ollama>=0.4.0"]
+ollama = ["ollama>=0.6.0"]
+pdf = ["weasyprint>=69.0"]
+# Includes ollama/weasyprint so pylint can resolve their lazy, optional
+# imports in runner.py/report.py instead of flagging them as import-error.
+dev = ["black>=26.0", "pylint>=4.0", "iacbench[ollama,pdf]"]
 
 [project.scripts]
 iacbench = "iacbench.runner:main"
 iacbench-rescan = "iacbench.rescan:main"
+iacbench-report = "iacbench.report:main"
+iacbench-serve = "iacbench.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+iacbench = ["templates/*.html"]
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.pylint.main]
+py-version = "3.12"
+recursive = true
+ignore-paths = ["^\\.venv/.*$"]
+
+[tool.pylint.format]
+max-line-length = 88
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-module-docstring",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    "too-many-locals",
+    "too-few-public-methods",
+    # Noisy on small, unrelated literal lists (e.g. two column-name lists
+    # that happen to share several entries) -- real duplication is still
+    # caught by review, not by a line-similarity heuristic.
+    "duplicate-code",
+]
+
+[tool.pylint.basic]
+docstring-min-length = 10
+good-names = ["i", "j", "k", "f", "p", "e", "exc"]

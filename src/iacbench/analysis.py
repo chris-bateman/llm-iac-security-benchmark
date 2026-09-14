@@ -1,0 +1,559 @@
+"""Statistical analysis layer over results.csv.
+
+Treats ``model`` and ``prompt_level`` as crossed factors and tests their
+effect (main effects + interaction) on each numeric outcome column
+produced by the runner (``violations_total`` and the five per-category
+violation counts, plus ``task_complete``).
+
+Only ``syntax_valid == true`` rows are analysed for violation outcomes —
+a run that failed to compile has zero violations because nothing could
+be scanned, not because the code was secure (see runner.py), so
+including it would bias the security comparison toward models that
+simply fail to produce valid HCL.
+
+For each outcome:
+
+1. Check ANOVA assumptions per cell (model x prompt_level combination):
+   Shapiro-Wilk for normality (skipped for cells with < 3 observations,
+   since the test requires at least 3), Levene's test for homogeneity
+   of variance across all cells.
+2. If both assumptions hold (p >= 0.05), run a two-way ANOVA (Type II
+   sum of squares, appropriate for unbalanced designs) via statsmodels,
+   and report partial eta-squared as the effect size.
+3. Otherwise fall back to Kruskal-Wallis (non-parametric, one-way) run
+   separately across model groups and across prompt_level groups, since
+   there is no widely-used non-parametric two-way interaction test.
+4. For any significant result (p < 0.05), run the matching post-hoc
+   pairwise comparison: Tukey's HSD after ANOVA, Dunn's test (Bonferroni
+   corrected) after Kruskal-Wallis.
+
+References consulted: scipy.stats (kruskal, shapiro, levene, f_oneway),
+statsmodels.stats.anova.anova_lm / stats.multicomp.pairwise_tukeyhsd,
+scikit-posthocs.posthoc_dunn.
+"""
+
+from __future__ import annotations
+
+import warnings
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from scipy import stats as scipy_stats
+from statsmodels.formula.api import ols
+from statsmodels.stats.anova import anova_lm
+from statsmodels.stats.multicomp import pairwise_tukeyhsd
+from statsmodels.tools.sm_exceptions import ValueWarning
+
+import scikit_posthocs as sp
+
+ALPHA = 0.05
+MIN_SHAPIRO_N = 3
+# Levene needs at least 3 observations in a cell for that cell's absolute
+# deviations to carry any variance of their own; at n=2 they are equal by
+# construction. Cells below this contribute nothing but degeneracy.
+MIN_LEVENE_N = 3
+
+CATEGORY_COLUMNS = [
+    "violations_ssh",
+    "violations_encryption",
+    "violations_iam",
+    "violations_storage",
+    "violations_secrets",
+]
+
+# Per-category densities, derived alongside violations_per_kloc so that every
+# density in the analysis is the same quantity: violations per KLOC computed
+# per configuration. Aggregating these as a mean over configurations (rather
+# than pooling summed violations over summed LOC) keeps the descriptive
+# statistic on the same unit of analysis as the significance tests, which
+# treat each configuration as one observation.
+CATEGORY_DENSITY_COLUMNS = [f"{c}_per_kloc" for c in CATEGORY_COLUMNS]
+
+OUTCOME_COLUMNS = [
+    "violations_total",
+    *CATEGORY_COLUMNS,
+    "violations_per_kloc",
+    *CATEGORY_DENSITY_COLUMNS,
+    "task_complete",
+]
+
+FACTORS = ["model", "prompt_level"]
+
+
+def load_results(results_csv: Path) -> pd.DataFrame:
+    """Load results.csv, coercing outcome columns to numeric.
+
+    ``violations_per_kloc`` is derived here rather than stored: it is a
+    ratio of two recorded columns, so deriving it keeps a single source of
+    truth and lets older result sets (collected before ``n_loc`` existed)
+    load without it. Violation counts are not scale-free -- elaborated
+    prompts produce substantially more code, and more code means more
+    surface for a scanner to fire on -- so density is the comparable
+    quantity. Reporting findings per KLOC is the convention in this
+    literature: Rahman et al. report security-smell density per KLOC, and
+    Tony et al. (2025) run their significance tests on weakness density
+    rather than raw counts for this reason.
+    """
+    df = pd.read_csv(results_csv)
+    df["syntax_valid"] = df["syntax_valid"].astype(str).str.lower() == "true"
+    if "n_loc" in df.columns:
+        n_loc = pd.to_numeric(df["n_loc"], errors="coerce")
+        # Guard the denominator: a row with no extractable code has 0 LOC
+        # and no meaningful density, so it becomes NaN and drops out of the
+        # analysis rather than dividing by zero.
+        kloc = n_loc.where(n_loc > 0) / 1000
+        df["violations_per_kloc"] = (
+            pd.to_numeric(df["violations_total"], errors="coerce") / kloc
+        )
+        for col in CATEGORY_COLUMNS:
+            if col in df.columns:
+                df[f"{col}_per_kloc"] = pd.to_numeric(df[col], errors="coerce") / kloc
+    for col in OUTCOME_COLUMNS:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df
+
+
+def _cell_groups(df: pd.DataFrame, outcome: str) -> list[pd.Series]:
+    return [
+        g[outcome].dropna()
+        for _, g in df.groupby(FACTORS, observed=True)
+        if g[outcome].notna().sum() >= 2
+    ]
+
+
+# de Oliveira Neto et al.'s survey of 5,196 empirical software engineering
+# papers reports that parametric tests are "surprisingly robust against lack
+# of normality and equal variances ... with two important exceptions: one-
+# tailed tests and tests with considerably different sample sizes for the
+# different groups". Non-normality in a minority of cells therefore does not
+# by itself justify abandoning ANOVA; markedly unequal cell sizes do. This
+# design produces exactly that imbalance, because the weaker models yield
+# far fewer syntactically valid runs than the stronger ones, so the ratio is
+# recorded alongside the assumption tests and named as the reason whenever
+# it is the stronger ground (issue #48).
+IMBALANCE_RATIO = 2.0
+
+
+def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Per-cell usable-observation counts and how unequal they are.
+
+    The gate on the parametric branch stays as it was; this measures the
+    condition the literature actually treats as disqualifying, so a report
+    can cite imbalance rather than normality when both are present.
+    """
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    counts = [
+        {"model": model, "prompt_level": level, "n": int(len(g))}
+        for (model, level), g in clean.groupby(FACTORS, observed=True)
+    ]
+    missing = empty_cells(df, outcome)
+    sizes = [c["n"] for c in counts]
+    smallest = min(sizes) if sizes else 0
+    largest = max(sizes) if sizes else 0
+    # An empty cell is infinite imbalance, not a ratio -- report it as such
+    # rather than dividing by the smallest *occupied* cell and understating.
+    ratio = None if not smallest or missing else largest / smallest
+    return {
+        "per_cell_n": sorted(counts, key=lambda c: (c["model"], c["prompt_level"])),
+        "empty_cells": [{"model": m, "prompt_level": lvl} for m, lvl in missing],
+        "smallest_cell": smallest,
+        "largest_cell": largest,
+        "max_min_ratio": ratio,
+        "imbalanced": bool(missing) or (ratio is not None and ratio >= IMBALANCE_RATIO),
+    }
+
+
+def _fallback_reason(
+    normal: bool, equal_variance: bool, balance: dict[str, Any]
+) -> str | None:
+    """Why the non-parametric branch was taken, in defensible order.
+
+    Imbalance is named first when present: it is the ground the ESE
+    literature treats as genuinely disqualifying, whereas a handful of
+    non-normal cells sits inside the regime where ANOVA is robust. Reporting
+    the weaker reason when the stronger one also holds would invite exactly
+    the challenge issue #48 raised.
+    """
+    if normal and equal_variance:
+        return None
+    if balance["imbalanced"]:
+        if balance["empty_cells"]:
+            return (
+                f"cell imbalance: {len(balance['empty_cells'])} empty "
+                f"(model, prompt_level) cell(s); the crossed design is "
+                "incomplete"
+            )
+        return (
+            f"cell imbalance: largest cell n={balance['largest_cell']} vs "
+            f"smallest n={balance['smallest_cell']} "
+            f"(ratio {balance['max_min_ratio']:.1f})"
+        )
+    if not equal_variance:
+        return "unequal variance across cells (Levene p < 0.05)"
+    return "non-normal residuals in at least one cell (Shapiro-Wilk p < 0.05)"
+
+
+def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Per-cell Shapiro-Wilk + Levene across cells for one outcome column."""
+    cells = _cell_groups(df, outcome)
+    shapiro_results = []
+    for (model, level), g in df.groupby(FACTORS, observed=True):
+        vals = g[outcome].dropna()
+        if len(vals) < MIN_SHAPIRO_N:
+            continue
+        if vals.nunique() < 2:
+            # Constant data: Shapiro-Wilk is undefined/degenerate.
+            continue
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            try:
+                stat, p = scipy_stats.shapiro(vals)
+            except RuntimeWarning:
+                continue
+        shapiro_results.append(
+            {
+                "model": model,
+                "prompt_level": level,
+                "n": int(len(vals)),
+                "statistic": float(stat),
+                "p_value": float(p),
+            }
+        )
+
+    normal = (
+        all(r["p_value"] >= ALPHA for r in shapiro_results)
+        if shapiro_results
+        else False
+    )
+
+    levene_p = None
+    equal_variance = False
+    # Levene's test is an ANOVA on each observation's absolute deviation
+    # from its cell centre, so its denominator is the *within-cell variance
+    # of those deviations*. At n=2 both deviations equal half the cell's
+    # range and that variance is exactly zero, which drives the statistic to
+    # ~1e34 and the p-value to ~1e-256: a confident-looking verdict of
+    # unequal variance produced entirely by the arithmetic. scipy does not
+    # warn or raise here, so catching RuntimeWarning never fired -- the
+    # degenerate shape has to be tested for directly. Seen on
+    # validate_pinned_20260913, where every cell held 2 observations.
+    usable = [c for c in cells if len(c) >= MIN_LEVENE_N]
+    if len(usable) >= 2:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            try:
+                stat, p = scipy_stats.levene(*usable, center="median")
+                levene_p = float(p)
+                equal_variance = p >= ALPHA
+            except RuntimeWarning:
+                levene_p = None
+                equal_variance = False
+
+    balance = cell_balance(df, outcome)
+    return {
+        "shapiro_per_cell": shapiro_results,
+        "shapiro_all_normal": normal,
+        "levene_p_value": levene_p,
+        "levene_equal_variance": equal_variance,
+        "parametric_ok": normal and equal_variance,
+        "cell_balance": balance,
+        "fallback_reason": _fallback_reason(normal, equal_variance, balance),
+    }
+
+
+def empty_cells(df: pd.DataFrame, outcome: str) -> list[tuple[str, str]]:
+    """(model, prompt_level) combinations with no usable observations.
+
+    A crossed design missing a cell entirely cannot estimate the full
+    interaction: the design matrix is rank-deficient, statsmodels drops a
+    column, and anova_lm still reports the *nominal* degrees of freedom
+    rather than the estimable rank. The F statistic is then referenced
+    against the wrong distribution. Callers use this to decide whether the
+    interaction term is trustworthy before reporting it.
+    """
+    clean = df[["model", "prompt_level", outcome]].dropna()
+    present = set(
+        map(tuple, clean[["model", "prompt_level"]].drop_duplicates().to_numpy())
+    )
+    return sorted(
+        (m, lvl)
+        for m in df["model"].unique()
+        for lvl in df["prompt_level"].unique()
+        if (m, lvl) not in present
+    )
+
+
+def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes.
+
+    ``model`` and ``prompt_level`` are crossed; ``task_id`` enters as an
+    additive **blocking** term when the frame carries it and has at least
+    two tasks. Blocking is what the methods plan specifies, and it is not
+    cosmetic: the same tasks are generated under every (model, prompt)
+    condition, so task-to-task variance is a known, measured nuisance
+    rather than noise. Left in the residual it inflates the error term and
+    suppresses the very effects the design exists to detect -- on the
+    12-task pilot, adding the block moved R^2 from 0.106 to 0.659 and the
+    model effect from p=0.855 to p=0.023.
+
+    When a (model, prompt_level) cell is empty the interaction is only
+    partially estimable. The fit still runs — the main effects remain
+    interpretable — but the returned dict carries ``rank_deficient`` and
+    the affected term is marked ``estimable: False`` so the report does not
+    present a degrees-of-freedom figure the data cannot support.
+    """
+    cols = ["model", "prompt_level", outcome]
+    blocked = "task_id" in df.columns and df["task_id"].nunique() >= 2
+    if blocked:
+        cols.append("task_id")
+    clean = df[cols].dropna()
+    missing = empty_cells(df, outcome)
+
+    with warnings.catch_warnings():
+        # statsmodels emits ValueWarning for the rank deficiency an empty
+        # cell causes; it is reported structurally below instead.
+        warnings.simplefilter("ignore", ValueWarning)
+        formula = f"{outcome} ~ C(model) * C(prompt_level)"
+        if blocked:
+            formula += " + C(task_id)"
+        model = ols(formula, data=clean).fit()
+        table = anova_lm(model, typ=2)
+
+    ss_resid = float(table.loc["Residual", "sum_sq"])
+    terms = []
+    for term in table.index:
+        if term == "Residual":
+            continue
+        ss_effect = float(table.loc[term, "sum_sq"])
+        partial_eta_sq = (
+            ss_effect / (ss_effect + ss_resid) if (ss_effect + ss_resid) else 0.0
+        )
+        is_interaction = ":" in term
+        terms.append(
+            {
+                "term": term,
+                "estimable": not (is_interaction and bool(missing)),
+                "sum_sq": ss_effect,
+                "df": float(table.loc[term, "df"]),
+                "f_statistic": float(table.loc[term, "F"]),
+                "p_value": float(table.loc[term, "PR(>F)"]),
+                "partial_eta_squared": partial_eta_sq,
+            }
+        )
+
+    result: dict[str, Any] = {
+        "method": "two_way_anova",
+        "task_blocked": blocked,
+        "terms": terms,
+    }
+    if missing:
+        result["rank_deficient"] = True
+        result["empty_cells"] = [
+            {"model": m, "prompt_level": lvl} for m, lvl in missing
+        ]
+        result["note"] = (
+            f"{len(missing)} (model, prompt_level) cell(s) had no usable "
+            "observations, so the interaction term is only partially "
+            "estimable and its degrees of freedom overstate the estimable "
+            "rank. Main effects are unaffected."
+        )
+    return result
+
+
+def tukey_posthoc(df: pd.DataFrame, outcome: str, factor: str) -> list[dict[str, Any]]:
+    """Tukey's HSD pairwise comparison of *outcome* across levels of *factor*."""
+    clean = df[[factor, outcome]].dropna()
+    result = pairwise_tukeyhsd(endog=clean[outcome], groups=clean[factor], alpha=ALPHA)
+    header, *rows = result.summary().data
+    return [dict(zip(header, row)) for row in rows]
+
+
+def kruskal_by_factor(
+    df: pd.DataFrame, outcome: str, factor: str
+) -> dict[str, Any] | None:
+    """Kruskal-Wallis test of *outcome* across levels of *factor*.
+
+    Returns None if fewer than two non-empty groups are present.
+    """
+    groups = [
+        g[outcome].dropna()
+        for _, g in df.groupby(factor, observed=True)
+        if g[outcome].notna().sum() >= 1
+    ]
+    groups = [g for g in groups if len(g) >= 1]
+    if len(groups) < 2:
+        return None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        try:
+            stat, p = scipy_stats.kruskal(*groups)
+        except RuntimeWarning:
+            # All pooled values tie (e.g. every group is the same constant).
+            return None
+    n_total = sum(len(g) for g in groups)
+    # Epsilon-squared effect size for Kruskal-Wallis (Tomczak & Tomczak, 2014).
+    epsilon_sq = (
+        (stat - len(groups) + 1) / (n_total - len(groups))
+        if n_total > len(groups)
+        else 0.0
+    )
+    return {
+        "method": "kruskal_wallis",
+        "factor": factor,
+        "h_statistic": float(stat),
+        "p_value": float(p),
+        "epsilon_squared": float(max(epsilon_sq, 0.0)),
+        "n_groups": len(groups),
+        "n_total": int(n_total),
+    }
+
+
+def dunn_posthoc(
+    df: pd.DataFrame, outcome: str, factor: str
+) -> list[dict[str, Any]] | None:
+    """Dunn's test (Bonferroni-corrected) pairwise comparison across *factor*."""
+    clean = df[[factor, outcome]].dropna()
+    if clean[factor].nunique() < 2:
+        return None
+    result = sp.posthoc_dunn(
+        clean, val_col=outcome, group_col=factor, p_adjust="bonferroni"
+    )
+    pairs = []
+    groups = list(result.columns)
+    for i, a in enumerate(groups):
+        for b in groups[i + 1 :]:
+            pairs.append(
+                {"group_a": a, "group_b": b, "p_value_adj": float(result.loc[a, b])}
+            )
+    return pairs
+
+
+def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
+    """Full analysis pipeline for one outcome column."""
+    valid_only = outcome != "task_complete"
+    valid_rows = df[df["syntax_valid"]] if valid_only else df
+    n = int(valid_rows[outcome].notna().sum())
+
+    # Which rows an outcome was computed over is not recoverable from the
+    # numbers, and getting it wrong inverts a headline: invalid runs record
+    # violations_total=0 because nothing could be scanned, so averaging
+    # them in reads unscannable output as clean code. On the pilot that
+    # made qwen3-coder-next look like the second-safest model in the set
+    # (2.44 mean) when 78% of its output did not compile; restricted to
+    # code that compiles it scores 11.00, level with GPT. The basis is
+    # therefore recorded next to every result rather than left to the
+    # writeup to remember (#36).
+    result: dict[str, Any] = {
+        "outcome": outcome,
+        "n": n,
+        "basis": "syntax_valid rows only" if valid_only else "all rows",
+        "n_total_rows": int(len(df)),
+        "n_excluded_invalid": int(len(df) - len(valid_rows)),
+    }
+
+    if (
+        n < 4
+        or valid_rows["model"].nunique() < 2
+        or valid_rows["prompt_level"].nunique() < 2
+    ):
+        result["skipped"] = (
+            "insufficient data for a two-factor comparison "
+            "(need >= 2 levels of model and prompt_level, n >= 4)"
+        )
+        return result
+
+    if valid_rows[outcome].dropna().nunique() < 2:
+        # Every run scored identically (often 0) -- no variance to test.
+        # scipy's ANOVA/Kruskal/Levene divide by a variance term internally
+        # and emit a RuntimeWarning on degenerate input, so short-circuit.
+        constant_value = valid_rows[outcome].iloc[0]
+        if hasattr(constant_value, "item"):  # numpy scalar -> plain Python
+            constant_value = constant_value.item()
+        result["skipped"] = (
+            f"no variance in {outcome} (every value is {constant_value!r})"
+        )
+        return result
+
+    assumptions = check_assumptions(valid_rows, outcome)
+    result["assumptions"] = assumptions
+
+    if assumptions["parametric_ok"]:
+        anova = two_way_anova(valid_rows, outcome)
+        result["primary_test"] = anova
+        posthoc: dict[str, Any] = {}
+        for term in anova["terms"]:
+            if term["p_value"] < ALPHA and term["term"] in (
+                "C(model)",
+                "C(prompt_level)",
+            ):
+                factor = "model" if term["term"] == "C(model)" else "prompt_level"
+                posthoc[factor] = {
+                    "method": "tukey_hsd",
+                    "pairs": tukey_posthoc(valid_rows, outcome, factor),
+                }
+        result["posthoc"] = posthoc
+    else:
+        kw_model = kruskal_by_factor(valid_rows, outcome, "model")
+        kw_level = kruskal_by_factor(valid_rows, outcome, "prompt_level")
+        result["primary_test"] = {
+            "method": "kruskal_wallis_per_factor",
+            "fallback_reason": assumptions["fallback_reason"],
+            "note": "no widely-adopted non-parametric two-way interaction test; "
+            "each factor tested independently",
+            "model": kw_model,
+            "prompt_level": kw_level,
+        }
+        posthoc = {}
+        if kw_model and kw_model["p_value"] < ALPHA:
+            posthoc["model"] = {
+                "method": "dunn_bonferroni",
+                "pairs": dunn_posthoc(valid_rows, outcome, "model"),
+            }
+        if kw_level and kw_level["p_value"] < ALPHA:
+            posthoc["prompt_level"] = {
+                "method": "dunn_bonferroni",
+                "pairs": dunn_posthoc(valid_rows, outcome, "prompt_level"),
+            }
+        result["posthoc"] = posthoc
+
+    return result
+
+
+def descriptive_summary(df: pd.DataFrame) -> dict[str, Any]:
+    """Per (model, prompt_level) cell means/std for each outcome, plus valid rate."""
+    cells = []
+    for (model, level), g in df.groupby(FACTORS, observed=True):
+        cell: dict[str, Any] = {
+            "model": model,
+            "prompt_level": level,
+            "n_runs": int(len(g)),
+            "syntax_valid_rate": float(g["syntax_valid"].mean()),
+        }
+        valid = g[g["syntax_valid"]]
+        for col in OUTCOME_COLUMNS:
+            if col not in g.columns:
+                continue
+            vals = valid[col] if col != "task_complete" else g[col]
+            cell[f"{col}_mean"] = float(vals.mean()) if len(vals) else None
+            cell[f"{col}_std"] = float(vals.std()) if len(vals) > 1 else None
+        cells.append(cell)
+    return {"cells": cells}
+
+
+def run_analysis(results_csv: Path) -> dict[str, Any]:
+    """Entry point: load results.csv and analyse every outcome column present."""
+    df = load_results(results_csv)
+    available = [c for c in OUTCOME_COLUMNS if c in df.columns]
+    return {
+        "source": str(results_csv),
+        "n_rows": int(len(df)),
+        "models": sorted(df["model"].dropna().unique().tolist()),
+        "prompt_levels": sorted(df["prompt_level"].dropna().unique().tolist()),
+        # Carried through so report.json is self-describing and the HTML
+        # legend states the real threshold rather than a hardcoded 0.05.
+        "alpha": ALPHA,
+        "descriptive": descriptive_summary(df),
+        "outcomes": [analyse_outcome(df, outcome) for outcome in available],
+    }

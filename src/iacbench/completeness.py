@@ -23,7 +23,7 @@ Predicates should be permissive by design — the goal is to detect "the
 model attempted the feature", not to grade its correctness. Security
 correctness is measured separately via the scanners module.
 
-See docs/task_rubrics.py in a project using this tool for a worked
+See rubrics/task_rubrics.py in a project using this tool for a worked
 20-task example registry.
 """
 
@@ -59,9 +59,7 @@ def rate_completeness(
     missing_core = [r for r in exp["core"] if r not in code]
     if missing_core:
         return 1
-    missing_features = [
-        label for label, pred in exp["features"] if not pred(code)
-    ]
+    missing_features = [label for label, pred in exp["features"] if not pred(code)]
     if missing_features:
         return 2
     return 3
@@ -75,13 +73,25 @@ def feature_audit(
     Used for spot-check verification and debugging.
     """
     if not extracted_code or not extracted_code.strip():
-        return {"task_id": task_id, "parseable": False, "score": 0,
-                "core_present": [], "core_missing": [], "features": {}}
+        return {
+            "task_id": task_id,
+            "parseable": False,
+            "score": 0,
+            "core_present": [],
+            "core_missing": [],
+            "features": {},
+        }
     exp = expectations.get(task_id)
     if exp is None:
-        return {"task_id": task_id, "parseable": True, "score": 1,
-                "core_present": [], "core_missing": [], "features": {},
-                "note": "no expectations registered for task"}
+        return {
+            "task_id": task_id,
+            "parseable": True,
+            "score": 1,
+            "core_present": [],
+            "core_missing": [],
+            "features": {},
+            "note": "no expectations registered for task",
+        }
     code = extracted_code.lower()
     core_present = [r for r in exp["core"] if r in code]
     core_missing = [r for r in exp["core"] if r not in code]
