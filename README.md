@@ -8,8 +8,6 @@ completeness rubric.
 
 ## What it measures
 
-Three things are recorded per generated configuration.
-
 Syntax validity: whether the code passes `terraform validate`, reported
 as its own outcome rather than folded silently into the security score.
 A configuration that fails to compile has zero violations only because
