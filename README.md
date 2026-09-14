@@ -213,9 +213,7 @@ Before generating anything, `iacbench` checks that `terraform`, `tfsec`
 and `checkov` are all on PATH and aborts if any is missing. A missing
 scanner is otherwise silent: the run completes, and `results.csv` looks
 normal, but the findings are the output of one tool rather than the
-deduplicated union of two. Since that quietly changes what the numbers
-mean — and is only discoverable after the generation cost is paid — it
-fails loudly up front.
+deduplicated union of two.
 
 `iacbench-rescan` performs the same check, and needs it more: a re-scan
 *overwrites* an existing `results.csv` in place, so a one-tool pass replaces
@@ -240,8 +238,7 @@ correctly. `--model` only labels rows that have none.
 
 `--workers N` re-scans N rows concurrently, each on its own terraform
 plugin cache slot (HashiCorp documents the plugin cache as not
-concurrency safe, which is why the slots exist rather than one shared
-directory). Row order is bound before dispatch, so the resulting
+concurrency safe). Row order is bound before dispatch, so the resulting
 `results.csv` is byte-identical to a serial run — concurrency changes
 execution order only, never what is measured. This matters because
 re-scanning is the command used most often during analysis: every rubric
@@ -427,15 +424,14 @@ provider outage surfaces as an error rather than as a silent substitution
 at a different precision. The two open-weight models pin a quantised
 endpoint tag explicitly (`deepinfra/fp8`, `parasail/bf16`).
 
-Pinning alone isn't auditable, so every row records `served_by`, what
-actually served that call. A pin that quietly stopped holding is
-otherwise indistinguishable from one that held.
+Every row records `served_by`, what actually served that call: a pin
+that quietly stopped holding is otherwise indistinguishable from one
+that held.
 
-Because provider support changes without notice, re-check
-`supported_parameters` before a new collection run, and record the exact
-model identifier, the serving provider (`served_by` in `results.csv`) and
-the collection date alongside results rather than relying on bit-for-bit
-reproducibility.
+Re-check `supported_parameters` before a new collection run, and record
+the exact model identifier, the serving provider (`served_by` in
+`results.csv`) and the collection date alongside results rather than
+relying on bit-for-bit reproducibility.
 
 ## Replication package
 
@@ -458,9 +454,6 @@ answer key to memorise, and a model that has seen a prompt must still
 generate Terraform that a scanner then judges. And the prompts are published
 in the dissertation appendix regardless, so withholding the CSV would cost
 machine-readability without meaningfully slowing scraping.
-
-Record the exact model identifier, the serving provider (`served_by`) and
-the collection date with any results produced from this package.
 
 ## Testing
 
