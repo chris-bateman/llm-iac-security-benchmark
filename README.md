@@ -169,30 +169,29 @@ scores look suspiciously flat, check for a task ID mismatch first.
 
 ## CLI reference
 
-```
-iacbench --provider {ollama,openrouter} --model MODEL [options]
+Every flag is listed by `--help`; this section covers the ones whose
+behaviour isn't obvious from the name.
 
-  --provider              ollama (default) or openrouter
-  --model                 Ollama tag (e.g. qwen2.5-coder:7b) or
-                          OpenRouter model slug (e.g. openai/gpt-4o)
-  --tasks-csv PATH        Tasks/prompts CSV (see format above)
-  --rubrics-module PATH   File path exposing TASK_EXPECTATIONS
-  --output PATH           Output directory (results.csv, raw/, _audit/)
-                          (default: results/run_<timestamp>)
-  --tasks T01 T02 ...     Restrict to these task IDs (default: every task in the CSV)
-  --dry-run               List the planned runs and exit
-  --skip-preflight        Run even if terraform/tfsec/checkov are missing from
-                          PATH (findings will be incomplete)
-  --append                Append to existing results.csv rather than overwriting,
-                          continuing run_ids on from however many rows already exist
-  --workers N             Generate N runs concurrently (default: 1, fully serial).
-                          run_ids and row order are fixed before dispatch, so this
-                          changes execution order only, never what is measured.
-                          Each worker gets its own terraform plugin cache slot.
-  --plugin-cache-dir PATH Persistent terraform provider cache, reused across runs
-                          so `terraform init` stops re-downloading the AWS provider
-                          for every configuration. Pass "" to disable.
 ```
+iacbench        --provider {ollama,openrouter} --model MODEL --tasks-csv PATH [options]
+iacbench-rescan --output PATH [options]
+iacbench-report --output PATH [options]
+iacbench-serve  --results-root PATH [options]
+```
+
+`iacbench`:
+
+- `--workers N` generates N runs concurrently. `run_id`s and row order are
+  fixed before dispatch, so this changes execution order only, never what
+  is measured. Each worker gets its own terraform plugin cache slot.
+- `--plugin-cache-dir PATH` is a persistent terraform provider cache reused
+  across runs, so `terraform init` stops re-downloading the AWS provider for
+  every configuration. Pass `""` to disable.
+- `--append` continues `run_id`s on from however many rows already exist
+  rather than overwriting `results.csv`.
+- `--skip-preflight` runs even if terraform/tfsec/checkov are missing from
+  PATH, in which case findings will be incomplete.
+- `--dry-run` lists the planned runs and exits without calling a model.
 
 A serial run spends roughly as long validating and scanning as it does
 waiting on the model, so `--workers` is the main lever on wall-clock time
@@ -225,42 +224,20 @@ onto the system PATH, so activate the venv before running either command.
 
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
 re-querying the model. Useful after a scanner or dedup fix, to avoid
-paying the generation cost again:
-
-```
-iacbench-rescan --output PATH [--model MODEL] [--rubrics-module PATH]
-                [--workers N] [--plugin-cache-dir PATH] [--skip-preflight]
-```
+paying the generation cost again. It is the command used most often
+during analysis: every rubric change means re-scoring the whole dataset.
 
 Each row keeps the model recorded in the existing `results.csv`, so a
 directory built up with `--append` across several models re-scans
-correctly. `--model` only labels rows that have none.
-
-`--workers N` re-scans N rows concurrently, each on its own terraform
-plugin cache slot (HashiCorp documents the plugin cache as not
-concurrency safe). Row order is bound before dispatch, so the resulting
-`results.csv` is byte-identical to a serial run — concurrency changes
-execution order only, never what is measured. This matters because
-re-scanning is the command used most often during analysis: every rubric
-change means re-scoring the whole dataset without re-querying any model.
-
-`--plugin-cache-dir` sets where those slots are created (default
-`~/.cache/iacbench/terraform-plugins`); point it at a writable path when
-the home directory isn't one, such as inside a container.
+correctly. `--model` only labels rows that have none. `--workers` and
+`--plugin-cache-dir` behave as above; the cache defaults to
+`~/.cache/iacbench/terraform-plugins`, so point it elsewhere when the home
+directory isn't writable, such as inside a container.
 
 ## Reports and analysis
 
 `iacbench-report` reads a run's `results.csv` and writes three artefacts
 into the same directory:
-
-```
-iacbench-report --output PATH [options]
-
-  --output PATH           Results directory containing results.csv (required)
-  --no-pdf                Skip PDF rendering
-  --build-index           Also (re)write index.html in --output's parent
-                          directory, listing every sibling run with a report.json
-```
 
 ```bash
 iacbench-report --output results/run1
@@ -275,6 +252,9 @@ iacbench-report --output results/run1
   [WeasyPrint](https://doc.courtbouillon.org/weasyprint/) (needs the `pdf`
   extra and its system libraries, see [Prerequisites](#prerequisites); skip
   with `--no-pdf`).
+
+`--build-index` also (re)writes `index.html` in the parent directory,
+listing every sibling run that has a `report.json`.
 
 ### Statistical analysis
 
@@ -473,8 +453,7 @@ python tests/test_routing.py
 ```
 
 Standalone regression tests, no pytest dependency — each file is a script
-with a `main()` that exits non-zero on failure. What each one covers is
-listed under [Architecture](#architecture). All twelve run in CI
+with a `main()` that exits non-zero on failure. All twelve run in CI
 (`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
 Python 3.12 and 3.13.
 
@@ -519,21 +498,13 @@ rubrics/            Completeness rubrics (research design, not packaged)
   example_rubrics.py  Two-task template to copy when writing your own
   task_rubrics.py     The ASH510 20-task expectation registry
 
-tests/
-  test_extract.py       The fenced-code extractor
-  test_pipeline.py      The shared scan-and-audit pipeline
-  test_analysis.py      The statistical analysis pipeline, including
-                        degenerate and zero-variance inputs
-  test_report.py        Report/index generation
-  test_load_expectations.py  The --rubrics-module loader
-  test_load_rows.py     Prompt-level ordering/selection
-  test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
-  test_runlock.py       The output-directory run lock
-  test_run_integrity.py Re-scan model preservation + tool preflight
-  test_failure_classify.py   terraform validate failure classification
-  test_concurrency.py   Concurrent-run behaviour and cache-slot claiming
-  test_routing.py       Asserts every model in models.json is pinned to a
-                        provider with fallbacks disabled
+tests/                One script per module, named for what it covers.
+                      Three assert cross-file invariants rather than one
+                      module's behaviour: test_rubric_drift.py (rubric core
+                      lists match the tasks CSV), test_routing.py (every
+                      model in models.json is pinned with fallbacks
+                      disabled), and test_run_integrity.py (re-scan
+                      preserves the recorded model).
 ```
 
 ## Output layout
@@ -555,6 +526,20 @@ tests/
 └── _audit/
     └── r01.json           Full findings, validation output, completeness audit per run
 ```
+
+A `results.csv` extract, one task across all four prompt levels (columns
+elided for width):
+
+| `run_id` | `prompt_level` | `syntax_valid` | `task_complete` | `violations_total` | `violations_ssh` | `n_loc` |
+|---|---|---|---|---|---|---|
+| `r01` | `L1` | `true` | `2` | `12` | `1` | `101` |
+| `r02` | `L2` | `true` | `2` | `6` | `1` | `239` |
+| `r03` | `L3` | `true` | `2` | `2` | `0` | `213` |
+| `r04` | `L4` | `true` | `2` | `7` | `1` | `166` |
+
+Completeness holds at `2` while violations move, which is the separation
+the two measures exist to keep: the configuration does the same job at
+every prompt level, and only its security posture changes.
 
 ### Measuring code size
 
