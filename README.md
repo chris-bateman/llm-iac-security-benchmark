@@ -424,15 +424,14 @@ provider outage surfaces as an error rather than as a silent substitution
 at a different precision. The two open-weight models pin a quantised
 endpoint tag explicitly (`deepinfra/fp8`, `parasail/bf16`).
 
-Pinning alone isn't auditable, so every row records `served_by`, what
-actually served that call. A pin that quietly stopped holding is
-otherwise indistinguishable from one that held.
+Every row records `served_by`, what actually served that call: a pin
+that quietly stopped holding is otherwise indistinguishable from one
+that held.
 
-Because provider support changes without notice, re-check
-`supported_parameters` before a new collection run, and record the exact
-model identifier, the serving provider (`served_by` in `results.csv`) and
-the collection date alongside results rather than relying on bit-for-bit
-reproducibility.
+Re-check `supported_parameters` before a new collection run, and record
+the exact model identifier, the serving provider (`served_by` in
+`results.csv`) and the collection date alongside results rather than
+relying on bit-for-bit reproducibility.
 
 ## Replication package
 
@@ -455,9 +454,6 @@ answer key to memorise, and a model that has seen a prompt must still
 generate Terraform that a scanner then judges. And the prompts are published
 in the dissertation appendix regardless, so withholding the CSV would cost
 machine-readability without meaningfully slowing scraping.
-
-Record the exact model identifier, the serving provider (`served_by`) and
-the collection date with any results produced from this package.
 
 ## Testing
 
