@@ -213,9 +213,7 @@ Before generating anything, `iacbench` checks that `terraform`, `tfsec`
 and `checkov` are all on PATH and aborts if any is missing. A missing
 scanner is otherwise silent: the run completes, and `results.csv` looks
 normal, but the findings are the output of one tool rather than the
-deduplicated union of two. Since that quietly changes what the numbers
-mean — and is only discoverable after the generation cost is paid — it
-fails loudly up front.
+deduplicated union of two.
 
 `iacbench-rescan` performs the same check, and needs it more: a re-scan
 *overwrites* an existing `results.csv` in place, so a one-tool pass replaces
@@ -240,8 +238,7 @@ correctly. `--model` only labels rows that have none.
 
 `--workers N` re-scans N rows concurrently, each on its own terraform
 plugin cache slot (HashiCorp documents the plugin cache as not
-concurrency safe, which is why the slots exist rather than one shared
-directory). Row order is bound before dispatch, so the resulting
+concurrency safe). Row order is bound before dispatch, so the resulting
 `results.csv` is byte-identical to a serial run — concurrency changes
 execution order only, never what is measured. This matters because
 re-scanning is the command used most often during analysis: every rubric
