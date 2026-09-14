@@ -54,10 +54,10 @@ from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-# The canonical prompt set lives at the repo root (.gitignore: "Real
-# task/prompt data"); docs/ is ignored wholesale, so a copy under it is
-# incidental. Defaulting here rather than to docs/prompts kept two
-# divergeable sources of truth for the matrix a run collects (#52).
+# The canonical prompt set is the tracked copy at the repo root; docs/ is
+# gitignored wholesale, so a copy under it is incidental. Defaulting here
+# rather than to docs/prompts kept two divergeable sources of truth for
+# the matrix a run collects (#52).
 DEFAULT_TASKS_CSV = REPO_ROOT / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
 # Persistent terraform provider cache, reused across runs and machines-local

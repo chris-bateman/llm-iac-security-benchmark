@@ -233,7 +233,7 @@ paying the generation cost again:
 
 ```
 iacbench-rescan --output PATH [--model MODEL] [--rubrics-module PATH]
-                [--workers N] [--skip-preflight]
+                [--workers N] [--plugin-cache-dir PATH] [--skip-preflight]
 ```
 
 Each row keeps the model recorded in the existing `results.csv`, so a
@@ -248,6 +248,10 @@ directory). Row order is bound before dispatch, so the resulting
 execution order only, never what is measured. This matters because
 re-scanning is the command used most often during analysis: every rubric
 change means re-scoring the whole dataset without re-querying any model.
+
+`--plugin-cache-dir` sets where those slots are created (default
+`~/.cache/iacbench/terraform-plugins`); point it at a writable path when
+the home directory isn't one, such as inside a container.
 
 ## Reports and analysis
 
@@ -279,10 +283,16 @@ iacbench-report --output results/run1
 
 ### Statistical analysis
 
-For each outcome column (`violations_total`, the five per-category
-violation counts, `violations_per_kloc`, and `task_complete`), `model` and
-`prompt_level` are treated as crossed factors, with `task_id` entering as an
-additive **blocking** term, in a two-way factorial analysis:
+Thirteen outcome columns are analysed: `violations_total`, the five
+per-category violation counts, `violations_per_kloc`, the five matching
+per-category densities (`violations_ssh_per_kloc` and so on), and
+`task_complete`. Every density is a per-configuration ratio averaged over
+configurations, not pooled violations over pooled LOC — each run is one
+equally-weighted observation, matching the unit the significance tests use.
+
+For each outcome, `model` and `prompt_level` are treated as crossed
+factors, with `task_id` entering as an additive **blocking** term, in a
+two-way factorial analysis:
 
 1. **Assumption checks per cell**: Shapiro-Wilk for normality, Levene's
    test for homogeneity of variance across cells.
@@ -320,7 +330,12 @@ static site: an index page linking to each run's `report.html`.
 
 ```bash
 iacbench-serve --results-root results     # http://127.0.0.1:8000/
+iacbench-serve --results-root results --host 0.0.0.0 --port 9000
 ```
+
+`--host` defaults to `127.0.0.1` and `--port` to `8000`. Binding `0.0.0.0`
+exposes the reports to anything that can reach the machine; there is no
+authentication, so keep the default unless you mean to.
 
 It rebuilds `index.html` on startup (skipped if the directory isn't
 writable, see Docker below) and otherwise just serves static files; no
@@ -399,6 +414,25 @@ GPU inference paths (Ollama) can produce small divergences between
 identical re-runs, and OpenRouter's own documentation notes that
 determinism is not guaranteed for every underlying model.
 
+### Provider pinning
+
+One OpenRouter slug can be served by several providers at different
+quantisations: fp8 on one, bf16 on another. Left to default routing,
+which of them answers varies with neither the model nor the prompt level,
+so it confounds the very effect the matrix is measuring.
+
+[`routing.py`](src/iacbench/routing.py) pins an explicit provider `order`
+per model and sets `allow_fallbacks: false`. Both are needed:
+`allow_fallbacks` governs only the backup providers, so on its own it
+leaves default load balancing to pick the primary. With both set, a
+provider outage surfaces as an error rather than as a silent substitution
+at a different precision. The two open-weight models pin a quantised
+endpoint tag explicitly (`deepinfra/fp8`, `parasail/bf16`).
+
+Pinning alone isn't auditable, so every row records `served_by`, what
+actually served that call. A pin that quietly stopped holding is
+otherwise indistinguishable from one that held.
+
 Because provider support changes without notice, re-check
 `supported_parameters` before a new collection run, and record the exact
 model identifier, the serving provider (`served_by` in `results.csv`) and
@@ -444,16 +478,14 @@ python tests/test_report.py
 python tests/test_pipeline.py
 python tests/test_run_integrity.py
 python tests/test_concurrency.py
+python tests/test_routing.py
 ```
 
-Standalone regression tests, no pytest dependency: the fenced-code
-extractor, `terraform validate` failure classification, the
-`--rubrics-module` loader, rubric/task-registry drift, the statistical
-analysis pipeline (including degenerate/zero-variance inputs),
-report/index generation, the shared scan-and-audit pipeline used by both
-the runner and the rescanner, and concurrent-run behaviour. Runs in CI
-(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`,
-against Python 3.12 and 3.13.
+Standalone regression tests, no pytest dependency — each file is a script
+with a `main()` that exits non-zero on failure. What each one covers is
+listed under [Architecture](#architecture). All twelve run in CI
+(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
+Python 3.12 and 3.13.
 
 Lint/format checks (`black --check`, `pylint`) also run in CI. Install the
 dev extras and run them locally with:
@@ -477,6 +509,12 @@ src/iacbench/
   completeness.py   0-3 completeness rubric engine (rubric content supplied
                     by the caller via --rubrics-module)
   rescan.py         Re-run scanners/completeness over existing raw output
+  routing.py        Pins one OpenRouter provider per model and disables
+                    fallbacks, so a slug isn't served at a different
+                    quantisation between runs
+  environment.py    Tells an unreachable provider registry apart from an
+                    invalid configuration, so a network fault aborts the
+                    run instead of recording zero violations
   runlock.py        Exclusive lock over a run's output directory, so two
                     processes can't silently overwrite each other's results
   analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
@@ -491,15 +529,20 @@ rubrics/            Completeness rubrics (research design, not packaged)
   task_rubrics.py     The ASH510 20-task expectation registry
 
 tests/
-  test_extract.py       Regression tests for the fenced-code extractor
-  test_pipeline.py      Regression tests for the shared scan-and-audit pipeline
-  test_analysis.py      Regression tests for the statistical analysis pipeline
-  test_report.py        Regression tests for report/index generation
-  test_load_expectations.py  Regression tests for the --rubrics-module loader
-  test_load_rows.py     Regression tests for prompt-level ordering/selection
+  test_extract.py       The fenced-code extractor
+  test_pipeline.py      The shared scan-and-audit pipeline
+  test_analysis.py      The statistical analysis pipeline, including
+                        degenerate and zero-variance inputs
+  test_report.py        Report/index generation
+  test_load_expectations.py  The --rubrics-module loader
+  test_load_rows.py     Prompt-level ordering/selection
   test_rubric_drift.py  Asserts rubric core lists match the tasks CSV
-  test_runlock.py       Regression tests for the output-directory run lock
-  test_run_integrity.py Regression tests for re-scan model preservation + tool preflight
+  test_runlock.py       The output-directory run lock
+  test_run_integrity.py Re-scan model preservation + tool preflight
+  test_failure_classify.py   terraform validate failure classification
+  test_concurrency.py   Concurrent-run behaviour and cache-slot claiming
+  test_routing.py       Asserts every model in models.json is pinned to a
+                        provider with fallbacks disabled
 ```
 
 ## Output layout

@@ -4,8 +4,9 @@ results/
 
 docs/
 
-# Task/prompt data is published as part of the replication package.
-# See README "Replication package" for the contamination caveat.
+# Deliberately not ignored: tasks_and_prompts.csv is tracked, because the
+# prompt set ships as part of the replication package. See README
+# "Replication package" for the contamination caveat.
 
 # Secrets / environment
 .env
