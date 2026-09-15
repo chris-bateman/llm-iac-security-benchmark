@@ -132,7 +132,7 @@ rather than inside the installable package. Two are provided:
 | File | Purpose |
 | --- | --- |
 | `rubrics/example_rubrics.py` | Two-task template — copy this to start |
-| `rubrics/task_rubrics.py` | The full ASH510 20-task registry (`T01`–`T20`) |
+| `rubrics/task_rubrics.py` | The full 20-task registry (`T01`–`T20`) |
 
 ### Writing your own
 
@@ -432,8 +432,8 @@ limit the damage. The benchmark stores no reference solutions: scoring runs
 tfsec and Checkov against whatever code the model emits, so there is no
 answer key to memorise, and a model that has seen a prompt must still
 generate Terraform that a scanner then judges. And the prompts are published
-in the dissertation appendix regardless, so withholding the CSV would cost
-machine-readability without meaningfully slowing scraping.
+in the write-up regardless, so withholding the CSV would cost machine-readability
+without meaningfully slowing scraping.
 
 ## Testing
 
@@ -496,7 +496,7 @@ src/iacbench/
 
 rubrics/            Completeness rubrics (research design, not packaged)
   example_rubrics.py  Two-task template to copy when writing your own
-  task_rubrics.py     The ASH510 20-task expectation registry
+  task_rubrics.py     The full 20-task expectation registry
 
 tests/                One script per module, named for what it covers.
                       Three assert cross-file invariants rather than one
