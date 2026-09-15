@@ -1,9 +1,9 @@
-"""Per-task 0-3 completeness rubric for the ASH510 dissertation's 20-task set.
+"""Per-task 0-3 completeness rubric for the 20-task research set.
 
-Research-design content for the ASH510 dissertation. Not part of the
-generic tool -- see src/iacbench/completeness.py for the rubric engine
-this registry is loaded into, and README.md ("Completeness rubric") for
-how to author one of these.
+Research-design content, not part of the generic tool -- see
+src/iacbench/completeness.py for the rubric engine this registry is
+loaded into, and README.md ("Completeness rubric") for how to author
+one of these.
 
 Rates extracted Terraform against the requested resources and features
 for each of the 20 tasks defined in tasks_and_prompts.csv at the repo
