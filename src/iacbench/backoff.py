@@ -200,7 +200,13 @@ def retrying_openrouter_call(
                 break
 
             status = result.get("http_status")
-            if status is not None:
+            if result.get("retryable"):
+                # The attempt function classified this itself, by exception
+                # type rather than by wording. Trusted outright: a stalled
+                # generation is named by its type and its message need not
+                # contain any particular word for the fault to be real.
+                retryable = True
+            elif status is not None:
                 retryable = is_retryable_status(status, result.get("error_body"))
             else:
                 # No status means no HTTP exchange completed -- a transport

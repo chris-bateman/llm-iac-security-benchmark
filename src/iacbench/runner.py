@@ -307,6 +307,19 @@ def _call_openrouter_once(
             ),
             "error_body": body,
         }
+    except DeadlineExceeded as exc:
+        # Flagged retryable by type rather than by message text: a stalled
+        # generation is the provider failing to deliver, and its wording
+        # ("no response after 300s") contains none of the words a
+        # transport-fault pattern would look for. Classifying it on the
+        # exception type is what keeps the two from drifting apart.
+        duration = time.monotonic() - start
+        return {
+            "raw_response": "",
+            "duration_seconds": duration,
+            "error": f"openrouter error: {exc}",
+            "retryable": True,
+        }
     except Exception as exc:  # pylint: disable=broad-exception-caught
         # One model's connection error must not abort the whole matrix run.
         duration = time.monotonic() - start
@@ -675,12 +688,18 @@ def _execute_in_slot(
     idx: int,
     run_id: str,
     row: dict[str, str],
+    abort: threading.Event,
 ) -> dict[str, Any]:
     """Bind this thread to a cache slot, then run the job.
 
     Slot is derived from the dispatch index rather than the thread id, so
     the same fixed set of directories is reused on every invocation.
     """
+    if abort.is_set():
+        # An abort already fired in another worker. Every job was submitted
+        # upfront, so a queued one would otherwise still run: raising here
+        # is what makes the abort stop the sweep rather than merely mark it.
+        raise SystemExit("aborted by an earlier generation failure")
     scanners.claim_cache_slot(idx)
     return execute(run_id, row)
 
@@ -702,14 +721,58 @@ def _run_concurrent(
     """
     completed: dict[str, dict[str, Any]] = {}
     results_rows.extend({} for _ in planned)
+    # Set when a worker aborts. Without it the executor's shutdown drains
+    # every already-submitted job, so an abort at r63 of 80 would still run
+    # r64-r80 -- spending tokens on a provider that has just been found
+    # unable to serve the run, and writing more of the very rows the abort
+    # exists to prevent.
+    abort = threading.Event()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
-            pool.submit(_execute_in_slot, execute, idx, run_id, row): (idx, run_id)
+            pool.submit(_execute_in_slot, execute, idx, run_id, row, abort): (
+                idx,
+                run_id,
+            )
             for idx, (run_id, row) in enumerate(planned)
         }
         for future in as_completed(futures):
             idx, run_id = futures[future]
-            completed[run_id] = future.result()
+            try:
+                completed[run_id] = future.result()
+            except SystemExit:
+                # Stop dispatching, then collect what is already in flight
+                # before re-raising. as_completed can hand back the aborting
+                # job before its earlier siblings, so flushing immediately
+                # would discard rows that had in fact succeeded -- and a
+                # queued-but-unstarted future must be cancelled, not waited
+                # on, or the abort stops nothing.
+                abort.set()
+                for pending in futures:
+                    pending.cancel()
+                # Wait for the jobs still executing, rather than sampling
+                # done() once: at the moment an abort is handled the workers
+                # that started alongside it are still mid-flight, and
+                # discarding them would throw away rows that succeeded. The
+                # wait is bounded because cancel() has already stopped
+                # anything that had not begun.
+                for other, (other_idx, other_id) in futures.items():
+                    if other is future or other.cancelled():
+                        continue
+                    try:
+                        row_done = other.result()
+                    except BaseException:  # pylint: disable=broad-except
+                        continue
+                    completed[other_id] = row_done
+                    results_rows[base_row_count + other_idx] = row_done
+                done = 0
+                for rid, _row in planned:
+                    if rid not in completed:
+                        break
+                    done += 1
+                # An aborted sweep leaves a short, hole-free file that
+                # --append can resume from, never a file with gaps.
+                flush_rows(results_rows[: base_row_count + done])
+                raise
             results_rows[base_row_count + idx] = completed[run_id]
             done_prefix = 0
             for rid, _row in planned:

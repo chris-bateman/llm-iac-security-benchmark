@@ -32,7 +32,8 @@ def _planned(n: int) -> list[tuple[str, dict[str, str]]]:
     return [(f"r{i:02d}", {"task_id": f"T{i:02d}"}) for i in range(1, n + 1)]
 
 
-def main() -> int:
+def main() -> int:  # pylint: disable=too-many-statements
+    """Run every check, printing one line each; non-zero on any failure."""
     failures = 0
     total = 0
 
@@ -152,6 +153,55 @@ def main() -> int:
     )
     if not ok:
         print(f"  {len(collisions)} collisions, e.g. {collisions[:3]}")
+    failures += 0 if ok else 1
+
+    # An abort must stop the sweep, not merely mark it. Every job is
+    # submitted upfront, and the executor's shutdown drains what it has
+    # already queued -- so without explicit cancellation an abort at job 3
+    # of 40 still runs the remaining 37. Observed in a live run: a stalled
+    # generation aborted at r63 and r64-r80 generated anyway, spending
+    # tokens on a provider just found unable to serve the run and writing
+    # more of the zero-violation rows the abort exists to prevent.
+    total += 1
+    planned3 = [(f"r{i:02d}", {"task_id": f"T{i:02d}"}) for i in range(1, 41)]
+    ran: list[str] = []
+    ran_guard = threading.Lock()
+
+    def abort_on_third(run_id: str, _row: dict[str, str]) -> dict[str, Any]:
+        with ran_guard:
+            ran.append(run_id)
+        if run_id == "r03":
+            raise SystemExit(f"error: aborting at {run_id} -- generation failed")
+        time.sleep(0.01)
+        return {"run_id": run_id}
+
+    rows3: list[dict[str, Any]] = []
+    flushed: list[int] = []
+    raised = False
+    try:
+        _run_concurrent(
+            planned3,
+            abort_on_third,
+            rows3,
+            0,
+            lambda written: flushed.append(len(written)),
+            workers=4,
+        )
+    except SystemExit:
+        raised = True
+
+    # Not an exact count: jobs already in flight when the abort fires do
+    # finish. What matters is that dispatch stops well short of all 40.
+    ok = raised and len(ran) < 15
+    # r01 and r02 completed before the abort, so the flush must have kept
+    # them -- an aborted sweep has to leave a resumable prefix, not nothing.
+    ok = ok and flushed and max(flushed) >= 2
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] an abort stops dispatch and keeps the "
+        "finished prefix"
+    )
+    if not ok:
+        print(f"  raised={raised} ran={len(ran)}/40 flushed={flushed[-3:]}")
     failures += 0 if ok else 1
 
     print()

@@ -273,6 +273,52 @@ def main() -> int:  # pylint: disable=too-many-statements
     print(f"[{'PASS' if ok else 'FAIL'}] a timeout with no HTTP status is retried")
     failures += 0 if ok else 1
 
+    # --- a self-classified fault is retried on its own say-so -----------
+    # The 300s wall-clock deadline is the case that motivated this: its
+    # message ("no response after 300s (wall-clock deadline...)") contains
+    # none of the words a transport pattern looks for, so text matching
+    # scored it terminal and the stall went unretried in a live run. The
+    # attempt function flags it by exception type instead.
+    total += 1
+    stall = (
+        "openrouter error: no response after 300s (wall-clock deadline; the "
+        "connection may still have been trickling data)"
+    )
+    call_once, calls = _stub(
+        [
+            {"error": stall, "retryable": True, "duration_seconds": 300.0},
+            {"text": "resource {}", "duration_seconds": 3.0},
+        ]
+    )
+    result = backoff.retrying_openrouter_call(call_once)("m", "p", sleep=lambda _: None)
+    ok = (
+        len(calls) == 2
+        and not result.get("error")
+        and result["attempts"] == 2
+        # The flag is required precisely because the text does not match.
+        and not backoff.is_retryable_transport(stall)
+    )
+    print(f"[{'PASS' if ok else 'FAIL'}] a type-flagged stall retries despite its text")
+    failures += 0 if ok else 1
+
+    # --- the flag cannot rescue a fault that is genuinely terminal -------
+    # It is set by the attempt function, so it must not be inferable from
+    # an error the runner never flagged.
+    total += 1
+    call_once, calls = _stub(
+        [
+            {
+                "error": "openrouter HTTP 401: invalid key",
+                "http_status": 401,
+                "duration_seconds": 0.1,
+            }
+        ]
+    )
+    result = backoff.retrying_openrouter_call(call_once)("m", "p", sleep=lambda _: None)
+    ok = len(calls) == 1 and result["attempts"] == 1
+    print(f"[{'PASS' if ok else 'FAIL'}] an unflagged 401 stays terminal")
+    failures += 0 if ok else 1
+
     # --- kwargs reach the attempt function untouched ---------------------
     # The wrapper is bound under the name callers already use, so the
     # existing call sites pass provider routing and seeds positionally and
