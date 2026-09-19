@@ -291,6 +291,14 @@ def build_audit_record(
                     "avd_id": f.get("avd_id", ""),
                     "severity": f.get("severity", "UNKNOWN"),
                     "resource": f.get("resource"),
+                    # categorise() matches on rule_id AND description, so
+                    # omitting the description made the stored category
+                    # unreproducible from the record: a revised mapping could
+                    # not be re-evaluated against collected data, which is
+                    # exactly what the comment above says these records exist
+                    # to allow. _audit_finding retains it for the per-tool
+                    # records; the merged ones now match (#review 2026-09-19).
+                    "description": f.get("description", ""),
                     "category": categorise(f),
                     "also_from": f.get("also_from", []),
                 }

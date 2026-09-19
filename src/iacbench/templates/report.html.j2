@@ -327,7 +327,7 @@
         </div>
         <div class="table-scroll" style="margin-top:8px;">
           <table>
-            <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">ε²</th><th class="num">groups</th></tr></thead>
+            <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">&eta;&sup2;<sub>H</sub></th><th class="num">groups</th></tr></thead>
             <tbody>
               {% for factor_key in ["model", "prompt_level"] %}
                 {% set kw = pt[factor_key] %}
@@ -336,7 +336,7 @@
                   <td>{{ factor_key }}</td>
                   <td class="num">{{ "%.2f"|format(kw.h_statistic) }}</td>
                   <td class="num {{ 'sig' if kw.p_value < alpha else 'nosig' }}">{{ "%.4f"|format(kw.p_value) }}</td>
-                  <td class="num">{{ "%.3f"|format(kw.epsilon_squared) }}</td>
+                  <td class="num">{{ "%.3f"|format(kw.eta_squared_h) }}</td>
                   <td class="num">{{ kw.n_groups }}</td>
                 </tr>
                 {% endif %}

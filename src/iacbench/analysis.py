@@ -393,8 +393,13 @@ def kruskal_by_factor(
             # All pooled values tie (e.g. every group is the same constant).
             return None
     n_total = sum(len(g) for g in groups)
-    # Epsilon-squared effect size for Kruskal-Wallis (Tomczak & Tomczak, 2014).
-    epsilon_sq = (
+    # Bias-corrected eta-squared for Kruskal-Wallis: eta2[H] = (H - k + 1)/(n - k).
+    # This is NOT epsilon-squared, which is H/(N - 1) and runs a little larger
+    # because it applies no bias correction. Tomczak and Tomczak (2014) give
+    # both; the two were conflated here under the epsilon-squared name until
+    # the September 2026 review. Values are unchanged -- only the label was
+    # ever wrong -- so reports carry the same numbers under the right name.
+    eta_sq_h = (
         (stat - len(groups) + 1) / (n_total - len(groups))
         if n_total > len(groups)
         else 0.0
@@ -404,7 +409,10 @@ def kruskal_by_factor(
         "factor": factor,
         "h_statistic": float(stat),
         "p_value": float(p),
-        "epsilon_squared": float(max(epsilon_sq, 0.0)),
+        # Clamped at zero: the bias correction can go negative when H < k - 1,
+        # i.e. an effect indistinguishable from none, and a negative variance
+        # share has no interpretation.
+        "eta_squared_h": float(max(eta_sq_h, 0.0)),
         "n_groups": len(groups),
         "n_total": int(n_total),
     }
@@ -542,6 +550,61 @@ def descriptive_summary(df: pd.DataFrame) -> dict[str, Any]:
     return {"cells": cells}
 
 
+def wilcoxon_task_paired(
+    df: pd.DataFrame,
+    outcome: str = "violations_per_kloc",
+    level_a: str = "L1",
+    level_b: str = "L3",
+) -> dict[str, Any] | None:
+    """Wilcoxon signed-rank test on per-task means of *outcome*, level_a vs level_b.
+
+    Kruskal-Wallis treats the 400 configurations as independent samples, but
+    they are not: each task contributes one configuration per cell, and task
+    is a large factor in its own right (density ~ task_id gives H = 93.21,
+    p = 8.9e-12, with task-mean densities spanning 8.3 to 148.8 per KLOC on
+    the September 2026 run). The parametric branch blocks on task by adding
+    C(task_id) to the model; the non-parametric fallback structurally cannot,
+    so the headline prompt-level result rests on an independence assumption
+    the design does not satisfy.
+
+    Pairing on task removes that objection: each task supplies one mean per
+    level and the test runs over the 20 within-task differences, so
+    between-task variation cannot contribute to the result. This is a
+    robustness check on the main finding rather than a replacement for it --
+    it compares two levels at a time and discards within-cell variance.
+
+    Returns None if fewer than two tasks carry a mean for both levels.
+    """
+    needed = {"task_id", "prompt_level", outcome}
+    if not needed.issubset(df.columns):
+        return None
+    wide = df.pivot_table(
+        index="task_id", columns="prompt_level", values=outcome, aggfunc="mean"
+    )
+    if level_a not in wide.columns or level_b not in wide.columns:
+        return None
+    paired = wide[[level_a, level_b]].dropna()
+    if len(paired) < 2:
+        return None
+    a, b = paired[level_a], paired[level_b]
+    # scipy defaults: two-sided, zero_method="wilcox" (zero differences
+    # discarded), and the statistic is the smaller of the two rank sums.
+    result = scipy_stats.wilcoxon(a, b)
+    return {
+        "method": "wilcoxon_signed_rank",
+        "outcome": outcome,
+        "pairing": "task_id",
+        "level_a": level_a,
+        "level_b": level_b,
+        "w_statistic": float(result.statistic),
+        "p_value": float(result.pvalue),
+        "n_pairs": int(len(paired)),
+        "n_b_lower": int((b < a).sum()),
+        "median_a": float(a.median()),
+        "median_b": float(b.median()),
+    }
+
+
 def run_analysis(results_csv: Path) -> dict[str, Any]:
     """Entry point: load results.csv and analyse every outcome column present."""
     df = load_results(results_csv)
@@ -556,4 +619,9 @@ def run_analysis(results_csv: Path) -> dict[str, Any]:
         "alpha": ALPHA,
         "descriptive": descriptive_summary(df),
         "outcomes": [analyse_outcome(df, outcome) for outcome in available],
+        # Task-paired robustness check on the headline prompt-level result;
+        # see wilcoxon_task_paired for why Kruskal-Wallis alone understates
+        # the dependence structure. Computed on syntax-valid rows to match
+        # the basis analyse_outcome uses for density.
+        "task_paired_check": wilcoxon_task_paired(df[df["syntax_valid"]]),
     }
