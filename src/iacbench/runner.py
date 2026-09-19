@@ -33,7 +33,6 @@ import csv
 import importlib.util
 import json
 import os
-import re
 import shutil
 import sys
 import threading
@@ -50,6 +49,7 @@ from iacbench import environment
 from iacbench.routing import openrouter_routing
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench import backoff
 from iacbench import provenance
 from iacbench.runlock import OutputDirectoryLocked, RunLock
 
@@ -79,28 +79,6 @@ OPENROUTER_TIMEOUT_SECONDS = 300
 # (which classify defects in the generated code) so the two can't be
 # conflated when the failure_category distribution is tabulated.
 HARNESS_FAILURE_CATEGORY = "harness.error"
-
-# Generation faults that affect one call and may clear on the next. Every
-# other shape -- a missing or rejected key, an unknown model slug, a bad
-# endpoint -- affects every remaining row and must stop the run.
-TRANSIENT_GENERATION_PATTERNS = (
-    r"HTTP 429",
-    r"HTTP 5\d\d",
-    r"rate.?limit",
-    r"timed? ?out",
-    r"timeout",
-    r"connection reset",
-    r"temporarily unavailable",
-)
-
-
-def _transient_generation_error(message: str) -> bool:
-    """True when a generation error is worth continuing past."""
-    return any(
-        re.search(pattern, message, re.IGNORECASE)
-        for pattern in TRANSIENT_GENERATION_PATTERNS
-    )
-
 
 # 22 columns in this exact order with these exact names.
 CSV_COLUMNS = [
@@ -223,7 +201,7 @@ def _urlopen_with_deadline(
     return result["payload"]
 
 
-def call_openrouter_deterministic(
+def _call_openrouter_once(
     model: str,
     prompt: str,
     *,
@@ -233,7 +211,7 @@ def call_openrouter_deterministic(
     timeout_s: int = OPENROUTER_TIMEOUT_SECONDS,
     routing: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call the OpenRouter chat completions API with deterministic options.
+    """One attempt at the OpenRouter chat completions API.
 
     model is an OpenRouter model slug, e.g. "openai/gpt-4o" or
     "meta-llama/llama-3.3-70b-instruct". Requires OPENROUTER_API_KEY in
@@ -244,6 +222,12 @@ def call_openrouter_deterministic(
     but "determinism is not guaranteed for some models" -- record model
     + collection date alongside results rather than relying on exact
     reproducibility.
+
+    A failed attempt returns ``http_status``, ``retry_after`` and
+    ``error_body`` alongside ``error`` so the caller can decide whether to
+    retry without re-parsing the message text. Retry policy lives in
+    backoff.py, which wraps this function under the public name
+    call_openrouter_deterministic.
     """
     api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
@@ -307,10 +291,21 @@ def call_openrouter_deterministic(
     except urllib.error.HTTPError as exc:
         duration = time.monotonic() - start
         detail = exc.read().decode("utf-8", errors="replace")
+        try:
+            body = json.loads(detail)
+        except (json.JSONDecodeError, ValueError):
+            body = None
+        # Retry-After is read here because the exception carries the
+        # headers and nothing downstream sees them.
         return {
             "raw_response": "",
             "duration_seconds": duration,
             "error": f"openrouter HTTP {exc.code}: {detail[:500]}",
+            "http_status": exc.code,
+            "retry_after": backoff.parse_retry_after(
+                exc.headers.get("Retry-After") if exc.headers else None
+            ),
+            "error_body": body,
         }
     except Exception as exc:  # pylint: disable=broad-exception-caught
         # One model's connection error must not abort the whole matrix run.
@@ -320,6 +315,10 @@ def call_openrouter_deterministic(
             "duration_seconds": duration,
             "error": f"openrouter error: {exc}",
         }
+
+
+# Retry policy lives in backoff.py; bound here under the name callers use.
+call_openrouter_deterministic = backoff.retrying_openrouter_call(_call_openrouter_once)
 
 
 def _openrouter_with_routing(model: str, prompt: str) -> dict[str, Any]:
@@ -371,18 +370,25 @@ def process_run(
         # A generation failure yields an empty response, which scans as
         # syntax_valid=false with zero violations -- indistinguishable
         # from a secure configuration, exactly as an unreachable registry
-        # is (issue #54). A credential or endpoint fault affects every
-        # remaining row, so it must stop the run rather than fill the
-        # matrix with rows that read as results. Transient per-call
-        # faults (rate limits, upstream 5xx) are left to fall through.
-        if not _transient_generation_error(gen_error):
-            raise SystemExit(
-                f"error: aborting at {run_id} -- {provider} generation "
-                f"failed ({gen_error}). Rows collected from here would "
-                "record syntax_valid=false with zero violations, which is "
-                "indistinguishable from a secure result. Resolve, then "
-                "re-run to resume."
-            )
+        # is (issue #54).
+        #
+        # Every retryable shape has already been retried with backoff by
+        # the time this is reached, so reaching here at all means the fault
+        # outlasted the attempt budget. That leaves nothing worth falling
+        # through for: a rate limit that survives four backed-off attempts
+        # is a sustained capacity problem, not a blip, and the row it would
+        # write is precisely the artefact -- a provider's throttling
+        # recorded as though the model had produced secure code.
+        # Stop instead, and let the run resume once the provider recovers.
+        attempts = gen.get("attempts")
+        detail = f" after {attempts} attempts" if attempts else ""
+        raise SystemExit(
+            f"error: aborting at {run_id} -- {provider} generation "
+            f"failed{detail} ({gen_error}). Rows collected from here would "
+            "record syntax_valid=false with zero violations, which is "
+            "indistinguishable from a secure result. Resolve, then "
+            "re-run to resume."
+        )
 
     scan = scan_and_audit(raw_text, row["task_id"], expectations)
 

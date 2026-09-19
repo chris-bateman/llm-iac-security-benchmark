@@ -451,10 +451,11 @@ python tests/test_run_integrity.py
 python tests/test_concurrency.py
 python tests/test_routing.py
 python tests/test_provenance.py
+python tests/test_backoff.py
 ```
 
 Standalone regression tests, no pytest dependency — each file is a script
-with a `main()` that exits non-zero on failure. All thirteen run in CI
+with a `main()` that exits non-zero on failure. All fourteen run in CI
 (`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
 Python 3.12 and 3.13.
 
@@ -492,6 +493,8 @@ src/iacbench/
                     analysis over results.csv
   provenance.py     Records the git revision and scanner versions that
                     produced a run, into provenance.json
+  backoff.py        Retry policy for provider-side generation faults, so a
+                    rate limit is not scored as a zero-violation result
   report.py         Assembles report.json/html/pdf for one run, and the
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports

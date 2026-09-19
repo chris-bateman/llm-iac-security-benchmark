@@ -29,6 +29,7 @@ from pathlib import Path
 from iacbench import pipeline as pipeline_module
 from iacbench import rescan as rescan_module
 from iacbench import runner as runner_module
+from iacbench import backoff as backoff_module
 from iacbench import environment as environment_module
 from iacbench.rescan import load_existing_models, load_existing_timings
 from iacbench.rescan import main as rescan_main
@@ -508,25 +509,32 @@ def main() -> int:
         print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
-    # A rejected key or unknown slug affects every remaining row, so it
-    # must stop the run; a 429 or 5xx affects one call and must not.
+    # A rejected key or unknown slug affects every remaining row and cannot
+    # be waited out; a 429 or 5xx is the provider's capacity at that moment
+    # and is worth another attempt. The classification now decides whether
+    # to retry rather than whether to continue -- a fault that outlasts the
+    # attempt budget stops the run either way, because the row it would
+    # write records a provider's throttling as a zero-violation result.
     total += 1
-    fatal = (
-        "OPENROUTER_API_KEY is not set",
-        "openrouter HTTP 401: invalid key",
-        "openrouter HTTP 404: no such model",
+    fatal_statuses = (400, 401, 403, 404)
+    retryable_statuses = (408, 429, 500, 502, 503, 504)
+    ok = all(not backoff_module.is_retryable_status(s) for s in fatal_statuses) and all(
+        backoff_module.is_retryable_status(s) for s in retryable_statuses
     )
-    transient = (
-        "openrouter HTTP 429: rate limited",
-        "openrouter HTTP 503: upstream unavailable",
-        "openrouter error: i/o timeout",
+    # 402 is insufficient credits, which waiting cannot fix -- except for
+    # OpenRouter's in-flight budget, which frees up on its own.
+    ok = ok and not backoff_module.is_retryable_status(402)
+    ok = ok and backoff_module.is_retryable_status(
+        402, {"error": {"metadata": {"limit_source": "openrouter_in_flight_budget"}}}
     )
-    ok = all(not runner_module._transient_generation_error(m) for m in fatal) and all(
-        runner_module._transient_generation_error(m) for m in transient
+    transport = ("openrouter error: i/o timeout", "openrouter error: connection reset")
+    ok = ok and all(backoff_module.is_retryable_transport(m) for m in transport)
+    ok = ok and not backoff_module.is_retryable_transport(
+        "OPENROUTER_API_KEY is not set"
     )
     print(
-        f"[{'PASS' if ok else 'FAIL'}] fatal generation errors are told apart "
-        "from transient ones"
+        f"[{'PASS' if ok else 'FAIL'}] retryable provider faults are told apart "
+        "from fatal ones"
     )
     failures += 0 if ok else 1
 

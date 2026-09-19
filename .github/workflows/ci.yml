@@ -60,3 +60,4 @@ jobs:
       - run: python tests/test_routing.py
       - run: python tests/test_load_rows.py
       - run: python tests/test_provenance.py
+      - run: python tests/test_backoff.py
