@@ -450,10 +450,11 @@ python tests/test_pipeline.py
 python tests/test_run_integrity.py
 python tests/test_concurrency.py
 python tests/test_routing.py
+python tests/test_provenance.py
 ```
 
 Standalone regression tests, no pytest dependency — each file is a script
-with a `main()` that exits non-zero on failure. All twelve run in CI
+with a `main()` that exits non-zero on failure. All thirteen run in CI
 (`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
 Python 3.12 and 3.13.
 
@@ -489,6 +490,8 @@ src/iacbench/
                     processes can't silently overwrite each other's results
   analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
                     analysis over results.csv
+  provenance.py     Records the git revision and scanner versions that
+                    produced a run, into provenance.json
   report.py         Assembles report.json/html/pdf for one run, and the
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports
@@ -513,6 +516,8 @@ tests/                One script per module, named for what it covers.
 <output>/
 ├── results.csv          One row per run (see src/iacbench/runner.py CSV_COLUMNS for the schema)
 ├── prompts-used.csv     The exact CSV rows used for this run, in run order
+├── provenance.json      Git revision and terraform/tfsec/checkov versions, one
+│                        entry per model invocation appended into the directory
 ├── report.json          Descriptive + inferential statistics (after running iacbench-report)
 ├── report.html          Static HTML report (after running iacbench-report)
 ├── report.pdf           PDF export of the same report (after running iacbench-report)

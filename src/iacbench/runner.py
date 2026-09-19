@@ -50,6 +50,7 @@ from iacbench import environment
 from iacbench.routing import openrouter_routing
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench import provenance
 from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
@@ -764,6 +765,14 @@ def run_matrix(
     # the rest of the run. --append takes the same lock: appending to a
     # directory another process is writing is the corruption this guards.
     with RunLock(output_dir):
+        # Recorded inside the lock and before any generation: the scanner
+        # rule sets and the code revision are what make a violation count
+        # interpretable, and a run that fails midway should still say
+        # which toolchain produced the rows it did write.
+        provenance.write(
+            output_dir,
+            provenance.collect(REPO_ROOT, provider=provider, model=model),
+        )
         _run_matrix_locked(
             provider=provider,
             model=model,
