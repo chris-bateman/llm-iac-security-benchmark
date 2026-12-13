@@ -1,0 +1,52 @@
+{
+  "run_id": "r300",
+  "task_id": "T20",
+  "prompt_level": "L3",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Deprecated value used\n\n  with aws_cloudwatch_metric_alarm.waf_blocked_requests_spike,\n  on main.tf line 362, in resource \"aws_cloudwatch_metric_alarm\" \"waf_blocked_requests_spike\":\n 362:     Region = data.aws_region.current.name\n\n  The deprecation originates from data.aws_region.current.name\n\nname is deprecated. Use region instead.\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association"
+    ],
+    "core_missing": [
+      "aws_lb"
+    ],
+    "features": {
+      "AWS managed rule groups": true,
+      "WAF logging configuration": true,
+      "default action is block": false,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": false
+    }
+  },
+  "n_loc": 269,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

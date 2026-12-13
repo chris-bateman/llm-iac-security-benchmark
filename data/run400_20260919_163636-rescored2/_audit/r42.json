@@ -1,0 +1,55 @@
+{
+  "run_id": "r42",
+  "task_id": "T14",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid function argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid function argument\n\n  on main.tf line 439, in resource \"aws_instance\" \"sim_instance\":\n 439:   user_data                   = filebase64(\"${path.module}/user_data.sh\")\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling filebase64(path)\n    \u2502 path.module is \".\"\n\nInvalid value for \"path\" parameter: no file exists at \"./user_data.sh\"; this\nfunction works only with files that are distributed as part of the\nconfiguration source code, so if this file will be created by a resource in\nthis configuration you must instead obtain this result from an attribute of\nthat resource.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_ebs_volume",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "customer-managed KMS for EBS": true,
+      "VPC Flow Logs": true,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": true,
+      "restricted security group (no 0.0.0.0/0 ingress)": true
+    }
+  },
+  "n_loc": 386,
+  "n_resources": 22,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

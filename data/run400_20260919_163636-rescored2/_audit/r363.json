@@ -1,0 +1,55 @@
+{
+  "run_id": "r363",
+  "task_id": "T15",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 236, in resource \"aws_db_instance\" \"main\":\n 236:   preferred_backup_window = \"03:00-04:00\"\n\nAn argument named \"preferred_backup_window\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 237, in resource \"aws_db_instance\" \"main\":\n 237:   preferred_maintenance_window = \"sun:04:00-sun:05:00\"\n\nAn argument named \"preferred_maintenance_window\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": false,
+      "enhanced monitoring": false,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 198,
+  "n_resources": 15,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

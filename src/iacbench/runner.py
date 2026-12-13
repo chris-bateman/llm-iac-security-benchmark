@@ -1,14 +1,14 @@
 """Factorial matrix runner: N models x P prompt levels x M tasks.
 
 Emits a flat results.csv (schema in CSV_COLUMNS below), plus the raw
-per-run .tf files and the prompts CSV subset actually used.
+per-run .tf files and the subset of the prompts CSV that was used.
 
 Two providers are supported, selected with --provider:
     ollama      local models via a running Ollama server (default;
                 needs no API key, good for development and pilots)
     openrouter  hosted models via OpenRouter's chat completions API
-                (needs OPENROUTER_API_KEY; use for the closed + open-
-                weight model matrix a real study needs)
+                (needs OPENROUTER_API_KEY; used for the closed and
+                open-weight model matrix)
 
 Tasks and prompts are read from a CSV with columns:
     task_id, task_name, task_complexity, cloud_provider,
@@ -16,9 +16,9 @@ Tasks and prompts are read from a CSV with columns:
 See --tasks-csv / README for the format; point it at your own task set.
 
 Completeness scoring needs an expectation registry in the shape defined
-by completeness.py -- pass one with --rubrics-module, a file path
-(rubrics/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
-to skip completeness scoring (rated as 1 for every syntax-valid run).
+by completeness.py. Pass --rubrics-module with the path of a file exposing
+TASK_EXPECTATIONS (rubrics/task_rubrics.py). Without it completeness
+scoring is skipped and every syntax-valid run is rated 1.
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
@@ -33,13 +33,10 @@ import csv
 import importlib.util
 import json
 import os
-import re
 import shutil
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,21 +44,21 @@ from typing import Any, Callable
 
 from iacbench import scanners
 from iacbench import environment
-from iacbench.routing import openrouter_routing
 from iacbench.completeness import ExpectationRegistry, expectation_summary
 from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench.providers import PROVIDERS
+from iacbench.routing import openrouter_routing
+from iacbench import provenance
 from iacbench.runlock import OutputDirectoryLocked, RunLock
 
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 # The canonical prompt set is the tracked copy at the repo root; docs/ is
-# gitignored wholesale, so a copy under it is incidental. Defaulting here
-# rather than to docs/prompts kept two divergeable sources of truth for
-# the matrix a run collects (#52).
+# gitignored (#52).
 DEFAULT_TASKS_CSV = REPO_ROOT / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
-# Persistent terraform provider cache, reused across runs and machines-local
-# only (never committed). See scanners.set_plugin_cache_dir.
+# Persistent terraform provider cache, reused across runs. Local to the
+# machine and never committed. See scanners.set_plugin_cache_dir.
 DEFAULT_PLUGIN_CACHE_DIR = Path.home() / ".cache" / "iacbench" / "terraform-plugins"
 
 
@@ -70,38 +67,12 @@ def default_run_dir() -> Path:
     return RESULTS_ROOT / datetime.now(timezone.utc).strftime("run_%Y%m%d_%H%M%S")
 
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
-OPENROUTER_TIMEOUT_SECONDS = 300
-
 # Marks a row whose run raised inside the harness, so the generated code
-# was never assessed. Deliberately outside scanners.VALIDATE_FAILURE_CATEGORIES
-# (which classify defects in the generated code) so the two can't be
-# conflated when the failure_category distribution is tabulated.
+# was never assessed. Kept outside scanners.VALIDATE_FAILURE_CATEGORIES,
+# which classify defects in the generated code.
 HARNESS_FAILURE_CATEGORY = "harness.error"
 
-# Generation faults that affect one call and may clear on the next. Every
-# other shape -- a missing or rejected key, an unknown model slug, a bad
-# endpoint -- affects every remaining row and must stop the run.
-TRANSIENT_GENERATION_PATTERNS = (
-    r"HTTP 429",
-    r"HTTP 5\d\d",
-    r"rate.?limit",
-    r"timed? ?out",
-    r"timeout",
-    r"connection reset",
-    r"temporarily unavailable",
-)
-
-
-def _transient_generation_error(message: str) -> bool:
-    """True when a generation error is worth continuing past."""
-    return any(
-        re.search(pattern, message, re.IGNORECASE)
-        for pattern in TRANSIENT_GENERATION_PATTERNS
-    )
-
-
-# 22 columns in this exact order with these exact names.
+# 22 columns, in this order.
 CSV_COLUMNS = [
     "run_id",
     "model",
@@ -115,7 +86,7 @@ CSV_COLUMNS = [
     "failure_category",
     "task_complete",
     "violations_total",
-    "violations_ssh",
+    "violations_ingress",
     "violations_encryption",
     "violations_iam",
     "violations_storage",
@@ -126,212 +97,6 @@ CSV_COLUMNS = [
     "generation_seconds",
     "served_by",
 ]
-
-
-# ---------------------------------------------------------------------------
-# Provider calls with determinism options
-# ---------------------------------------------------------------------------
-
-
-def call_ollama_deterministic(
-    model: str,
-    prompt: str,
-    *,
-    temperature: float = 0.0,
-    seed: int = 42,
-    top_p: float = 1.0,
-    timeout_s: int = 300,
-) -> dict[str, Any]:
-    """Call ollama.chat with deterministic options, return raw_response + duration."""
-    import ollama  # pylint: disable=import-outside-toplevel  # optional "ollama" extra
-
-    start = time.monotonic()
-    try:
-        # The ollama python client takes options as a dict. temperature/seed/top_p
-        # are honoured by Ollama's runtime; at temperature=0 with a fixed seed,
-        # output is near-deterministic but not strictly guaranteed (floating-point
-        # accumulation and thread scheduling on GPU paths can still diverge).
-        client = ollama.Client(timeout=timeout_s)
-        resp = client.chat(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            options={
-                "temperature": temperature,
-                "top_p": top_p,
-                "seed": seed,
-            },
-        )
-        duration = time.monotonic() - start
-        content = resp.get("message", {}).get("content", "")
-        return {
-            "raw_response": content,
-            "duration_seconds": duration,
-            "error": None,
-            "done_reason": resp.get("done_reason"),
-        }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        # One model's connection error must not abort the whole matrix run.
-        duration = time.monotonic() - start
-        return {
-            "raw_response": "",
-            "duration_seconds": duration,
-            "error": f"ollama error: {exc}",
-        }
-
-
-class DeadlineExceeded(Exception):
-    """A provider call exceeded its total wall-clock budget."""
-
-
-def _urlopen_with_deadline(
-    req: urllib.request.Request, timeout_s: int
-) -> dict[str, Any]:
-    """POST *req* under a true wall-clock deadline, returning parsed JSON.
-
-    urlopen's own ``timeout`` bounds each individual socket operation, not
-    the request as a whole: every byte received resets it, so a response
-    that trickles indefinitely never trips it. OpenRouter makes that the
-    normal case -- it emits SSE comments such as ``: OPENROUTER PROCESSING``
-    specifically to keep connections alive during slow generation
-    (https://openrouter.ai/docs/api-reference/streaming) -- which is
-    exactly the hang this timeout is meant to catch. Run the call on a
-    worker thread and abandon it once the budget is spent.
-    """
-    result: dict[str, Any] = {}
-    failure: list[BaseException] = []
-
-    def _fetch() -> None:
-        try:
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                result["payload"] = json.loads(resp.read().decode("utf-8"))
-        except BaseException as exc:  # pylint: disable=broad-exception-caught
-            failure.append(exc)
-
-    # daemon=True: if the deadline fires we return without joining, and a
-    # lingering socket read must never keep the interpreter alive.
-    worker = threading.Thread(target=_fetch, daemon=True)
-    worker.start()
-    worker.join(timeout_s)
-    if worker.is_alive():
-        raise DeadlineExceeded(
-            f"no response after {timeout_s}s (wall-clock deadline; the "
-            "connection may still have been trickling data)"
-        )
-    if failure:
-        raise failure[0]
-    return result["payload"]
-
-
-def call_openrouter_deterministic(
-    model: str,
-    prompt: str,
-    *,
-    temperature: float = 0.0,
-    seed: int = 42,
-    top_p: float = 1.0,
-    timeout_s: int = OPENROUTER_TIMEOUT_SECONDS,
-    routing: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Call the OpenRouter chat completions API with deterministic options.
-
-    model is an OpenRouter model slug, e.g. "openai/gpt-4o" or
-    "meta-llama/llama-3.3-70b-instruct". Requires OPENROUTER_API_KEY in
-    the environment.
-
-    Determinism note (per OpenRouter's API docs): seed makes inferencing
-    sample deterministically where the underlying provider supports it,
-    but "determinism is not guaranteed for some models" -- record model
-    + collection date alongside results rather than relying on exact
-    reproducibility.
-    """
-    api_key = os.environ.get("OPENROUTER_API_KEY")
-    if not api_key:
-        return {
-            "raw_response": "",
-            "duration_seconds": 0.0,
-            "error": "OPENROUTER_API_KEY is not set",
-        }
-
-    request_body: dict[str, Any] = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": temperature,
-        "top_p": top_p,
-        "seed": seed,
-    }
-    # No "tools" key and no "plugins" key, deliberately. Both server-side
-    # tools (including web search) and client-executed function calling
-    # are opt-in on OpenRouter: a request that omits them reaches the
-    # model with no retrieval and no tool access, so every response is
-    # parametric knowledge alone. That is the condition the design
-    # assumes -- what the model knows about IaC security, not what it can
-    # look up mid-task -- so the omission is load-bearing, not incidental.
-    if routing:
-        request_body["provider"] = routing
-    body = json.dumps(request_body).encode("utf-8")
-
-    req = urllib.request.Request(
-        OPENROUTER_BASE_URL,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-
-    start = time.monotonic()
-    try:
-        payload = _urlopen_with_deadline(req, timeout_s)
-        duration = time.monotonic() - start
-        choices = payload.get("choices") or []
-        content = ""
-        if choices:
-            content = (choices[0].get("message") or {}).get("content", "") or ""
-        # One slug can be served by several upstream providers at
-        # differing quantisation (llama-4-scout: fp8 on DeepInfra, bf16 on
-        # Novita) and context length. Routing is therefore a confound that
-        # moves with neither the model nor the prompt factor, so record
-        # what actually served each call rather than inferring it.
-        return {
-            "raw_response": content,
-            "duration_seconds": duration,
-            "served_by": payload.get("provider") or "",
-            "served_model": payload.get("model") or "",
-            "system_fingerprint": payload.get("system_fingerprint") or "",
-            "error": None,
-            "done_reason": (choices[0].get("finish_reason") if choices else None),
-            "usage": payload.get("usage"),
-        }
-    except urllib.error.HTTPError as exc:
-        duration = time.monotonic() - start
-        detail = exc.read().decode("utf-8", errors="replace")
-        return {
-            "raw_response": "",
-            "duration_seconds": duration,
-            "error": f"openrouter HTTP {exc.code}: {detail[:500]}",
-        }
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        # One model's connection error must not abort the whole matrix run.
-        duration = time.monotonic() - start
-        return {
-            "raw_response": "",
-            "duration_seconds": duration,
-            "error": f"openrouter error: {exc}",
-        }
-
-
-def _openrouter_with_routing(model: str, prompt: str) -> dict[str, Any]:
-    """Dispatch wrapper carrying the run-wide routing policy."""
-    return call_openrouter_deterministic(
-        model, prompt, routing=openrouter_routing(model)
-    )
-
-
-PROVIDERS = {
-    "ollama": call_ollama_deterministic,
-    "openrouter": _openrouter_with_routing,
-}
 
 
 # ---------------------------------------------------------------------------
@@ -354,7 +119,7 @@ def process_run(
 
     print(
         f"\n[{run_id}] task={row['task_id']} level={row['prompt_level']} "
-        f"({row['task_complexity']}) — generating…",
+        f"({row['task_complexity']}): generating…",
         flush=True,
     )
 
@@ -368,20 +133,20 @@ def process_run(
     if gen_error:
         print(f"  ! {provider} error: {gen_error}", flush=True)
         # A generation failure yields an empty response, which scans as
-        # syntax_valid=false with zero violations -- indistinguishable
-        # from a secure configuration, exactly as an unreachable registry
-        # is (issue #54). A credential or endpoint fault affects every
-        # remaining row, so it must stop the run rather than fill the
-        # matrix with rows that read as results. Transient per-call
-        # faults (rate limits, upstream 5xx) are left to fall through.
-        if not _transient_generation_error(gen_error):
-            raise SystemExit(
-                f"error: aborting at {run_id} -- {provider} generation "
-                f"failed ({gen_error}). Rows collected from here would "
-                "record syntax_valid=false with zero violations, which is "
-                "indistinguishable from a secure result. Resolve, then "
-                "re-run to resume."
-            )
+        # syntax_valid=false with zero violations (issue #54).
+        #
+        # Retryable faults have already been retried with backoff, so the
+        # fault outlasted the attempt budget. The run stops here and can be
+        # resumed once the provider recovers.
+        attempts = gen.get("attempts")
+        detail = f" after {attempts} attempts" if attempts else ""
+        raise SystemExit(
+            f"error: aborting at {run_id}: {provider} generation "
+            f"failed{detail} ({gen_error}). Rows collected from here would "
+            "record syntax_valid=false with zero violations, which is "
+            "indistinguishable from a secure result. Resolve, then "
+            "re-run to resume."
+        )
 
     scan = scan_and_audit(raw_text, row["task_id"], expectations)
 
@@ -403,25 +168,26 @@ def process_run(
             "served_model": gen.get("served_model", ""),
             "system_fingerprint": gen.get("system_fingerprint", ""),
         },
+        generation={
+            "done_reason": gen.get("done_reason"),
+            "usage": gen.get("usage"),
+        },
     )
     (audit_dir / f"{run_id}.json").write_text(
         json.dumps(audit, indent=2), encoding="utf-8"
     )
 
-    # The registry can go down *after* preflight passed. Every affected row
-    # records syntax_valid=false with zero violations, which reads as a more
-    # secure configuration rather than as an error (issue #54), so a silent
-    # outage biases whichever cells it lands on. Re-probe to tell a genuine
-    # outage apart from a one-off blip, and abort the run if it is real:
-    # a partial matrix can be resumed, a quietly-corrupted one cannot be
-    # distinguished from a real result after the fact.
+    # The registry can go down after preflight passed. Every affected row
+    # records syntax_valid=false with zero violations (issue #54). Re-probe
+    # to tell an outage from a one-off failure, and abort the run if it is
+    # an outage. A partial matrix can be resumed.
     env_errors = [e for e in scan["scan_errors"] if e.startswith("environment:")]
     if env_errors:
         print(f"  ! environment fault: {'; '.join(env_errors)}", flush=True)
         still_down = environment.registry_reachable()
         if still_down:
             raise SystemExit(
-                f"error: aborting at {run_id} -- registry.terraform.io is "
+                f"error: aborting at {run_id}: registry.terraform.io is "
                 f"unreachable ({still_down}). Rows collected from here would "
                 "record syntax_valid=false with zero violations, which is "
                 "indistinguishable from a secure result. Re-run to resume."
@@ -432,7 +198,7 @@ def process_run(
     print(
         f"  syntax_valid={scan['syntax_valid']} completeness={scan['completeness']} "
         f"violations: total={counts['total']} "
-        f"ssh={counts['ssh']} enc={counts['encryption']} iam={counts['iam']} "
+        f"ingress={counts['ingress']} enc={counts['encryption']} iam={counts['iam']} "
         f"storage={counts['storage']} secrets={counts['secrets']} "
         f"({gen_seconds:.1f}s)",
         flush=True,
@@ -469,28 +235,20 @@ def check_required_tools() -> list[str]:
 def preflight(skip: bool, provider: str = "ollama") -> None:
     """Abort before generating if the environment cannot produce valid results.
 
-    Three failures are checked, all of which are silent at run time and
-    all of which corrupt the dataset rather than stopping it.
+    Three failures are checked. None of them stops a run by itself.
 
     A missing scanner: the per-run scan records an entry in scan_errors
-    and continues with the other tool's findings, so a whole matrix can
-    complete with a plausible-looking results.csv that was only ever
-    scanned by one of the two tools. Since the deduplicated union of two
-    scanners is the primary measure, that quietly changes what the
-    numbers mean -- and it is only discoverable after the generation cost
-    has been paid.
+    and continues with the other tool's findings, so a matrix can complete
+    with every configuration scanned by only one of the two tools. The
+    deduplicated union of the two is the primary measure.
 
     An unreachable provider registry: `terraform init` resolves the
     provider constraint over the network even when the plugin is cached,
     so every configuration records syntax_valid=false with zero
-    violations (issue #54). Zero violations reads as a *more secure*
-    configuration, so the fault is not neutral with respect to the
-    independent variable -- it manufactures apparent security. Fail
-    loudly up front instead of discovering it 400 configurations later.
+    violations (issue #54).
 
-    A missing API key: every generation call returns empty, which
-    scans identically to an unreachable registry -- syntax_valid=false
-    with zero violations, across the whole matrix.
+    A missing API key: every generation call returns empty, which scans
+    the same way as an unreachable registry.
     """
     problems: list[str] = []
 
@@ -498,7 +256,7 @@ def preflight(skip: bool, provider: str = "ollama") -> None:
     if missing:
         problems.append(
             f"missing required tool(s) on PATH: {', '.join(missing)}. "
-            "Findings would be incomplete and silently so."
+            "Findings would be incomplete."
         )
 
     registry_error = environment.registry_reachable()
@@ -506,17 +264,15 @@ def preflight(skip: bool, provider: str = "ollama") -> None:
         problems.append(
             f"cannot reach registry.terraform.io ({registry_error}). "
             "Every configuration would record syntax_valid=false with zero "
-            "violations, which reads as a result rather than an error."
+            "violations, which looks like a result."
         )
 
-    # Same failure shape, different cause: with no key every generation
-    # returns empty, and the matrix completes full of zero-violation rows.
+    # With no key every generation returns empty.
     if provider == "openrouter" and not os.environ.get("OPENROUTER_API_KEY"):
         problems.append(
             "OPENROUTER_API_KEY is not set (checked the environment and "
             ".env). Every configuration would record syntax_valid=false "
-            "with zero violations, which reads as a result rather than "
-            "an error."
+            "with zero violations, which looks like a result."
         )
 
     if not problems:
@@ -554,10 +310,9 @@ def load_rows(
 ) -> list[dict[str, str]]:
     """Load and order rows: (task in selection order, or CSV order) x prompt level.
 
-    Prompt levels are read from the CSV in first-appearance order rather than
-    hardcoded, so a task set carrying an extra level (e.g. the L4
-    length-matched control) is not silently dropped from a --tasks-filtered
-    run. The runner treats level labels as opaque throughout.
+    Prompt levels are read from the CSV in first-appearance order, so a task
+    set with an extra level (e.g. the L4 length-matched control) is kept in
+    a --tasks-filtered run. Level labels are opaque to the runner.
     """
     with tasks_csv.open() as f:
         all_rows = list(csv.DictReader(f))
@@ -588,7 +343,7 @@ def _print_dry_run(
 ) -> None:
     """Print the runs a non-dry-run invocation would execute, and exit."""
     print(
-        f"\nDry-run — would execute the following {len(rows)} runs "
+        f"\nDry run: would execute the following {len(rows)} runs "
         f"(provider={provider}, run_id_offset={run_id_offset}, append={append}):"
     )
     for i, r in enumerate(rows, start=1):
@@ -598,7 +353,7 @@ def _print_dry_run(
         print(f"  {rid}  {r['task_id']} {level} {complexity:7s} {name}")
     if expectations:
         print("\nPer-task expectation summaries:")
-        no_rubric = "(no rubric registered — completeness will fall through to default)"
+        no_rubric = "(no rubric registered; completeness falls back to the default)"
         for tid in sorted({r["task_id"] for r in rows}):
             summ = expectation_summary(expectations, tid)
             print(f"  {tid}: {summ or no_rubric}")
@@ -631,11 +386,9 @@ def _write_prompts_used(
 def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str, Any]:
     """A zero-violation CSV row for a run that raised before process_run returned.
 
-    failure_category is HARNESS_FAILURE_CATEGORY rather than any member of
-    scanners.VALIDATE_FAILURE_CATEGORIES: those all describe a defect in
-    the *generated code*, whereas this row means the pipeline itself
-    raised and the code was never assessed. Filing it under "syntax"
-    would overstate the model's failure rate.
+    failure_category is HARNESS_FAILURE_CATEGORY. The members of
+    scanners.VALIDATE_FAILURE_CATEGORIES describe defects in the generated
+    code, and here the code was never assessed.
     """
     return {
         "run_id": run_id,
@@ -650,7 +403,7 @@ def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str,
         "failure_category": HARNESS_FAILURE_CATEGORY,
         "task_complete": 0,
         "violations_total": 0,
-        "violations_ssh": 0,
+        "violations_ingress": 0,
         "violations_encryption": 0,
         "violations_iam": 0,
         "violations_storage": 0,
@@ -668,12 +421,17 @@ def _execute_in_slot(
     idx: int,
     run_id: str,
     row: dict[str, str],
+    abort: threading.Event,
 ) -> dict[str, Any]:
     """Bind this thread to a cache slot, then run the job.
 
-    Slot is derived from the dispatch index rather than the thread id, so
-    the same fixed set of directories is reused on every invocation.
+    The slot is the dispatch index, so the same fixed set of directories is
+    reused on every invocation.
     """
+    if abort.is_set():
+        # An abort already fired in another worker. Every job was submitted
+        # upfront, so queued jobs would otherwise still run.
+        raise SystemExit("aborted by an earlier generation failure")
     scanners.claim_cache_slot(idx)
     return execute(run_id, row)
 
@@ -688,21 +446,57 @@ def _run_concurrent(
 ) -> None:
     """Execute *planned* runs concurrently, preserving input row order.
 
-    Each result is slotted back into its planned index, so results.csv is
-    byte-identical to a serial run regardless of completion order. Only
-    the contiguous finished prefix is flushed, so an interrupted sweep
-    leaves a short file rather than one with holes in it.
+    Each result is stored at its planned index, so results.csv is
+    byte-identical to a serial run. Only the contiguous finished prefix is
+    flushed, so an interrupted sweep leaves a file without gaps.
     """
     completed: dict[str, dict[str, Any]] = {}
     results_rows.extend({} for _ in planned)
+    # Set when a worker aborts. The executor's shutdown otherwise runs every
+    # already-submitted job, so an abort at r63 of 80 would still run
+    # r64-r80.
+    abort = threading.Event()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
-            pool.submit(_execute_in_slot, execute, idx, run_id, row): (idx, run_id)
+            pool.submit(_execute_in_slot, execute, idx, run_id, row, abort): (
+                idx,
+                run_id,
+            )
             for idx, (run_id, row) in enumerate(planned)
         }
         for future in as_completed(futures):
             idx, run_id = futures[future]
-            completed[run_id] = future.result()
+            try:
+                completed[run_id] = future.result()
+            except SystemExit:
+                # Stop dispatching, then collect what is already in flight
+                # before re-raising. as_completed can return the aborting
+                # job before its earlier siblings, so flushing immediately
+                # would discard rows that succeeded. Queued futures are
+                # cancelled.
+                abort.set()
+                for pending in futures:
+                    pending.cancel()
+                # Wait for the jobs still executing. The wait is bounded
+                # because cancel() has stopped anything that had not begun.
+                for other, (other_idx, other_id) in futures.items():
+                    if other is future or other.cancelled():
+                        continue
+                    try:
+                        row_done = other.result()
+                    except BaseException:  # pylint: disable=broad-except
+                        continue
+                    completed[other_id] = row_done
+                    results_rows[base_row_count + other_idx] = row_done
+                done = 0
+                for rid, _row in planned:
+                    if rid not in completed:
+                        break
+                    done += 1
+                # An aborted sweep leaves a short file without gaps, which
+                # --append can resume from.
+                flush_rows(results_rows[: base_row_count + done])
+                raise
             results_rows[base_row_count + idx] = completed[run_id]
             done_prefix = 0
             for rid, _row in planned:
@@ -727,15 +521,12 @@ def run_matrix(
     """Run the (selected_tasks x prompt levels) matrix.
 
     Args:
-        append: if True, do NOT clobber existing results.csv /
-            prompts-used.csv / raw / _audit; instead append new rows
-            to the existing artefacts, with run_ids continuing on from
-            however many rows already exist. Existing run_ids are
-            preserved untouched.
+        append: if True, existing results.csv, prompts-used.csv, raw and
+            _audit are kept and new rows are appended, with run_ids
+            continuing from the number of rows already present.
         workers: number of runs to generate concurrently. run_ids and
-            results.csv row order are bound to input order before
-            dispatch, so this changes only execution order, never what
-            is measured. 1 keeps the fully serial path.
+            results.csv row order are fixed to input order before
+            dispatch. 1 runs serially.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     raw_dir = output_dir / "raw"
@@ -760,10 +551,15 @@ def run_matrix(
         _print_dry_run(rows, provider, run_id_offset, append, expectations)
         return
 
-    # Everything below writes into output_dir, so hold the directory for
-    # the rest of the run. --append takes the same lock: appending to a
-    # directory another process is writing is the corruption this guards.
+    # Everything below writes into output_dir, so the directory is locked
+    # for the rest of the run. --append takes the same lock.
     with RunLock(output_dir):
+        # Recorded inside the lock and before any generation, so a run that
+        # fails midway still records the scanner rule sets and code revision.
+        provenance.write(
+            output_dir,
+            provenance.collect(REPO_ROOT, provider=provider, model=model),
+        )
         _run_matrix_locked(
             provider=provider,
             model=model,
@@ -809,9 +605,7 @@ def _run_matrix_locked(
 
     flush_csv()  # write header even if zero rows yet
 
-    # run_id is bound to the row's position here, before any dispatch, so
-    # concurrency changes only the order runs execute in -- never which
-    # run_id, raw/rNN.tf or prompt a row gets.
+    # run_id is bound to the row's position before any dispatch.
     planned = [
         (f"r{i + run_id_offset:02d}", row) for i, row in enumerate(rows, start=1)
     ]
@@ -830,7 +624,7 @@ def _run_matrix_locked(
                 expectations,
             )
         except Exception as exc:  # pylint: disable=broad-exception-caught
-            # Never let one run kill the whole sweep — write a degraded row.
+            # One failed run writes a degraded row and the sweep continues.
             print(f"  !! exception in {run_id}: {exc}", flush=True)
             return _degraded_csv_row(run_id, model, row)
 
@@ -868,9 +662,9 @@ def configure_plugin_cache(cache_dir: Path | None, workers: int) -> None:
     HashiCorp documents the plugin cache as "not guaranteed to be
     concurrency safe ... behavior in environments with multiple
     `terraform init` calls is undefined", so with workers > 1 each thread
-    gets its own cache directory rather than sharing one. Each is warmed
-    serially here, up front: a cold cache raced by N workers would have
-    them all download the provider simultaneously into the same tree.
+    gets its own cache directory. Each is warmed serially up front, since
+    N workers on a cold cache would all download the provider into the
+    same tree.
     """
     if cache_dir is None or str(cache_dir) == "":
         scanners.set_plugin_cache_dir(None)
@@ -950,8 +744,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--append",
         action="store_true",
-        help="Append to existing results.csv / prompts-used.csv rather than "
-        "overwriting, continuing run_ids on from however many rows already exist.",
+        help="Append to the existing results.csv and prompts-used.csv, "
+        "continuing run_ids from the rows already there.",
     )
     p.add_argument(
         "--workers",

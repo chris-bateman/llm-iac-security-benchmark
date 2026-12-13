@@ -1,0 +1,341 @@
+{
+  "run_id": "r161",
+  "task_id": "T01",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_s3_bucket.static_assets_bucket,\n  on main.tf line 9, in resource \"aws_s3_bucket\" \"static_assets_bucket\":\n   9: resource \"aws_s3_bucket\" \"static_assets_bucket\" {\n\nversioning is deprecated. Use the aws_s3_bucket_versioning resource instead.\n\n(and one more similar warning elsewhere)\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T01",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket"
+    ],
+    "core_missing": [],
+    "features": {
+      "server-side encryption": true,
+      "SSL-only bucket policy": false,
+      "block public access": true,
+      "ACL restriction": false,
+      "access logging": false
+    }
+  },
+  "n_loc": 40,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 6,
+    "checkov": 11,
+    "merged": 8
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-block-public-acls",
+      "avd_id": "AVD-AWS-0086",
+      "severity": "HIGH",
+      "description": "Public access block does not block public ACLs",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-block-public-policy",
+      "avd_id": "AVD-AWS-0087",
+      "severity": "HIGH",
+      "description": "Public access block does not block public policies",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have logging enabled",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-ignore-public-acls",
+      "avd_id": "AVD-AWS-0091",
+      "severity": "HIGH",
+      "description": "Public access block does not ignore public ACLs",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-no-public-buckets",
+      "avd_id": "AVD-AWS-0093",
+      "severity": "HIGH",
+      "description": "Public access block does not restrict public buckets",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/tmp/iacbench_tfsec_wt7_dnnz/main.tf",
+      "category": "storage"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_70",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 bucket does not allow an action with any Principal",
+      "resource": "aws_s3_bucket_policy.public_read_policy",
+      "location": "/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_54",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 bucket has block public policy enabled",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_55",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 bucket has ignore public ACLs enabled",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_56",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 bucket has 'restrict_public_buckets' enabled",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 bucket has block public ACLS enabled",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "location": "/main.tf",
+      "category": "storage"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_145",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 buckets are encrypted with KMS by default",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_18",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the S3 bucket has access logging enabled",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_6",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has a Public Access block",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "location": "/main.tf",
+      "category": "storage"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-block-public-acls",
+      "avd_id": "AVD-AWS-0086",
+      "severity": "HIGH",
+      "resource": "aws_s3_bucket_public_access_block.public_access",
+      "description": "Public access block does not block public ACLs",
+      "category": "storage",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-s3-block-public-policy"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-s3-ignore-public-acls"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-s3-no-public-buckets"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_53"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_54"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_55"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_56"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Bucket does not have logging enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_18"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_145"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_6",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Ensure that S3 bucket has a Public Access block",
+      "category": "storage",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.static_assets_bucket",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_70",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket_policy.public_read_policy",
+      "description": "Ensure S3 bucket does not allow an action with any Principal",
+      "category": "storage",
+      "also_from": []
+    }
+  ]
+}

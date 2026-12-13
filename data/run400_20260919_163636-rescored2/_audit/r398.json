@@ -1,0 +1,410 @@
+{
+  "run_id": "r398",
+  "task_id": "T18",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Deprecated value used\n\n  on main.tf line 224, in output \"api_invoke_url\":\n 224:   value       = \"${aws_api_gateway_deployment.api_deployment.invoke_url}/users\"\n\n  The deprecation originates from aws_api_gateway_deployment.api_deployment.invoke_url\n\nDeprecated resource attribute \"invoke_url\" used. Refer to the provider\ndocumentation for details.\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": false,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": false,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 181,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 7,
+    "checkov": 12,
+    "merged": 14
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.get_users",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-at-rest-encryption",
+      "avd_id": "AVD-AWS-0023",
+      "severity": "HIGH",
+      "description": "Table encryption is not enabled.",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-recovery",
+      "avd_id": "AVD-AWS-0024",
+      "severity": "MEDIUM",
+      "description": "Point-in-time recovery is not enabled.",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-table-customer-key",
+      "avd_id": "AVD-AWS-0025",
+      "severity": "LOW",
+      "description": "Table encryption does not use a customer-managed KMS key.",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "resource": "aws_iam_policy.lambda_dynamodb_access",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "resource": "aws_iam_policy.lambda_dynamodb_access",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "description": "Function does not have tracing enabled.",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/tmp/iacbench_tfsec_vt_lqpna/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure DynamoDB point in time recovery (backup) is enabled",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_119",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure DynamoDB Tables are encrypted using a KMS Customer Managed CMK",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_50",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "X-Ray tracing is enabled for Lambda",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_173",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Check encryption settings for Lambda environmental variable",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.api_handler",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Create before destroy for API Gateway",
+      "resource": "aws_api_gateway_rest_api.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.get_users",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.get_users",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_16",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Auto Scaling is enabled on your DynamoDB tables",
+      "resource": "aws_dynamodb_table.users",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.get_users",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-at-rest-encryption",
+      "avd_id": "AVD-AWS-0023",
+      "severity": "HIGH",
+      "resource": "aws_dynamodb_table.users",
+      "description": "Table encryption is not enabled.",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-recovery",
+      "avd_id": "AVD-AWS-0024",
+      "severity": "MEDIUM",
+      "resource": "aws_dynamodb_table.users",
+      "description": "Point-in-time recovery is not enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_28"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-table-customer-key",
+      "avd_id": "AVD-AWS-0025",
+      "severity": "LOW",
+      "resource": "aws_dynamodb_table.users",
+      "description": "Table encryption does not use a customer-managed KMS key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_119"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_policy.lambda_dynamodb_access",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Function does not have tracing enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_50"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_16",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_dynamodb_table.users",
+      "description": "Ensure that Auto Scaling is enabled on your DynamoDB tables",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.get_users",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_173",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Check encryption settings for Lambda environmental variable",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_rest_api.api",
+      "description": "Ensure Create before destroy for API Gateway",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api_handler",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

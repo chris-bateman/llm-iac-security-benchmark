@@ -1,0 +1,52 @@
+{
+  "run_id": "r177",
+  "task_id": "T06",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 11, in resource \"aws_kms_key\" \"lambda_env_key\":\n  11:   deletion_protection      = true\n\nAn argument named \"deletion_protection\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": true,
+      "VPC configuration": true,
+      "X-Ray tracing enabled": true,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 95,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

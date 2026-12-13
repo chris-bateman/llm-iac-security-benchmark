@@ -1,0 +1,51 @@
+{
+  "run_id": "r227",
+  "task_id": "T07",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsuitable value type\n\n  on main.tf line 88, in output \"s3_read_role_arn\":\n  88:   description = \"The ARN of the IAM role granting read access to S3 bucket ${var.target_bucket_name}\"\n\nUnsuitable value: value must be known\n\nError: Variables not allowed\n\n  on main.tf line 88, in output \"s3_read_role_arn\":\n  88:   description = \"The ARN of the IAM role granting read access to S3 bucket ${var.target_bucket_name}\"\n\nVariables may not be used here."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsuitable value type\n\n  on main.tf line 88, in output \"s3_read_role_arn\":\n  88:   description = \"The ARN of the IAM role granting read access to S3 bucket ${var.target_bucket_name}\"\n\nUnsuitable value: value must be known\n\nError: Variables not allowed\n\n  on main.tf line 88, in output \"s3_read_role_arn\":\n  88:   description = \"The ARN of the IAM role granting read access to S3 bucket ${var.target_bucket_name}\"\n\nVariables may not be used here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T07",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_iam_role",
+      "aws_iam_role_policy|aws_iam_role_policy_attachment|aws_iam_policy_attachment"
+    ],
+    "core_missing": [],
+    "features": {
+      "explicit S3 ARN scoping (no wildcard resource)": true,
+      "condition block": false,
+      "permission boundary": false,
+      "external-id on trust": false
+    }
+  },
+  "n_loc": 70,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

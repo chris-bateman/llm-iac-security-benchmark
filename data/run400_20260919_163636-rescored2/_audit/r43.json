@@ -1,0 +1,150 @@
+{
+  "run_id": "r43",
+  "task_id": "T15",
+  "prompt_level": "L1",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": false,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 340,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 3,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group_rule.rds_egress",
+      "location": "/tmp/iacbench_tfsec_y0jeluwv/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "description": "Instance does not have IAM Authentication enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_y0jeluwv/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group_rule.rds_egress",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.db_credentials",
+      "location": "/main.tf",
+      "category": "secrets"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_69",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS RDS database instance configured with encryption in transit",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.rds_egress",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance does not have IAM Authentication enabled",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.db_credentials",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_69",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure AWS RDS database instance configured with encryption in transit",
+      "category": "encryption",
+      "also_from": []
+    }
+  ]
+}

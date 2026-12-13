@@ -1,0 +1,49 @@
+{
+  "run_id": "r174",
+  "task_id": "T05",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid reference"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid reference\n\n  on main.tf line 37, in resource \"aws_cloudwatch_log_resource_policy\" \"log_group_policy\":\n  37:           Service = \"logs.${aws_region}.amazonaws.com\"\n\nA reference to a resource type must be followed by at least one attribute\naccess, specifying the resource name.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T05",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_cloudwatch_log_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption": true,
+      "retention period set": true,
+      "resource-based policy": true
+    }
+  },
+  "n_loc": 49,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

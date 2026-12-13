@@ -1,0 +1,55 @@
+{
+  "run_id": "r186",
+  "task_id": "T09",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_eip.nat_gateway,\n  on main.tf line 86, in resource \"aws_eip\" \"nat_gateway\":\n  86:   vpc = true\n\nvpc is deprecated. Use domain instead.\n",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 13, in resource \"aws_vpc\" \"example_vpc\":\n  13:   enable_classiclink   = false\n\nAn argument named \"enable_classiclink\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 17, in resource \"aws_vpc\" \"example_vpc\":\n  17:   enable_flow_log {\n\nBlocks of type \"enable_flow_log\" are not expected here.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet"
+    ],
+    "core_missing": [
+      "aws_route_table"
+    ],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": false,
+      "network ACLs": true,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 123,
+  "n_resources": 15,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

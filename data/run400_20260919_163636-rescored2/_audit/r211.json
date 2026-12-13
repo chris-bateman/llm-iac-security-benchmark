@@ -1,0 +1,55 @@
+{
+  "run_id": "r211",
+  "task_id": "T17",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 22, in resource \"aws_eks_cluster\" \"hawthorn_eks_cluster\":\n  22:   endpoint_public_access = false\n\nAn argument named \"endpoint_public_access\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 30, in resource \"aws_eks_cluster\" \"hawthorn_eks_cluster\":\n  30:   oidc_provider {\n\nBlocks of type \"oidc_provider\" are not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": false,
+      "control-plane audit logging": false,
+      "private API endpoint": false,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 147,
+  "n_resources": 16,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

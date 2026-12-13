@@ -1,22 +1,31 @@
 """Re-scan existing raw .tf files without re-querying the model.
 
-Used to regenerate results.csv after a scanner fix without paying the
-generation cost of re-running the LLM. Reads run metadata from
-prompts-used.csv, and the generation_seconds and model values from the
-existing results.csv if present (so timings and per-row model labels are
-preserved across re-scans).
+Regenerates results.csv after a scanner or rubric change without
+re-running the LLM. Reads run metadata from prompts-used.csv, and the
+generation_seconds and model values from the existing results.csv if
+present, so timings and per-row model labels are preserved.
 
-Preserving the per-row model matters for a directory built up with
-`iacbench --append`, which holds several models' rows in one results.csv:
---model is a fallback for rows that have none, never an override.
+The served_by column and the audit records' generation-side fields
+(provider, routing, gen_error, generation) are carried forward the same
+way. A re-scan makes no model call, so it has nothing of its own to
+record there. Each re-scan also appends its own toolchain record to
+rescan-provenance.json.
+
+A directory built up with `iacbench --append` holds several models' rows
+in one results.csv. --model is a fallback for rows that have none and
+never overrides a recorded model.
 
 Usage:
     iacbench-rescan --rubrics-module rubrics/task_rubrics.py --output results/run1
 
-This is the command used most often during analysis, since every rubric
-change means re-scoring the whole dataset without re-querying any model.
-Pass --workers N to scan rows concurrently; row order is bound before
-dispatch, so the resulting results.csv is byte-identical to a serial run.
+Pass --workers N to scan rows concurrently. Row order is bound before
+dispatch, so results.csv is byte-identical to a serial run.
+
+Pass --reuse-findings to apply a revised dedup mapping without scanning:
+each row's per-tool findings are re-merged from its existing audit
+record, and validity, size and completeness are carried over as
+recorded. No terraform, scanner or network is needed, and the counts
+stay a product of the toolchain that produced the stored findings.
 """
 
 from __future__ import annotations
@@ -26,13 +35,22 @@ import csv
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from iacbench.pipeline import build_audit_record, build_csv_row, scan_and_audit
+from iacbench import provenance
+from iacbench.pipeline import (
+    MEASURED_AUDIT_KEYS,
+    build_audit_record,
+    build_csv_row,
+    rescore_stored,
+    scan_and_audit,
+)
 from iacbench.runlock import OutputDirectoryLocked, RunLock
 from iacbench.runner import (
     CSV_COLUMNS,
+    REPO_ROOT,
     _run_concurrent,
     add_plugin_cache_arg,
     add_rubrics_module_arg,
@@ -56,10 +74,8 @@ def load_existing_models(results_csv: Path) -> dict[str, str]:
     """Map run_id -> model from an existing results.csv.
 
     A run directory built up with `iacbench --append` holds rows from
-    several models, and prompts-used.csv carries no model column, so the
-    per-row model can only be recovered from results.csv. Without this,
-    a re-scan would stamp one --model value across every row and silently
-    collapse a multi-model matrix into a single model.
+    several models, and prompts-used.csv has no model column, so the
+    per-row model is recovered from results.csv.
     """
     if not results_csv.exists():
         return {}
@@ -67,6 +83,61 @@ def load_existing_models(results_csv: Path) -> dict[str, str]:
         return {
             row["run_id"]: row["model"] for row in csv.DictReader(f) if row.get("model")
         }
+
+
+def load_existing_served_by(results_csv: Path) -> dict[str, str]:
+    """Map run_id -> served_by from an existing results.csv."""
+    if not results_csv.exists():
+        return {}
+    with results_csv.open() as f:
+        return {row["run_id"]: row.get("served_by") or "" for row in csv.DictReader(f)}
+
+
+# Audit fields written at generation time. A re-scan cannot reproduce
+# them, so it copies them from the record it is replacing.
+GENERATION_AUDIT_KEYS = ("provider", "gen_error", "routing", "generation")
+
+
+def load_generation_side(audit_path: Path) -> dict[str, Any]:
+    """Return the generation-time fields of an existing audit record.
+
+    A missing or unreadable record yields {}, so a directory without audit
+    records still re-scans.
+    """
+    try:
+        record = json.loads(audit_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(record, dict):
+        return {}
+    return {k: record[k] for k in GENERATION_AUDIT_KEYS if record.get(k) is not None}
+
+
+def load_stored_audits(audit_dir: Path, run_ids: list[str]) -> dict[str, dict]:
+    """Read every row's audit record for --reuse-findings, or refuse.
+
+    All records are checked before any row is rewritten, so a missing
+    record cannot leave the directory half re-merged.
+    """
+    stored: dict[str, dict] = {}
+    for run_id in run_ids:
+        path = audit_dir / f"{run_id}.json"
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(
+                f"{run_id}: no readable audit record at {path} ({exc}); "
+                "--reuse-findings has no stored findings to re-merge"
+            ) from exc
+        needed = (*MEASURED_AUDIT_KEYS, "tfsec_findings", "checkov_findings")
+        missing = [k for k in needed if k not in record]
+        if missing:
+            raise SystemExit(
+                f"{run_id}: audit record {path} lacks {missing}; "
+                "--reuse-findings cannot re-merge it"
+            )
+        stored[run_id] = record
+    return stored
 
 
 def main() -> int:
@@ -103,16 +174,22 @@ def main() -> int:
         "execution order only, not what is measured. Each worker gets its "
         "own terraform plugin cache slot.",
     )
+    p.add_argument(
+        "--reuse-findings",
+        action="store_true",
+        help="Re-merge each row's stored per-tool findings with the current "
+        "dedup mapping instead of re-scanning. Needs no terraform or "
+        "scanners; validity, size and completeness are kept as recorded.",
+    )
     add_plugin_cache_arg(p)
     args = p.parse_args()
 
-    # A re-scan is exactly where a missing scanner does the most damage: it
-    # rewrites every existing row, so a tfsec-only pass silently replaces a
-    # correct two-tool results.csv with numbers that look plausible and are
-    # roughly a third lower. The collection runner has always checked this;
-    # the rescanner did not, and overwriting good data is worse than never
-    # producing it.
-    preflight(args.skip_preflight)
+    # A re-scan rewrites every existing row, so a missing scanner would
+    # replace a two-tool results.csv with counts roughly a third lower.
+    # Re-merging stored findings runs no tool, so it has nothing to
+    # preflight.
+    if not args.reuse_findings:
+        preflight(args.skip_preflight)
 
     output_dir: Path = args.output
     prompts_used = output_dir / "prompts-used.csv"
@@ -120,10 +197,26 @@ def main() -> int:
     if not prompts_used.exists():
         raise SystemExit(f"missing {prompts_used}; cannot determine row order")
 
-    # A re-scan rewrites results.csv and every _audit record, so it needs
-    # the same exclusive hold on the directory as a collection run.
+    # A re-scan rewrites results.csv and every _audit record, so it takes
+    # the same exclusive lock as a collection run.
     try:
         with RunLock(output_dir):
+            # The re-scored counts come from this toolchain and revision.
+            # Record them before any row is rewritten, in a file of their
+            # own. A re-merge runs no tool, so it records no tool versions:
+            # its counts rest on the stored findings, whose toolchain the
+            # earlier records describe.
+            record: dict[str, Any] = {
+                "rescanned_at": datetime.now(timezone.utc).isoformat(
+                    timespec="seconds"
+                ),
+                "mode": "reuse-findings" if args.reuse_findings else "scan",
+                "git": provenance.git_revision(REPO_ROOT),
+            }
+            if not args.reuse_findings:
+                record["rubrics_module"] = str(args.rubrics_module)
+                record["tool_versions"] = provenance.tool_versions()
+            provenance.write(output_dir, record, filename="rescan-provenance.json")
             return _rescan_locked(args, output_dir, prompts_used)
     except OutputDirectoryLocked as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -135,8 +228,11 @@ def _rescan_locked(
 ) -> int:
     """Re-scan every row in `output_dir`. Caller holds the directory lock."""
     workers = max(1, args.workers)
-    configure_plugin_cache(args.plugin_cache_dir, workers)
-    expectations = load_expectations(args.rubrics_module)
+    if not args.reuse_findings:
+        configure_plugin_cache(args.plugin_cache_dir, workers)
+    expectations = (
+        None if args.reuse_findings else load_expectations(args.rubrics_module)
+    )
 
     raw_dir = output_dir / "raw"
     audit_dir = output_dir / "_audit"
@@ -145,6 +241,7 @@ def _rescan_locked(
 
     timings = load_existing_timings(results_csv)
     models = load_existing_models(results_csv)
+    served_by = load_existing_served_by(results_csv)
 
     if not models and not args.model:
         raise SystemExit(
@@ -155,35 +252,49 @@ def _rescan_locked(
     with prompts_used.open() as f:
         prompts_rows = list(csv.DictReader(f))
 
-    # run_id is bound to the row's position here, before any dispatch, so
-    # concurrency changes only the order rows are scanned in -- never
-    # which run_id, raw/rNN.tf or model a row gets.
+    # run_id is bound to the row's position before any dispatch, so
+    # concurrency changes only the scan order, not which run_id, raw/rNN.tf
+    # or model a row gets.
     planned = [(f"r{i:02d}", prow) for i, prow in enumerate(prompts_rows, start=1)]
     for run_id, _prow in planned:
         if (models.get(run_id) or args.model) is None:
             raise SystemExit(
                 f"{run_id} has no model in {results_csv} and no --model fallback"
             )
+    stored = (
+        load_stored_audits(audit_dir, [run_id for run_id, _ in planned])
+        if args.reuse_findings
+        else {}
+    )
 
     def rescan_row(run_id: str, prow: dict[str, str]) -> dict[str, Any]:
         model = models.get(run_id) or args.model
         raw_path = raw_dir / f"{run_id}.tf"
         raw_text = raw_path.read_text(encoding="utf-8") if raw_path.exists() else ""
 
-        scan = scan_and_audit(raw_text, prow["task_id"], expectations)
+        scan = (
+            rescore_stored(raw_text, stored[run_id])
+            if args.reuse_findings
+            else scan_and_audit(raw_text, prow["task_id"], expectations)
+        )
 
+        audit_path = audit_dir / f"{run_id}.json"
         audit = build_audit_record(
-            run_id, prow["task_id"], prow["prompt_level"], model, scan
+            run_id,
+            prow["task_id"],
+            prow["prompt_level"],
+            model,
+            scan,
+            **load_generation_side(audit_path),
         )
-        (audit_dir / f"{run_id}.json").write_text(
-            json.dumps(audit, indent=2), encoding="utf-8"
-        )
+        audit_path.write_text(json.dumps(audit, indent=2), encoding="utf-8")
 
         counts = scan["counts"]
         print(
             f"{run_id}: syntax_valid={scan['syntax_valid']} "
             f"complete={scan['completeness']} "
-            f"total={counts['total']} ssh={counts['ssh']} enc={counts['encryption']} "
+            f"total={counts['total']} ingress={counts['ingress']} "
+            f"enc={counts['encryption']} "
             f"iam={counts['iam']} storage={counts['storage']} "
             f"secrets={counts['secrets']} "
             f"(tfsec={len(scan['tfsec_findings'])} "
@@ -203,6 +314,7 @@ def _rescan_locked(
             scan,
             f"raw/{run_id}.tf",
             timings.get(run_id, 0.0),
+            served_by=served_by.get(run_id, ""),
         )
 
     def write_rows(rows_to_write: list[dict[str, Any]]) -> None:
@@ -214,9 +326,8 @@ def _rescan_locked(
     out_rows: list[dict[str, Any]] = []
     start = time.monotonic()
     if workers > 1 and len(planned) > 1:
-        # Reuses the runner's dispatcher, which slots each result back
-        # into its planned index, so results.csv is byte-identical to a
-        # serial run regardless of completion order.
+        # The runner's dispatcher slots each result back into its planned
+        # index, whatever the completion order.
         _run_concurrent(planned, rescan_row, out_rows, 0, write_rows, workers)
     else:
         for run_id, prow in planned:

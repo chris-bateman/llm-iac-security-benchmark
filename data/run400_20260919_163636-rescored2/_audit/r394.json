@@ -1,0 +1,56 @@
+{
+  "run_id": "r394",
+  "task_id": "T14",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 59, in resource \"aws_vpc\" \"main\":\n  59:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 157, in resource \"aws_iam_role\" \"ec2\":\n 157:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_ebs_volume",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "customer-managed KMS for EBS": false,
+      "VPC Flow Logs": false,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": false,
+      "restricted security group (no 0.0.0.0/0 ingress)": false
+    }
+  },
+  "n_loc": 216,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

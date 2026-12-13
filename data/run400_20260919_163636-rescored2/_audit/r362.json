@@ -1,0 +1,56 @@
+{
+  "run_id": "r362",
+  "task_id": "T14",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 417, in resource \"aws_instance\" \"sim_instance\":\n 417:   instance_tags = {\n\nAn argument named \"instance_tags\" is not expected here.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_iam_role"
+    ],
+    "core_missing": [
+      "aws_ebs_volume"
+    ],
+    "features": {
+      "customer-managed KMS for EBS": true,
+      "VPC Flow Logs": false,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": false,
+      "restricted security group (no 0.0.0.0/0 ingress)": true
+    }
+  },
+  "n_loc": 342,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

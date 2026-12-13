@@ -1,0 +1,53 @@
+{
+  "run_id": "r167",
+  "task_id": "T03",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 74, in resource \"aws_db_instance\" \"rds_instance\":\n  74:   name                 = \"rds_database\"\n\nAn argument named \"name\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": false,
+      "SSL/TLS enforced": false,
+      "private subnet placement": false,
+      "restrictive security group": true,
+      "automated backups": false,
+      "deletion protection": false,
+      "no hard-coded password": true
+    }
+  },
+  "n_loc": 78,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

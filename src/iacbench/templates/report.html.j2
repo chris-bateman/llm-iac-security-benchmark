@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>iacbench report — {{ report.run_directory }}</title>
+<title>iacbench report: {{ report.run_directory }}</title>
 <style>
   :root {
     color-scheme: light;
@@ -128,8 +128,8 @@
   .sig { color: var(--text-primary); font-weight: 700; }
   .sig::after { content: " *"; }
   .nosig { color: var(--text-muted); }
-  /* Key for the asterisk above. Deliberately not .sig -- that class's
-     ::after would append a second asterisk to the legend itself. */
+  /* Key for the asterisk above. It does not use .sig, whose ::after
+     would add a second asterisk to the legend. */
   .stats-legend {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 11.5px; color: var(--text-secondary); margin: -4px 0 16px;
@@ -243,7 +243,7 @@
       <thead>
         <tr>
           <th>Model</th><th>Prompt level</th><th class="num">Runs</th><th class="num">Syntax valid %</th>
-          <th class="num">Violations (mean)</th><th class="num">SSH</th><th class="num">Encryption</th>
+          <th class="num">Violations (mean)</th><th class="num">Ingress</th><th class="num">Encryption</th>
           <th class="num">IAM</th><th class="num">Storage</th><th class="num">Secrets</th><th class="num">Completeness</th>
         </tr>
       </thead>
@@ -255,7 +255,7 @@
           <td class="num">{{ cell.n_runs }}</td>
           <td class="num">{{ "%.0f"|format(cell.syntax_valid_rate * 100) }}%</td>
           <td class="num">{{ "%.2f"|format(cell.violations_total_mean) if cell.violations_total_mean is not none else "–" }}</td>
-          <td class="num">{{ "%.2f"|format(cell.violations_ssh_mean) if cell.violations_ssh_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_ingress_mean) if cell.violations_ingress_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_encryption_mean) if cell.violations_encryption_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_iam_mean) if cell.violations_iam_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_storage_mean) if cell.violations_storage_mean is not none else "–" }}</td>
@@ -283,7 +283,7 @@
       {% if pt.method == "two_way_anova" %}
         <span class="badge badge-anova">Two-way ANOVA (Type II)</span>
         <span class="muted" style="margin-left:8px;">
-          assumptions met — Shapiro-Wilk normal, Levene p={{ "%.3f"|format(outcome.assumptions.levene_p_value) if outcome.assumptions.levene_p_value is not none else "n/a" }}
+          assumptions met: Shapiro-Wilk normal, Levene p={{ "%.3f"|format(outcome.assumptions.levene_p_value) if outcome.assumptions.levene_p_value is not none else "n/a" }}
         </span>
         <div class="table-scroll" style="margin-top:8px;">
           <table>
@@ -314,7 +314,7 @@
           {{ pt.fallback_reason or outcome.assumptions.fallback_reason }}
         </span>
         <div class="muted" style="font-size:11.5px; margin-top:4px;">
-          Assumption checks — normality (Shapiro-Wilk, every cell):
+          Assumption checks. Normality (Shapiro-Wilk, every cell):
           {{ "met" if outcome.assumptions.shapiro_all_normal else "not met" }};
           equal variance (Brown-Forsythe, median-centred):
           {% if outcome.assumptions.levene_p_value is not none %}
@@ -327,7 +327,7 @@
         </div>
         <div class="table-scroll" style="margin-top:8px;">
           <table>
-            <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">ε²</th><th class="num">groups</th></tr></thead>
+            <thead><tr><th>Factor</th><th class="num">H</th><th class="num">p</th><th class="num">&eta;&sup2;<sub>H</sub></th><th class="num">groups</th></tr></thead>
             <tbody>
               {% for factor_key in ["model", "prompt_level"] %}
                 {% set kw = pt[factor_key] %}
@@ -336,7 +336,7 @@
                   <td>{{ factor_key }}</td>
                   <td class="num">{{ "%.2f"|format(kw.h_statistic) }}</td>
                   <td class="num {{ 'sig' if kw.p_value < alpha else 'nosig' }}">{{ "%.4f"|format(kw.p_value) }}</td>
-                  <td class="num">{{ "%.3f"|format(kw.epsilon_squared) }}</td>
+                  <td class="num">{{ "%.3f"|format(kw.eta_squared_h) }}</td>
                   <td class="num">{{ kw.n_groups }}</td>
                 </tr>
                 {% endif %}
@@ -348,7 +348,7 @@
 
       {% if outcome.posthoc %}
         {% for factor_key, ph in outcome.posthoc.items() %}
-        <h3>Post-hoc — {{ factor_key }} ({{ ph.method }})</h3>
+        <h3>Post-hoc: {{ factor_key }} ({{ ph.method }})</h3>
         <div class="table-scroll">
           <table>
             {% if ph.method == "tukey_hsd" %}

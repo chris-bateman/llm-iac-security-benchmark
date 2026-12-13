@@ -1,0 +1,71 @@
+{
+  "run_id": "r67",
+  "task_id": "T07",
+  "prompt_level": "L4",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T07",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_iam_role",
+      "aws_iam_role_policy|aws_iam_role_policy_attachment|aws_iam_policy_attachment"
+    ],
+    "core_missing": [],
+    "features": {
+      "explicit S3 ARN scoping (no wildcard resource)": false,
+      "condition block": true,
+      "permission boundary": false,
+      "external-id on trust": false
+    }
+  },
+  "n_loc": 130,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 0,
+    "merged": 1
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource 'bdbe00c9-7e06-429a-9219-8c550eda2e2c/*'",
+      "resource": "data.aws_iam_policy_document.s3_read",
+      "location": "/tmp/iacbench_tfsec_kfmljaaq/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.s3_read",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource 'bdbe00c9-7e06-429a-9219-8c550eda2e2c/*'",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

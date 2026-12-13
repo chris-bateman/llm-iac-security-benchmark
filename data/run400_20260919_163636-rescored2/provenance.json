@@ -1,0 +1,72 @@
+[
+  {
+    "collected_at": "2026-09-19T06:37:11+00:00",
+    "provider": "openrouter",
+    "model": "anthropic/claude-sonnet-5",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": false
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  },
+  {
+    "collected_at": "2026-09-19T07:03:54+00:00",
+    "provider": "openrouter",
+    "model": "google/gemini-3.6-flash",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": false
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  },
+  {
+    "collected_at": "2026-09-19T07:18:17+00:00",
+    "provider": "openrouter",
+    "model": "meta-llama/llama-4-scout",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": false
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  },
+  {
+    "collected_at": "2026-09-19T07:36:11+00:00",
+    "provider": "openrouter",
+    "model": "openai/gpt-5.3-codex",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": false
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  },
+  {
+    "collected_at": "2026-09-19T07:48:48+00:00",
+    "provider": "openrouter",
+    "model": "qwen/qwen3-coder-next",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": false
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  }
+]

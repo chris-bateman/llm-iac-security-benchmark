@@ -1,0 +1,56 @@
+{
+  "run_id": "r137",
+  "task_id": "T19",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_security_group.alb\n  aws_security_group.ecs_tasks\n  aws_security_group.rds\n\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": true,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": true,
+      "RDS KMS encryption": true,
+      "RDS multi-AZ": true,
+      "RDS automated backups": false,
+      "VPC Flow Logs": false
+    }
+  },
+  "n_loc": 557,
+  "n_resources": 38,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,439 @@
+{
+  "run_id": "r126",
+  "task_id": "T16",
+  "prompt_level": "L1",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": false,
+      "CloudFront access logging": false,
+      "TLS 1.2 minimum": false,
+      "S3 server-side encryption": false
+    }
+  },
+  "n_loc": 84,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 7,
+    "checkov": 14,
+    "merged": 14
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-enable-logging",
+      "avd_id": "AVD-AWS-0010",
+      "severity": "MEDIUM",
+      "description": "Distribution does not have logging enabled.",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-enable-waf",
+      "avd_id": "AVD-AWS-0011",
+      "severity": "HIGH",
+      "description": "Distribution does not utilise a WAF.",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-use-secure-tls-policy",
+      "avd_id": "AVD-AWS-0013",
+      "severity": "HIGH",
+      "description": "Distribution allows unencrypted communications.",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-encryption",
+      "avd_id": "AVD-AWS-0088",
+      "severity": "HIGH",
+      "description": "Bucket does not have encryption enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have logging enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-versioning",
+      "avd_id": "AVD-AWS-0090",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have versioning enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/tmp/iacbench_tfsec_bam_czz7/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_68",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "CloudFront Distribution should have WAF enabled",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_174",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Verify CloudFront Distribution Viewer Certificate is using TLS v1.2 or higher",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_86",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudFront distribution has Access Logging enabled",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_310",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudFront distributions should have origin failover configured",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_374",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS CloudFront web distribution has geo restriction enabled",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_47",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS CloudFront attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_42",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS CloudFront distribution uses custom SSL certificate",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_32",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudFront distribution has a response headers policy attached",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_145",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 buckets are encrypted with KMS by default",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_18",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the S3 bucket has access logging enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_21",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure all data stored in the S3 bucket have versioning enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "resource": "aws_s3_bucket.private_bucket",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-enable-logging",
+      "avd_id": "AVD-AWS-0010",
+      "severity": "MEDIUM",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Distribution does not have logging enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_86"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-enable-waf",
+      "avd_id": "AVD-AWS-0011",
+      "severity": "HIGH",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Distribution does not utilise a WAF.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_68"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudfront-use-secure-tls-policy",
+      "avd_id": "AVD-AWS-0013",
+      "severity": "HIGH",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Distribution allows unencrypted communications.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_174"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-encryption",
+      "avd_id": "AVD-AWS-0088",
+      "severity": "HIGH",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Bucket does not have encryption enabled",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-s3-encryption-customer-key"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_145"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Bucket does not have logging enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_18"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-versioning",
+      "avd_id": "AVD-AWS-0090",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Bucket does not have versioning enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_21"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_32",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Ensure CloudFront distribution has a response headers policy attached",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_42",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Ensure AWS CloudFront distribution uses custom SSL certificate",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_47",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Ensure AWS CloudFront attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.private_bucket",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_310",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Ensure CloudFront distributions should have origin failover configured",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_374",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudfront_distribution.s3_distribution",
+      "description": "Ensure AWS CloudFront web distribution has geo restriction enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

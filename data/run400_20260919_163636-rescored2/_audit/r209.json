@@ -1,0 +1,54 @@
+{
+  "run_id": "r209",
+  "task_id": "T17",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 19, in resource \"aws_eks_cluster\" \"example\":\n  19:   oidc_identity_providers {\n\nBlocks of type \"oidc_identity_providers\" are not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": false,
+      "control-plane audit logging": false,
+      "private API endpoint": false,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 125,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

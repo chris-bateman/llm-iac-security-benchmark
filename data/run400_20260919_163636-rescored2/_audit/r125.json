@@ -1,0 +1,74 @@
+{
+  "run_id": "r125",
+  "task_id": "T15",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_iam_role.rds_enhanced_monitoring_role,\n  on main.tf line 227, in resource \"aws_iam_role\" \"rds_enhanced_monitoring_role\":\n 227:   managed_policy_arns = [\n 228:     \"arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole\"\n 229:   ]\n\nmanaged_policy_arns is deprecated. Use the aws_iam_role_policy_attachment\nresource instead. If Terraform should exclusively manage all managed policy\nattachments (the current behavior of this argument), use the\naws_iam_role_policy_attachments_exclusive resource as well.\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 228,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 1,
+    "merged": 1
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.db_credentials",
+      "location": "/main.tf",
+      "category": "secrets"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.db_credentials",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    }
+  ]
+}

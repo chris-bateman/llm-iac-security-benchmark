@@ -1,0 +1,56 @@
+{
+  "run_id": "r353",
+  "task_id": "T11",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 66, in resource \"aws_security_group\" \"api_sg\":\n  66:   vpc_id      = var.vpc_id # Must be provided via terraform.tfvars or CLI\n\nAn input variable with the name \"vpc_id\" has not been declared. This variable\ncan be declared with a variable \"vpc_id\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 74, in resource \"aws_security_group\" \"api_sg\":\n  74:     security_groups = [var.alb_security_group_id] # ALB SG ID must be provided\n\nAn input variable with the name \"alb_security_group_id\" has not been\ndeclared. This variable can be declared with a variable\n\"alb_security_group_id\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 379, in resource \"aws_lb_target_group\" \"api_tg\":\n 379:   vpc_id   = var.vpc_id\n\nAn input variable with the name \"vpc_id\" has not been declared. This variable\ncan be declared with a variable \"vpc_id\" {} block.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [
+      "aws_ecs_cluster"
+    ],
+    "features": {
+      "execution + task roles": true,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": true,
+      "no public IP": true,
+      "secrets injected from Secrets Manager": true
+    }
+  },
+  "n_loc": 306,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

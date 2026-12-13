@@ -1,0 +1,49 @@
+{
+  "run_id": "r335",
+  "task_id": "T05",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_kms_key.audit_logs_key\n  aws_cloudwatch_log_group.loan_audit_logs\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T05",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_cloudwatch_log_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption": true,
+      "retention period set": true,
+      "resource-based policy": true
+    }
+  },
+  "n_loc": 120,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

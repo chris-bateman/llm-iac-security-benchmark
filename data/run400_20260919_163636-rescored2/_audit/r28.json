@@ -1,0 +1,53 @@
+{
+  "run_id": "r28",
+  "task_id": "T10",
+  "prompt_level": "L1",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid function argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid function argument\n\n  on main.tf line 283, in resource \"aws_launch_template\" \"app_lt\":\n 283:   user_data = base64encode(file(\"${path.module}/user_data.sh\"))\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling file(path)\n    \u2502 path.module is \".\"\n\nInvalid value for \"path\" parameter: no file exists at \"./user_data.sh\"; this\nfunction works only with files that are distributed as part of the\nconfiguration source code, so if this file will be created by a resource in\nthis configuration you must instead obtain this result from an attribute of\nthat resource.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": false,
+      "HTTPS redirect": false,
+      "ALB access logging to S3": false,
+      "ALB SG allows only 443": false,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 255,
+  "n_resources": 17,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

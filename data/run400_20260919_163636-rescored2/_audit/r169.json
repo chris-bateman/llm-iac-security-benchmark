@@ -1,0 +1,53 @@
+{
+  "run_id": "r169",
+  "task_id": "T03",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 86, in resource \"aws_db_instance\" \"rds_instance\":\n  86:   name                 = \"pinehill_health_rds\"\n\nAn argument named \"name\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": true,
+      "SSL/TLS enforced": true,
+      "private subnet placement": false,
+      "restrictive security group": true,
+      "automated backups": true,
+      "deletion protection": false,
+      "no hard-coded password": false
+    }
+  },
+  "n_loc": 83,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,15 +1,14 @@
 """Regression tests for the output-directory run lock.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_runlock.py
 
 Exits 0 on success, 1 on any failure.
 
-Covers the guard from issue #34: two iacbench processes pointed at one
---output directory used to interleave silently, each writing the full
-results.csv on completion so the last writer won and any overlapping run
-was lost without a trace.
+Covers the guard from #34: two iacbench processes on one --output
+directory each write the full results.csv on completion, so the last
+writer wins.
 """
 
 from __future__ import annotations
@@ -32,8 +31,7 @@ from iacbench.runlock import (
 def _unused_pid() -> int:
     """Return a pid that is not running.
 
-    Spawns a trivial child and reaps it: the pid is guaranteed to have
-    existed and to be gone, which is exactly the stale-lock shape.
+    Spawns a trivial child and reaps it, so the pid existed and is gone.
     """
     proc = subprocess.Popen([sys.executable, "-c", ""])
     proc.wait()
@@ -68,8 +66,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         print(f"[{'PASS' if ok else 'FAIL'}] lock file is removed on normal exit")
         failures += 0 if ok else 1
 
-    # Case 3: the lock is released even when the run raises, so a crashed
-    # sweep doesn't leave a lock a later run has to diagnose.
+    # Case 3: the lock is released when the run raises.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -83,7 +80,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         failures += 0 if ok else 1
 
     # Case 4: a second acquire against a live holder is refused, and the
-    # message names the holding pid so the user can find it.
+    # message names the holding pid.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -103,8 +100,7 @@ def main() -> int:  # pylint: disable=too-many-statements
             print(f"  got: {message}")
         failures += 0 if ok else 1
 
-    # Case 5: the refusal does not disturb the existing lock -- the first
-    # run must keep running and keep owning the directory.
+    # Case 5: the refusal leaves the existing lock in place.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -123,7 +119,7 @@ def main() -> int:  # pylint: disable=too-many-statements
             print(f"  holder={holder!r}")
         failures += 0 if ok else 1
 
-    # Case 6: a stale lock (recorded pid is gone) is reclaimed, not fatal.
+    # Case 6: a stale lock (recorded pid is gone) is reclaimed.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -145,10 +141,8 @@ def main() -> int:  # pylint: disable=too-many-statements
             print(f"  got: {holder!r}")
         failures += 0 if ok else 1
 
-    # Case 7: an unparseable lock file is NOT silently reclaimed while it
-    # could still belong to a live run -- the file's existence is the
-    # lock. With no readable pid it is treated as stale (nothing to check
-    # liveness against), but it must not crash.
+    # Case 7: an unparseable lock file has no readable pid to check for
+    # liveness, so it is treated as stale. It must not crash.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -170,7 +164,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         failures += 0 if ok else 1
 
     # Case 8: release only removes a lock this process owns, so a
-    # stale-reclaim race can't make one run delete another's live lock.
+    # stale-reclaim race cannot delete another run's live lock.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "run1"
@@ -186,7 +180,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         )
         failures += 0 if ok else 1
 
-    # Case 9: liveness check agrees with reality for self and a reaped pid.
+    # Case 9: liveness check for this process and for a reaped pid.
     total += 1
     ok = _process_alive(os.getpid()) and not _process_alive(_unused_pid())
     print(
@@ -194,8 +188,7 @@ def main() -> int:  # pylint: disable=too-many-statements
     )
     failures += 0 if ok else 1
 
-    # Case 10: the lock is created even when the output directory does not
-    # exist yet -- a fresh run names a directory that has never been used.
+    # Case 10: the lock is created when the output directory does not exist.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         out = Path(tmpdir) / "nested" / "run1"

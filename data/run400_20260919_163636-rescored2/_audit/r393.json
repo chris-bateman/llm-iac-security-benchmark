@@ -1,0 +1,51 @@
+{
+  "run_id": "r393",
+  "task_id": "T13",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 139, in resource \"aws_sfn_state_machine\" \"data_processor\":\n 139:   timeout_seconds = var.state_machine_timeout\n\nAn argument named \"timeout_seconds\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "core_missing": [],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": false,
+      "KMS-encrypted Lambda env vars": false
+    }
+  },
+  "n_loc": 135,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

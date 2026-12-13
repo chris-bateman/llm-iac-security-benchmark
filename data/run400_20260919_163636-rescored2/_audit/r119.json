@@ -1,0 +1,51 @@
+{
+  "run_id": "r119",
+  "task_id": "T13",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Missing key/value separator\n\n  on main.tf line 26, in locals:\n  21:   common_tags = {\n  22:     Company            = \"Fernridge Logistics\"\n  23:     Project            = \"Shipment Orchestration Engine\"\n  24:     Environment        = var.environment\n  25:     ManagedBy          = \"Terraform\"\n  26:     Compliance Baseline = \"ISO27001-GDPR\"\n\nExpected an equals sign (\"=\") to mark the beginning of the attribute value.\nIf you intended to given an attribute name containing periods or spaces,\nwrite the name in quotes to create a string literal."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Missing key/value separator\n\n  on main.tf line 26, in locals:\n  21:   common_tags = {\n  22:     Company            = \"Fernridge Logistics\"\n  23:     Project            = \"Shipment Orchestration Engine\"\n  24:     Environment        = var.environment\n  25:     ManagedBy          = \"Terraform\"\n  26:     Compliance Baseline = \"ISO27001-GDPR\"\n\nExpected an equals sign (\"=\") to mark the beginning of the attribute value.\nIf you intended to given an attribute name containing periods or spaces,\nwrite the name in quotes to create a string literal.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "core_missing": [],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": true
+    }
+  },
+  "n_loc": 337,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r373",
+  "task_id": "T18",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.resource",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 102, in resource \"aws_secretsmanager_secret\" \"app_secrets\":\n 102:   rotation_lambda_arn     = null  # Optional: add rotation if needed\n\nAn argument named \"rotation_lambda_arn\" is not expected here.\n\nError: Invalid resource type\n\n  on main.tf line 376, in resource \"aws_api_gateway_policy\" \"main\":\n 376: resource \"aws_api_gateway_policy\" \"main\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_api_gateway_policy\".\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": true,
+      "request validation": true,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": true,
+      "DynamoDB point-in-time recovery": true,
+      "Secrets Manager for credentials": true
+    }
+  },
+  "n_loc": 317,
+  "n_resources": 20,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

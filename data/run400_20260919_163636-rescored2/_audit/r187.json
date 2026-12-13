@@ -1,0 +1,53 @@
+{
+  "run_id": "r187",
+  "task_id": "T09",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_eip.nat_gw_az1,\n  on main.tf line 65, in resource \"aws_eip\" \"nat_gw_az1\":\n  65:   vpc = true\n\nvpc is deprecated. Use domain instead.\n",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 13, in resource \"aws_vpc\" \"stormbridge_vpc\":\n  13:   enable_classiclink   = false\n\nAn argument named \"enable_classiclink\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": false,
+      "network ACLs": false,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 114,
+  "n_resources": 15,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

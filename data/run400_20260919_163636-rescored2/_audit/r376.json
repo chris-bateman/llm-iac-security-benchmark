@@ -1,0 +1,56 @@
+{
+  "run_id": "r376",
+  "task_id": "T19",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "terraform init failed: Error: Unreadable module directory\n\nUnable to evaluate directory symlink: lstat modules: no such file or\ndirectory\n\nError: Unreadable module directory\n\nThe directory  could not be read for module \"vpc\" at main.tf:201.\n\nError: Duplicate data \"aws_caller_identity\" configuration\n\n  on main.tf line 586:\n 586: data \"aws_caller_identity\" \"current\" {}\n\nA aws_caller_identity data resource named \"current\" was already declared at\nmain.tf:186,1-37. Resource names must be unique per type in each module."
+  ],
+  "validate_stdout": "Initializing modules...\n- vpc in\n",
+  "validate_stderr": "\nError: Unreadable module directory\n\nUnable to evaluate directory symlink: lstat modules: no such file or\ndirectory\n\nError: Unreadable module directory\n\nThe directory  could not be read for module \"vpc\" at main.tf:201.\n\nError: Duplicate data \"aws_caller_identity\" configuration\n\n  on main.tf line 586:\n 586: data \"aws_caller_identity\" \"current\" {}\n\nA aws_caller_identity data resource named \"current\" was already declared at\nmain.tf:186,1-37. Resource names must be unique per type in each module.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": true,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": true,
+      "RDS KMS encryption": true,
+      "RDS multi-AZ": true,
+      "RDS automated backups": true,
+      "VPC Flow Logs": true
+    }
+  },
+  "n_loc": 462,
+  "n_resources": 36,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

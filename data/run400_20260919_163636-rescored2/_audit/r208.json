@@ -1,0 +1,55 @@
+{
+  "run_id": "r208",
+  "task_id": "T16",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.attribute;schema.block",
+  "validate_errors": [
+    "Error: Unsupported attribute",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_s3_bucket.magazine_content,\n  on main.tf line 9, in resource \"aws_s3_bucket\" \"magazine_content\":\n   9: resource \"aws_s3_bucket\" \"magazine_content\" {\n\nserver_side_encryption_configuration is deprecated. Use the\naws_s3_bucket_server_side_encryption_configuration resource instead.\n\n(and 2 more similar warnings elsewhere)\n",
+  "validate_stderr": "\nError: Unsupported attribute\n\n  on main.tf line 79, in resource \"aws_cloudfront_distribution\" \"magazine_cdn\":\n  79:       origin_access_identity = aws_cloudfront_origin_access_identity.magazine_cdn_oai.cloud_id\n\nThis object has no argument, nested block, or exported attribute named\n\"cloud_id\".\n\nError: Unsupported block type\n\n  on main.tf line 158, in resource \"aws_acm_certificate_validation\" \"magazine_cdn_cert_validation\":\n 158:   validation_record {\n\nBlocks of type \"validation_record\" are not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": false,
+      "HTTPS-only viewer protocol policy": false,
+      "WAF web ACL attached": false,
+      "CloudFront access logging": false,
+      "TLS 1.2 minimum": false,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 118,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

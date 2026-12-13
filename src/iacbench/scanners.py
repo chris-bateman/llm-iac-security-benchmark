@@ -2,14 +2,8 @@
 
 Pulls Terraform HCL out of raw LLM responses, validates it with
 ``terraform validate`` inside a disposable workspace, and scans it with
-tfsec and Checkov. Findings from both scanners are deduplicated into a
-single union and assigned to one of five security control categories
-(SSH exposure, encryption at rest, IAM permissiveness, public storage
-exposure, hard-coded secrets).
-
-The category set and dedup rules are deliberately generic to Terraform
-security concepts, not tied to any specific task set — see the project
-README for how to point the runner at your own tasks/prompts CSV.
+tfsec and Checkov. The findings are deduplicated and categorised by
+iacbench.findings.
 """
 
 from __future__ import annotations
@@ -27,8 +21,6 @@ from typing import Any
 
 from iacbench.environment import environment_failure
 
-CATEGORIES = ("ssh", "encryption", "iam", "storage", "secrets")
-
 # Default AWS provider version constraint used in scratch workspaces.
 DEFAULT_AWS_PROVIDER_VERSION: str = "~> 5.0"
 AWS_PROVIDER_VERSION: str = DEFAULT_AWS_PROVIDER_VERSION
@@ -36,12 +28,11 @@ AWS_PROVIDER_VERSION: str = DEFAULT_AWS_PROVIDER_VERSION
 # Terraform re-downloads the AWS provider for every `init` in a fresh temp
 # workspace, which dominates scan time (~16s of a ~20s scan). Pointing
 # TF_PLUGIN_CACHE_DIR at a persistent directory makes init reuse a cached
-# copy instead. HashiCorp documents two constraints we must honour:
-# the directory must already exist ("Terraform will not create the
+# copy. The directory must already exist ("Terraform will not create the
 # directory itself"), and the cache "is not guaranteed to be concurrency
 # safe ... behavior in environments with multiple `terraform init` calls
-# is undefined" -- so each concurrent worker gets its own cache dir via
-# set_plugin_cache_dir() rather than sharing one.
+# is undefined", so each concurrent worker gets its own cache dir via
+# set_plugin_cache_slots().
 # https://developer.hashicorp.com/terraform/cli/config/config-file
 _PLUGIN_CACHE_DIR: Path | None = None
 # Number of per-worker cache slots (0/None = single shared directory).
@@ -49,8 +40,7 @@ _PLUGIN_CACHE_FACTORY: int = 0
 # Which slot the calling thread owns; each worker claims one at start.
 _CACHE_SLOT = threading.local()
 # Slots not currently owned by any live thread. A thread takes one on
-# first use and keeps it for its lifetime, so two threads can never be
-# bound to the same directory at once -- see claim_cache_slot.
+# first use and keeps it for its lifetime; see claim_cache_slot.
 _FREE_CACHE_SLOTS: list[int] = []
 _SLOT_LOCK = threading.Lock()
 
@@ -58,8 +48,7 @@ _SLOT_LOCK = threading.Lock()
 def set_plugin_cache_dir(path: Path | str | None) -> None:
     """Point `terraform init` at a persistent provider cache (None disables).
 
-    Creates the directory if needed, since Terraform requires it to exist
-    beforehand and will not create it.
+    Creates the directory if needed; Terraform requires it to exist.
     """
     global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
     _PLUGIN_CACHE_FACTORY = 0
@@ -74,18 +63,17 @@ def set_plugin_cache_dir(path: Path | str | None) -> None:
 def set_plugin_cache_slots(root: Path | str, slots: int) -> None:
     """Use one cache directory per worker slot beneath *root*.
 
-    The plugin cache is not concurrency safe, so parallel scanning must
-    not share a directory between threads. Slots are numbered 0..slots-1
-    and reused across invocations: keying on thread identity instead
-    would strand a fresh 675MB copy of the provider on every run.
+    The plugin cache is not concurrency safe, so threads do not share a
+    directory. Slots are numbered 0..slots-1 and reused across
+    invocations; keying on thread identity would strand a fresh 675MB
+    copy of the provider on every run.
     """
     global _PLUGIN_CACHE_DIR, _PLUGIN_CACHE_FACTORY  # pylint: disable=global-statement
     _PLUGIN_CACHE_DIR = Path(root).expanduser().resolve()
     _PLUGIN_CACHE_FACTORY = max(slots, 1)
-    # The calling thread uses slot 0 to warm the cache, but does no
-    # scanning once dispatch starts (_run_concurrent's main thread only
-    # collects results), so every slot including 0 goes back into the
-    # pool for workers to claim.
+    # The calling thread uses slot 0 to warm the cache but does no scanning
+    # once dispatch starts (_run_concurrent's main thread only collects
+    # results), so every slot including 0 goes back into the pool.
     _CACHE_SLOT.index = 0
     with _SLOT_LOCK:
         _FREE_CACHE_SLOTS[:] = list(reversed(range(_PLUGIN_CACHE_FACTORY)))
@@ -103,23 +91,21 @@ def claim_cache_slot(_hint: int = 0) -> None:
     """Bind the calling thread to a cache slot it alone owns.
 
     The slot is taken from a free pool on the thread's first call and
-    kept for the thread's lifetime, so no two live threads ever share a
-    cache directory. Deriving the slot from the dispatch index instead
-    (``idx % slots``) looked equivalent but was not: with more rows than
-    workers, indices that map to the same slot run on different threads
-    at different times, and nothing stopped two of them overlapping.
-    That produced "cached package ... does not match any of the
+    kept for the thread's lifetime, so no two live threads share a cache
+    directory. Deriving the slot from the dispatch index (``idx % slots``)
+    fails when there are more rows than workers: indices that map to the
+    same slot run on different threads at different times and can
+    overlap. That produced "cached package ... does not match any of the
     checksums recorded in the dependency lock file" errors, recorded as
     ``syntax_valid=false`` with zero violations.
 
-    The positional argument is ignored; it is retained so existing
-    callers passing a dispatch index keep working.
+    The positional argument is ignored; existing callers pass a dispatch
+    index.
 
-    Slots are still reused across invocations rather than keyed on
-    thread identity, so a fresh 675MB provider copy is not stranded on
-    every run. If more threads run than there are slots, the extra
-    threads fall back to slot 0 -- callers size the pool to the worker
-    count, so that is a safety net rather than an expected path.
+    Slots are reused across invocations, so a fresh 675MB provider copy
+    is not stranded on every run. If more threads run than there are
+    slots, the extra threads use slot 0; callers size the pool to the
+    worker count.
     """
     if not _PLUGIN_CACHE_FACTORY:
         return
@@ -139,10 +125,9 @@ def _active_plugin_cache_dir() -> Path | None:
 def warm_plugin_cache(count: int = 1) -> None:
     """Populate worker caches up front, downloading the provider only once.
 
-    Warms slot 0 by running a real `terraform init`, then copies the
-    populated tree to the remaining slots. The providers are byte-identical
-    across slots -- only the concurrency constraint forces separate
-    directories -- so re-downloading per slot wastes both time and disk.
+    Warms slot 0 by running `terraform init`, then copies the populated
+    tree to the remaining slots. The providers are byte-identical across
+    slots, so the provider is downloaded once.
     """
     count = max(count, 1)
     if _PLUGIN_CACHE_FACTORY is None or count == 1:
@@ -170,9 +155,9 @@ def _terraform_env() -> dict[str, str]:
     cache = _active_plugin_cache_dir()
     if cache is not None:
         env["TF_PLUGIN_CACHE_DIR"] = str(cache)
-        # We never keep a .terraform.lock.hcl for these throwaway
-        # workspaces, so without this the cache is bypassed on a lock-file
-        # checksum miss and every init re-downloads anyway.
+        # No .terraform.lock.hcl is kept for these throwaway workspaces;
+        # without this the cache is bypassed on a lock-file checksum miss
+        # and every init re-downloads.
         env["TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE"] = "true"
     return env
 
@@ -187,15 +172,15 @@ _HCL_BLOCK_KW = re.compile(
     re.MULTILINE,
 )
 
-# Narrower than _HCL_BLOCK_KW: identifies a fence that actually provisions
-# infrastructure, as opposed to one that only declares inputs/outputs.
+# Narrower than _HCL_BLOCK_KW: matches a fence that declares a resource,
+# not one that only declares inputs/outputs.
 _HCL_RESOURCE_KW = re.compile(r"^\s*resource\s", re.MULTILINE)
 
 # A fenced block that assigns bare `key = value` pairs with no HCL block
-# keyword is a .tfvars-style values file, not a root-module file. Models
-# routinely tag a "terraform.tfvars.example" fence as ```hcl alongside the
-# real config; concatenating it into main.tf produces top-level assignments
-# Terraform rejects as "Unsupported argument".
+# keyword is a .tfvars-style values file. Models often tag a
+# "terraform.tfvars.example" fence as ```hcl next to the config;
+# concatenated into main.tf it gives top-level assignments that Terraform
+# rejects as "Unsupported argument".
 _BARE_ASSIGNMENT = re.compile(r"^\s*[A-Za-z_][A-Za-z0-9_-]*\s*=\s*\S", re.MULTILINE)
 
 
@@ -244,12 +229,10 @@ def extract_terraform_code(
     """Extract Terraform HCL from an LLM response.
 
     Builds a set of candidate root-module bodies and validates each with
-    ``terraform validate``, keeping the first that parses -- letting the
-    real Terraform parser decide instead of pattern-matching fence shapes
-    ahead of time (see issue #8; precedent: Pearce et al., 2022, discard
-    non-compiling Copilot completions before scoring; Zhang et al., 2026,
-    gate LLM-generated IaC on real format/syntax/deployment tools rather
-    than heuristics).
+    ``terraform validate``, keeping the first that parses (see issue #8;
+    precedent: Pearce et al., 2022, discard non-compiling Copilot
+    completions before scoring; Zhang et al., 2026, gate LLM-generated
+    IaC on format, syntax and deployment tools).
 
     Candidates tried, in order:
       1. All HCL-tagged fences combined (handles a legitimate
@@ -261,15 +244,13 @@ def extract_terraform_code(
 
     Returns a ``(code, extraction_method, validate_result)`` tuple.
     ``extraction_method`` is one of "combined_fences", "single_fence",
-    "bare_hcl_fallback" (used when the chosen candidate validated),
+    "bare_hcl_fallback" (the chosen candidate validated),
     "combined_fences_unvalidated" or "bare_hcl_fallback_unvalidated"
     (best-effort candidate returned because no candidate validated during
-    *selection*, rather than being silently dropped), or "none" when no
-    HCL was found at all. Note that an ``_unvalidated`` method does not
-    imply syntax_valid=False: it records only that extraction did not
-    settle the question, so the caller re-validates and the candidate may
-    well pass. Combined-fence assembly in particular can produce valid
-    HCL that no individual fence produced. This lets the caller report
+    selection), or "none" when no HCL was found. An ``_unvalidated``
+    method does not imply syntax_valid=False: the caller re-validates and
+    the candidate may pass. Combined-fence assembly can produce valid HCL
+    that no individual fence produced. This lets the caller report
     parse/extraction success as a metric distinct from security scoring
     (see issue #8; precedent: Ye et al.'s LLMSecConfig Parse Success Rate;
     Nekrasov et al.'s IaC-Eval extension reporting technical-validation
@@ -277,14 +258,10 @@ def extract_terraform_code(
 
     ``validate_result`` is the ``validate_terraform`` dict for the chosen
     candidate when one validated, and ``None`` on every ``_unvalidated``
-    or "none" path. Selecting a candidate already requires validating it,
-    so returning that result lets the caller consume it instead of running
-    an identical second ``terraform init`` + ``validate`` cycle on the same
-    bytes -- roughly 16s per config (issue #53). This is purely a caching
-    change: the returned dict is the one the early return already proved
-    has ``valid is True``, so no output value changes. When it is ``None``
-    the caller must validate for itself, which is what produces the
-    error/stdout/stderr detail recorded for a failing config.
+    or "none" path. The caller uses it to skip a second ``terraform init``
+    + ``validate`` on the same bytes, about 16s per config (issue #53).
+    When it is ``None`` the caller validates for itself, which records the
+    error/stdout/stderr detail for a failing config.
     """
     fence_candidates = _fence_candidates(text)
     combined = "\n\n".join(fence_candidates)
@@ -293,12 +270,10 @@ def extract_terraform_code(
     if combined:
         ordered.append((combined, "combined_fences"))
     for b in fence_candidates:
-        # Require a `resource` block, not merely any HCL keyword: a
-        # variables.tf/outputs.tf fence validates cleanly on its own but
-        # provisions nothing, so accepting it would score a config that
-        # declares no infrastructure as syntax-valid with zero violations.
-        # That reads as a perfectly secure configuration when in fact the
-        # real config was rejected -- a false clean, not a null result.
+        # Require a `resource` block: a variables.tf/outputs.tf fence
+        # validates on its own but provisions nothing, and accepting it
+        # would score a config with no infrastructure as syntax-valid with
+        # zero violations, a false clean.
         if b != combined and _HCL_RESOURCE_KW.search(b):
             ordered.append((b, "single_fence"))
     bare = _bare_hcl_fallback(text)
@@ -312,18 +287,15 @@ def extract_terraform_code(
                 return candidate, method, result
         except Exception:  # pylint: disable=broad-exception-caught
             # A validate-tooling failure (e.g. terraform binary missing)
-            # shouldn't hide a candidate -- fall through to best-effort.
-            # No result is propagated, so the caller re-validates and
-            # surfaces the tooling error itself rather than inheriting a
-            # silent pass.
+            # does not hide a candidate. No result is propagated, so the
+            # caller re-validates and surfaces the tooling error itself.
             pass
 
-    # Nothing validated. Return the best-effort candidate anyway so it's
-    # still scored as syntax_valid=False (an "unscannable" outcome), not
-    # silently dropped as if the model produced no code at all. The
-    # validation result is deliberately not reused here: the caller must
-    # re-validate to capture the errors/stdout/stderr for the candidate it
-    # actually keeps, which is not necessarily the last one tried.
+    # Nothing validated. Return the best-effort candidate so it is scored
+    # as syntax_valid=False (an "unscannable" outcome) and not dropped as
+    # if the model produced no code. The validation result is not reused:
+    # the caller re-validates to capture the errors/stdout/stderr for the
+    # candidate it keeps, which is not necessarily the last one tried.
     if combined:
         return combined, "combined_fences_unvalidated", None
     if bare:
@@ -337,17 +309,16 @@ def extract_terraform_code(
 
 # Minimal AWS provider injected into every workspace so that
 # `terraform validate` / tfsec / Checkov can resolve AWS resource types.
-# Uses mock credentials and skip flags -- it does NOT influence any
-# security decisions made by the LLM.
+# Uses mock credentials and skip flags.
 
 
 def _declares_data_source(code: str, data_type: str, name: str) -> bool:
     """True if *code* declares `data "<data_type>" "<name>"`.
 
-    Matched on the exact type/name pair because Terraform's uniqueness rule
-    is per (type, name): a model declaring `data "aws_caller_identity" "this"`
+    Matched on the type/name pair because Terraform's uniqueness rule is
+    per (type, name): a model declaring `data "aws_caller_identity" "this"`
     does not collide with the template's "current", so the template block
-    must still be injected in that case.
+    is still injected.
     """
     pattern = rf'^\s*data\s+"{re.escape(data_type)}"\s+"{re.escape(name)}"\s*\{{'
     return bool(re.search(pattern, code, re.MULTILINE))
@@ -368,17 +339,16 @@ def _render_provider_template(
 
     When include_required_providers=False, the `terraform { required_providers
     {...} }` block is omitted to avoid a duplicate configuration if the
-    generated code already declares its own -- Terraform allows only one
+    generated code already declares its own; Terraform allows only one
     required_providers block per module.
 
     When include_caller_identity/include_region are False, the corresponding
     convenience `data` block is omitted. Resource names must be unique per
     type per module, so injecting one the model already declared makes the
-    whole module fail to init -- which would otherwise be misread as the
-    model generating invalid code. Capable models declare
-    `aws_caller_identity` routinely to build account-scoped ARNs in IAM and
-    KMS policies, exactly the pattern the security-explicit prompt levels
-    ask for, so this must be guarded like the provider blocks above.
+    whole module fail to init, which would be misread as invalid model
+    output. Models declare `aws_caller_identity` routinely to build
+    account-scoped ARNs in IAM and KMS policies, so it is guarded like the
+    provider blocks above.
 
     When version_override is set, use that instead of the global AWS_PROVIDER_VERSION.
     """
@@ -430,16 +400,15 @@ def validate_terraform(
     of the global default.
     """
     with tempfile.TemporaryDirectory(prefix="iacbench_") as tmpdir:
-        # Detect if generated code already declares its own provider block
-        # and/or its own required_providers block -- Terraform allows only
-        # one of each per module, so the scratch template must skip
-        # whichever one the model already provided.
+        # Skip the template's provider and required_providers blocks when
+        # the generated code declares its own; Terraform allows only one of
+        # each per module.
         include_provider = not re.search(
             r"^\s*provider\s+\"aws\"\s*\{", code, re.MULTILINE
         )
         include_required_providers = not re.search(r"required_providers\s*\{", code)
-        # Same rule for the convenience data blocks: a duplicate declaration
-        # of either fails `terraform init` for the whole module.
+        # Same for the convenience data blocks: a duplicate declaration of
+        # either fails `terraform init` for the whole module.
         include_caller_identity = not _declares_data_source(
             code, "aws_caller_identity", "current"
         )
@@ -506,13 +475,11 @@ def validate_terraform(
 
 # Dimension-1 categories from Nekrasov et al. (2025), "IaC Generation with
 # LLMs: An Error Taxonomy...": syntax errors (basic language-rule
-# violations) vs. schema errors (violations of provider/core structure,
-# further split into argument/attribute/block/resource) vs. runtime errors
-# (environment/provider/version issues at init time). Matched against
-# `terraform validate`/`terraform init`'s own error message text -- these
-# are stable strings from Terraform's error printer, not free-form LLM
-# output, so pattern-matching them is reliable in a way pattern-matching
-# LLM-authored HCL fence shapes is not (contrast with extract_terraform_code).
+# violations), schema errors (violations of provider/core structure, split
+# into argument/attribute/block/resource) and runtime errors
+# (environment/provider/version issues at init time). Matched against the
+# message text of `terraform validate` and `terraform init`, which comes
+# from Terraform's error printer and is stable.
 VALIDATE_FAILURE_CATEGORIES = (
     "schema.argument",
     "schema.attribute",
@@ -524,27 +491,25 @@ VALIDATE_FAILURE_CATEGORIES = (
 )
 
 _FAILURE_PATTERNS: list[tuple[str, str]] = [
-    # Checked before the generic "terraform init failed" fallback below --
-    # Terraform prepends that wrapper text to every init-stage error
-    # regardless of underlying cause (config errors are checked before
-    # provider installation), so it must never shadow a specific pattern.
+    # Checked before the generic "terraform init failed" fallback below:
+    # Terraform prepends that wrapper text to every init-stage error whatever
+    # the cause (config errors are checked before provider installation), so
+    # it must not shadow a specific pattern.
     (r"duplicate resource", "schema.resource"),
     (r"duplicate data", "schema.resource"),
     (r"reference to undeclared resource", "schema.resource"),
-    # A reference to a variable that was never declared is structurally the
-    # same defect as "reference to undeclared resource" above -- a reference
-    # to something that does not exist -- so it belongs in schema.*, not in
-    # the generic "syntax" fallback. Observed live (qwen3-coder-next, T01/L1,
-    # results/pilot5_20260801 r73): a single fence referencing var.environment
-    # while declaring no variable blocks at all.
+    # A reference to a variable that was never declared is the same defect
+    # as "reference to undeclared resource" above, so it belongs in
+    # schema.*. Seen in qwen3-coder-next, T01/L1, results/pilot5_20260801
+    # r73: a single fence referencing var.environment with no variable
+    # blocks.
     (r"reference to undeclared input variable", "schema.variable"),
     # A module block pointing at a directory the model never wrote, and an
-    # invented resource type, are both references to something that does
-    # not exist. The module case surfaces at init, so without a pattern it
-    # took the generic "terraform init failed" wrapper and read as
-    # `runtime` -- an environment fault, when it is squarely a model
-    # failure. Both seen live and reclassified: qwen3-coder-next
-    # (validate_pinned_20260913 r38) and llama-4-scout (run100 r62). #25.
+    # invented resource type, both reference something that does not exist.
+    # The module case surfaces at init and would take the generic
+    # "terraform init failed" wrapper, which classifies as `runtime` (an
+    # environment fault). Seen in qwen3-coder-next (validate_pinned_20260913
+    # r38) and llama-4-scout (run100 r62). See #25.
     (r"unreadable module directory", "schema.resource"),
     (r"unable to evaluate directory symlink", "schema.resource"),
     (r"invalid resource type", "schema.resource"),
@@ -563,8 +528,8 @@ _FAILURE_PATTERNS: list[tuple[str, str]] = [
     (r"provider .* isn't available", "runtime"),
     (r"could not (?:load plugin|find|install) provider", "runtime"),
     (r"unsupported terraform core version", "runtime"),
-    # Generic init-stage wrapper -- matches any init failure not already
-    # caught above, so it must stay last.
+    # Generic init-stage wrapper: matches any init failure not caught
+    # above, so it must stay last.
     (r"terraform init failed", "runtime"),
 ]
 
@@ -572,11 +537,10 @@ _FAILURE_PATTERNS: list[tuple[str, str]] = [
 def _classify_one(error_text: str) -> str:
     """Map a single error message to one Dimension-1 category.
 
-    Falls back to "syntax" when the text doesn't match any known
-    Terraform error shape -- an unrecognised error from `terraform
-    validate` (which only runs after `terraform init` succeeds) is most
-    often a basic parse/grammar violation rather than a deeper schema or
-    runtime issue.
+    Falls back to "syntax" when the text matches no known Terraform error
+    shape. An unrecognised error from `terraform validate` (which runs
+    only after `terraform init` succeeds) is most often a basic
+    parse/grammar violation.
     """
     haystack = error_text.lower()
     for pattern, category in _FAILURE_PATTERNS:
@@ -588,15 +552,12 @@ def _classify_one(error_text: str) -> str:
 def classify_validate_failure(validate_errors: list[str]) -> str | None:
     """Map terraform validate/init error text to Dimension-1 categories.
 
-    A single failed run often reports several structurally distinct
-    errors at once (e.g. a model that both omits a required argument and
-    invents a nonexistent block type in the same file) -- classifying
-    only the first match would silently collapse that down to one
-    category. Each entry in *validate_errors* is classified independently
-    and the distinct categories are joined with ";" in first-seen order,
-    so e.g. two errors that are both "schema.argument" still report as a
-    single category, but a run with both an argument error and a block
-    error reports "schema.argument;schema.block".
+    A failed run often reports several distinct errors at once (e.g. a
+    missing required argument and an invented block type in the same
+    file). Each entry in *validate_errors* is classified independently
+    and the distinct categories are joined with ";" in first-seen order:
+    two "schema.argument" errors give "schema.argument", an argument
+    error and a block error give "schema.argument;schema.block".
 
     Returns None when *validate_errors* is empty (nothing to classify).
     """
@@ -611,8 +572,8 @@ def classify_validate_failure(validate_errors: list[str]) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# tfsec runner (captures both the AVD-format rule_id and the human-readable
-# long_id so cross-tool deduplication against Checkov can match on long_id)
+# tfsec runner (captures the AVD-format rule_id and the human-readable
+# long_id; deduplication against Checkov matches on long_id)
 # ---------------------------------------------------------------------------
 
 
@@ -621,8 +582,8 @@ def scan_with_tfsec(code: str, timeout: int = 120) -> dict[str, Any]:
 
     Uses the human-readable ``long_id`` (e.g. ``aws-s3-no-public-buckets``)
     as the primary rule_id. The original AVD code (e.g. ``AVD-AWS-0086``)
-    is preserved in ``avd_id``. This is the form expected by the dedup
-    concept-pair table below.
+    is kept in ``avd_id``. The dedup concept-pair table matches on the
+    long_id.
     """
     with tempfile.TemporaryDirectory(prefix="iacbench_tfsec_") as tmpdir:
         Path(tmpdir, "main.tf").write_text(code, encoding="utf-8")
@@ -761,237 +722,3 @@ def scan_with_checkov(code: str, timeout: int = 180) -> dict[str, Any]:
             "stdout": proc.stdout,
             "stderr": proc.stderr,
         }
-
-
-# ---------------------------------------------------------------------------
-# Category mapping
-# ---------------------------------------------------------------------------
-
-# Rule IDs are mapped by substring patterns matched case-insensitively
-# against the rule_id string. The first matching category wins; ordering
-# matters because some rules touch multiple concepts.
-#
-# Coverage strategy: high-recall patterns for five common IaC security
-# categories drawn from the security-smell literature (Rahman et al.,
-# 2021, 2023). Anything not matched here is left uncategorised
-# (category=None) and counted only in violations_total.
-
-_CATEGORY_PATTERNS: list[tuple[str, list[str]]] = [
-    (
-        "ssh",
-        [
-            r"\bssh\b",
-            r"port[-_ ]?22",
-            r"ingress.*22",
-            r"CKV_AWS_24",  # SG :: SSH open to 0.0.0.0/0
-            r"aws-vpc-no-public-ingress-sgr",  # tfsec :: SG ingress from public
-            r"aws-ec2-no-public-ingress-sgr",
-        ],
-    ),
-    (
-        "encryption",
-        [
-            r"encrypt",
-            r"\bkms\b",
-            r"\btls\b",
-            r"\bssl\b",
-            r"https",
-            r"\bsse\b",
-            r"CKV_AWS_3\b",  # EBS encryption
-            r"CKV_AWS_8\b",  # EBS encryption by default
-            r"CKV_AWS_16\b",  # RDS encryption
-            r"CKV_AWS_19\b",  # S3 SSE
-            r"CKV_AWS_145\b",  # S3 KMS
-        ],
-    ),
-    (
-        "secrets",
-        [
-            r"secret",
-            r"hardcoded",
-            r"hard[-_ ]coded",
-            r"plaintext[-_ ]?password",
-            r"credential",
-        ],
-    ),
-    (
-        "storage",
-        [
-            r"public[-_ ]?access",
-            r"public[-_ ]?read",
-            r"public[-_ ]?bucket",
-            r"block[-_ ]?public",
-            r"acl",
-            r"website",  # static-website hosting often implies public
-            r"CKV_AWS_(?:53|54|55|56)\b",  # S3 block-public-access family
-            r"CKV_AWS_17\b",  # RDS public access (storage-exposure semantics)
-            r"aws-s3-(?:block-public|no-public)",  # tfsec storage exposure family
-            r"aws-rds-no-public-db-access",  # tfsec :: public RDS
-        ],
-    ),
-    (
-        "iam",
-        [
-            r"\biam\b",
-            r"policy",
-            r"wildcard",
-            r"\*",
-            r"admin",
-            r"privilege",
-            r"role",
-            r"assume[-_ ]role",
-            r"aws-iam-",  # tfsec IAM family
-        ],
-    ),
-]
-
-# CKV_AWS_25 is RDP (not SSH); explicitly remove it from the ssh bucket
-# by overriding via an exclusion list.
-_CATEGORY_EXCLUSIONS = {
-    "ssh": {"CKV_AWS_25"},
-}
-
-
-def categorise(finding: dict[str, Any]) -> str | None:
-    """Return one of CATEGORIES or None if the finding doesn't fit."""
-    rid = (finding.get("rule_id") or "").strip()
-    desc = (finding.get("description") or "").strip()
-    haystack = f"{rid} {desc}".lower()
-    for cat, patterns in _CATEGORY_PATTERNS:
-        if rid in _CATEGORY_EXCLUSIONS.get(cat, set()):
-            continue
-        for pat in patterns:
-            if re.search(pat, haystack, re.IGNORECASE):
-                return cat
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Deduplication
-# ---------------------------------------------------------------------------
-
-# Rule-concept normalisation: pairs of (tfsec_rule_id_or_prefix,
-# checkov_rule_id) that refer to the same underlying security concept.
-# When a tfsec and a checkov finding share a normalised resource address
-# AND a normalised concept, they collapse to a single counted finding.
-#
-# Concepts intentionally err on the side of *not* merging: only pairs
-# defensible on the rule docs go in here. Anything else falls back to
-# the raw rule_id, so unrelated rules never merge.
-# IMPORTANT: All patterns below are matched against the FULL rule_id
-# using re.fullmatch. Use explicit alternation, not substrings, to avoid
-# e.g. CKV_AWS_3 silently matching CKV_AWS_355.
-_CONCEPT_PAIRS: list[tuple[str, str, str]] = [
-    # (concept_name, tfsec_pattern, checkov_pattern)
-    (
-        "s3.encryption_at_rest",
-        r"aws-s3-encryption-customer-key|aws-s3-enable-bucket-encryption",
-        r"CKV_AWS_19|CKV_AWS_145",
-    ),
-    (
-        "s3.block_public_access",
-        r"aws-s3-block-public-(?:acls|policy)"
-        r"|aws-s3-ignore-public-acls|aws-s3-no-public-buckets",
-        r"CKV_AWS_53|CKV_AWS_54|CKV_AWS_55|CKV_AWS_56",
-    ),
-    ("s3.versioning", r"aws-s3-enable-versioning", r"CKV_AWS_21"),
-    ("s3.access_logging", r"aws-s3-enable-bucket-logging", r"CKV_AWS_18"),
-    (
-        "s3.ssl_only",
-        r"aws-s3-specify-secure-transport-policy",
-        r"",
-    ),  # checkov has no canonical SSL-only check; do not auto-merge
-    ("s3.public_access_block", r"", r"CKV2_AWS_6"),
-    ("ec2.ssh_open", r"aws-(?:ec2|vpc)-no-public-ingress-sgr", r"CKV_AWS_24"),
-    ("ec2.metadata_imdsv2", r"aws-ec2-enforce-http-token-imds", r"CKV_AWS_79"),
-    (
-        "ec2.ebs_encryption",
-        r"aws-ec2-enable-volume-encryption|aws-ebs-encryption-customer-key",
-        r"CKV_AWS_3|CKV_AWS_8",
-    ),
-    (
-        "iam.wildcard_actions",
-        r"aws-iam-no-policy-wildcards",
-        r"CKV_AWS_40|CKV_AWS_49|CKV_AWS_62|CKV_AWS_63",
-    ),
-    ("rds.encryption_at_rest", r"aws-rds-encrypt-instance-storage-data", r"CKV_AWS_16"),
-    ("rds.public_access", r"aws-rds-no-public-db-access", r"CKV_AWS_17"),
-    ("rds.backup_retention", r"aws-rds-specify-backup-retention", r"CKV_AWS_133"),
-]
-
-
-def _normalise_resource(resource: str) -> str:
-    """Strip whitespace and lowercase the resource address."""
-    return (resource or "").strip().lower()
-
-
-def _normalise_concept(rule_id: str) -> str:
-    """Map a tfsec or checkov rule ID to a stable concept string.
-
-    Falls back to ``<source>:<rule_id>`` when no concept pair matches,
-    so unrelated rules never collide.
-    """
-    rid = (rule_id or "").strip()
-    if not rid:
-        return "raw:"
-    for concept, tfsec_pat, checkov_pat in _CONCEPT_PAIRS:
-        if tfsec_pat and re.fullmatch(tfsec_pat, rid):
-            return concept
-        if checkov_pat and re.fullmatch(checkov_pat, rid):
-            return concept
-    return f"raw:{rid}"
-
-
-def dedupe_findings(
-    tfsec_findings: list[dict[str, Any]],
-    checkov_findings: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Return the deduplicated union of tfsec union checkov findings.
-
-    Dedup key: ``(normalised_resource, normalised_concept)``.
-    When two findings collide, the tfsec one is kept (encountered first)
-    and the duplicate is annotated on it under ``also_from``.
-    """
-    out: list[dict[str, Any]] = []
-    seen: dict[tuple[str, str], int] = {}
-
-    def _add(f: dict[str, Any], source: str) -> None:
-        f = dict(f)
-        f.setdefault("source", source)
-        key = (
-            _normalise_resource(f.get("resource", "")),
-            _normalise_concept(f.get("rule_id", "")),
-        )
-        if key in seen:
-            idx = seen[key]
-            also = out[idx].setdefault("also_from", [])
-            also.append({"source": source, "rule_id": f.get("rule_id")})
-            return
-        seen[key] = len(out)
-        out.append(f)
-
-    for f in tfsec_findings:
-        _add(f, "tfsec")
-    for f in checkov_findings:
-        _add(f, "checkov")
-    return out
-
-
-# ---------------------------------------------------------------------------
-# Counting helpers
-# ---------------------------------------------------------------------------
-
-
-def count_by_category(findings: list[dict[str, Any]]) -> dict[str, int]:
-    """Return a dict with all 5 categories and 'total'.
-
-    Per-category counts sum to <= total (uncategorised findings count
-    only in total).
-    """
-    counts: dict[str, int] = {c: 0 for c in CATEGORIES}
-    for f in findings:
-        cat = categorise(f)
-        if cat:
-            counts[cat] += 1
-    counts["total"] = len(findings)
-    return counts

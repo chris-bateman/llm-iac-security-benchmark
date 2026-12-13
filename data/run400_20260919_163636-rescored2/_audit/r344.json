@@ -1,0 +1,50 @@
+{
+  "run_id": "r344",
+  "task_id": "T08",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 178, in resource \"aws_sqs_queue\" \"dlq\":\n 178:   tags = merge(var.default_tags, {\n\nAn input variable with the name \"default_tags\" has not been declared. This\nvariable can be declared with a variable \"default_tags\" {} block.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T08",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_sqs_queue"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption (kms_master_key_id)": true,
+      "dead-letter queue configured": true,
+      "queue access policy": true,
+      "HTTPS-only via condition": true
+    }
+  },
+  "n_loc": 241,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

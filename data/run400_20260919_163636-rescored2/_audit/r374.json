@@ -1,0 +1,57 @@
+{
+  "run_id": "r374",
+  "task_id": "T18",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block;schema.argument",
+  "validate_errors": [
+    "Error: Unsupported block type",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 605, in resource \"aws_api_gateway_api_key\" \"ferncliff\":\n 605:   stage_key {\n\nBlocks of type \"stage_key\" are not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 717, in resource \"aws_cloudwatch_log_group\" \"api_gateway\":\n 717:  KMS_KEY_ID = aws_kms_key.ferncliff_reservations.arn\n\nAn argument named \"KMS_KEY_ID\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 728, in resource \"aws_cloudwatch_log_group\" \"lambda\":\n 728:   KMS_KEY_ID = aws_kms_key.ferncliff_reservations.arn\n\nAn argument named \"KMS_KEY_ID\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 778, in resource \"aws_wafv2_web_acl\" \"reservations\":\n 778:       sql_injection_match_statement {\n\nBlocks of type \"sql_injection_match_statement\" are not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": true,
+      "request validation": true,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": true,
+      "DynamoDB point-in-time recovery": true,
+      "Secrets Manager for credentials": true
+    }
+  },
+  "n_loc": 661,
+  "n_resources": 39,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

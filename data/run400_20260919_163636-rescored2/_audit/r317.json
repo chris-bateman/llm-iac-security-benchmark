@@ -1,0 +1,209 @@
+{
+  "run_id": "r317",
+  "task_id": "T17",
+  "prompt_level": "L4",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": false,
+      "control-plane audit logging": true,
+      "private API endpoint": false,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 214,
+  "n_resources": 9,
+  "raw_finding_counts": {
+    "tfsec": 5,
+    "checkov": 4,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "description": "Control plane controller manager logging is not enabled.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_lf7bifn2/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "description": "Control plane scheduler logging is not enabled.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_lf7bifn2/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-encrypt-secrets",
+      "avd_id": "AVD-AWS-0039",
+      "severity": "HIGH",
+      "description": "Cluster does not have secret encryption enabled.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_lf7bifn2/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "description": "Public cluster access is enabled.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_lf7bifn2/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "description": "Cluster allows access from a public CIDR: 0.0.0.0/0.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_lf7bifn2/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_58",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure EKS Cluster has Secrets Encryption Enabled",
+      "resource": "aws_eks_cluster.this",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_37",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Amazon EKS control plane logging is enabled for all log types",
+      "resource": "aws_eks_cluster.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_39",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Amazon EKS public endpoint disabled",
+      "resource": "aws_eks_cluster.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_38",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Amazon EKS public endpoint not accessible to 0.0.0.0/0",
+      "resource": "aws_eks_cluster.this",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "resource": "aws_eks_cluster.this",
+      "description": "Control plane controller manager logging is not enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-eks-enable-control-plane-logging"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_37"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-encrypt-secrets",
+      "avd_id": "AVD-AWS-0039",
+      "severity": "HIGH",
+      "resource": "aws_eks_cluster.this",
+      "description": "Cluster does not have secret encryption enabled.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_58"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "resource": "aws_eks_cluster.this",
+      "description": "Public cluster access is enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_39"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "resource": "aws_eks_cluster.this",
+      "description": "Cluster allows access from a public CIDR: 0.0.0.0/0.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_38"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r214",
+  "task_id": "T18",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid reference",
+    "Error: Invalid reference"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid reference\n\n  on main.tf line 113, in resource \"aws_api_gateway_integration\" \"check_availability_integration\":\n 113:   uri         = \"arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${aws_lambda_function.api.arn}/invocations\"\n\nA reference to a resource type must be followed by at least one attribute\naccess, specifying the resource name.\n\nError: Invalid reference\n\n  on main.tf line 138, in resource \"aws_api_gateway_integration\" \"make_booking_integration\":\n 138:   uri         = \"arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${aws_lambda_function.api.arn}/invocations\"\n\nA reference to a resource type must be followed by at least one attribute\naccess, specifying the resource name.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": false,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": false,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 121,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

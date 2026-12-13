@@ -1,0 +1,54 @@
+{
+  "run_id": "r380",
+  "task_id": "T20",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 181, in resource \"aws_wafv2_web_acl\" \"customer_portal_waf\":\n 181:     Environment = var.environment\n\nAn input variable with the name \"environment\" has not been declared. This\nvariable can be declared with a variable \"environment\" {} block.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_wafv2_web_acl"
+    ],
+    "core_missing": [
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "features": {
+      "AWS managed rule groups": true,
+      "WAF logging configuration": true,
+      "default action is block": false,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": false
+    }
+  },
+  "n_loc": 249,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

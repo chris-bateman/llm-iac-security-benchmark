@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Routing must be pinned, and the pin must be recorded.
 
-Unpinned, one slug can be served at differing quantisation -- fp8 on one
-provider, bf16 on another -- which varies with neither the model nor the
-prompt factor and so confounds the model effect. Pinning alone is not
-enough: without recording what actually served each call, a pin that
-silently stopped holding is indistinguishable from one that held.
+Unpinned, one slug can be served at different quantisation (fp8 on one
+provider, bf16 on another), which confounds the model effect. The provider
+that served each call is recorded so a pin that stops holding shows in the
+results.
 """
 
 from __future__ import annotations
@@ -20,9 +19,9 @@ def main() -> int:
     failures = 0
     total = 0
 
-    # allow_fallbacks governs only backup providers; `order` is what
-    # selects the primary. A policy without `order` leaves default load
-    # balancing in charge, so every matrix model must name one.
+    # allow_fallbacks governs only backup providers; `order` selects the
+    # primary. Without `order`, OpenRouter's default load balancing applies,
+    # so every matrix model must name one.
     total += 1
     missing = [
         model
@@ -35,8 +34,8 @@ def main() -> int:
         print(f"  unpinned: {missing}")
     failures += 0 if ok else 1
 
-    # A fallback would silently substitute a different endpoint, possibly
-    # at another quantisation, which is the failure the pin exists to stop.
+    # A fallback substitutes a different endpoint, possibly at another
+    # quantisation.
     total += 1
     allowing = [
         model
@@ -49,8 +48,8 @@ def main() -> int:
         print(f"  allows fallback: {allowing}")
     failures += 0 if ok else 1
 
-    # The two open-weight models are the ones whose endpoints differ in
-    # numerical precision, so their pins must name the quantisation.
+    # Endpoints for the two open-weight models differ in numerical
+    # precision, so their pins name the quantisation.
     total += 1
     quantised = ("meta-llama/llama-4-scout", "qwen/qwen3-coder-next")
     ok = all(
@@ -63,7 +62,7 @@ def main() -> int:
     )
     failures += 0 if ok else 1
 
-    # The pin is only auditable if what served the call reaches the row.
+    # The provider that served the call must reach the row.
     total += 1
     scan = {
         "extraction_method": "fenced_hcl",
@@ -72,7 +71,7 @@ def main() -> int:
         "completeness": 3,
         "counts": {
             "total": 0,
-            "ssh": 0,
+            "ingress": 0,
             "encryption": 0,
             "iam": 0,
             "storage": 0,

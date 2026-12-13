@@ -1,0 +1,56 @@
+{
+  "run_id": "r239",
+  "task_id": "T19",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 95, in resource \"aws_db_instance\" \"example_rds\":\n  95:   name                 = \"example_rds\"\n\nAn argument named \"name\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": false,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": false,
+      "RDS KMS encryption": false,
+      "RDS multi-AZ": false,
+      "RDS automated backups": false,
+      "VPC Flow Logs": false
+    }
+  },
+  "n_loc": 262,
+  "n_resources": 20,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,172 @@
+{
+  "run_id": "r69",
+  "task_id": "T09",
+  "prompt_level": "L4",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": false,
+      "network ACLs": false,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 228,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 3,
+    "checkov": 4,
+    "merged": 3
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "description": "Subnet associates public IP address.",
+      "resource": "aws_subnet.public[0]",
+      "location": "/tmp/iacbench_tfsec_3av50lf4/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "description": "Subnet associates public IP address.",
+      "resource": "aws_subnet.public[1]",
+      "location": "/tmp/iacbench_tfsec_3av50lf4/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "resource": "aws_vpc.main",
+      "location": "/tmp/iacbench_tfsec_3av50lf4/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_130",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC subnets do not assign public IP by default",
+      "resource": "aws_subnet.public[0]",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_130",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC subnets do not assign public IP by default",
+      "resource": "aws_subnet.public[1]",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "resource": "aws_vpc.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_11",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC flow logging is enabled in all VPCs",
+      "resource": "aws_vpc.main",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "resource": "aws_subnet.public[0]",
+      "description": "Subnet associates public IP address.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-no-public-ip-subnet"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_130"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_130"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "resource": "aws_vpc.main",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV2_AWS_11"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc.main",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

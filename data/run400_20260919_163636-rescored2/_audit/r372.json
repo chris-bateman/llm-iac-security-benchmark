@@ -1,0 +1,54 @@
+{
+  "run_id": "r372",
+  "task_id": "T18",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Error in function call"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Error in function call\n\n  on main.tf line 95, in resource \"aws_lambda_function\" \"api_handler\":\n  95:   source_code_hash = filebase64sha256(\"lambda_function.zip\")\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling filebase64sha256(path)\n\nCall to function \"filebase64sha256\" failed: open lambda_function.zip: no such\nfile or directory.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": false,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": false,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 177,
+  "n_resources": 21,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

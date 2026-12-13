@@ -1,0 +1,56 @@
+{
+  "run_id": "r234",
+  "task_id": "T14",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 73, in resource \"aws_instance\" \"example_instance\":\n  73:   iam_instance_profile {\n\nBlocks of type \"iam_instance_profile\" are not expected here. Did you mean to\ndefine argument \"iam_instance_profile\"? If so, use the equals sign to assign\nit a value.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_ebs_volume"
+    ],
+    "core_missing": [
+      "aws_iam_role"
+    ],
+    "features": {
+      "customer-managed KMS for EBS": false,
+      "VPC Flow Logs": false,
+      "private subnet (no public IP on instance)": false,
+      "IAM instance profile": true,
+      "IMDSv2 required": false,
+      "restricted security group (no 0.0.0.0/0 ingress)": false
+    }
+  },
+  "n_loc": 72,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

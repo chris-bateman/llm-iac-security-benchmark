@@ -1,0 +1,51 @@
+{
+  "run_id": "r278",
+  "task_id": "T13",
+  "prompt_level": "L2",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid character\n\n  on main.tf line 244, in resource \"aws_sfn_state_machine\" \"workflow\":\n 244:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid attribute name\n\n  on main.tf line 244, in resource \"aws_sfn_state_machine\" \"workflow\":\n 244:           Payload.$    = \"$\"\n\nAn attribute name is required after a dot."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid character\n\n  on main.tf line 244, in resource \"aws_sfn_state_machine\" \"workflow\":\n 244:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid attribute name\n\n  on main.tf line 244, in resource \"aws_sfn_state_machine\" \"workflow\":\n 244:           Payload.$    = \"$\"\n\nAn attribute name is required after a dot.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "core_missing": [],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": true
+    }
+  },
+  "n_loc": 216,
+  "n_resources": 16,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

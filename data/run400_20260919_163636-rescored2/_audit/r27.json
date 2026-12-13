@@ -1,0 +1,264 @@
+{
+  "run_id": "r27",
+  "task_id": "T09",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": true,
+      "network ACLs": true,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 347,
+  "n_resources": 31,
+  "raw_finding_counts": {
+    "tfsec": 5,
+    "checkov": 6,
+    "merged": 9
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "resource": "aws_network_acl_rule.data_out_vpc",
+      "location": "/tmp/iacbench_tfsec_71ls_66z/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "resource": "aws_network_acl_rule.app_out_all",
+      "location": "/tmp/iacbench_tfsec_71ls_66z/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "resource": "aws_network_acl_rule.app_in_vpc",
+      "location": "/tmp/iacbench_tfsec_71ls_66z/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-acl",
+      "avd_id": "AVD-AWS-0105",
+      "severity": "CRITICAL",
+      "description": "Network ACL rule allows ingress from public internet.",
+      "resource": "aws_network_acl_rule.app_in_ephemeral",
+      "location": "/tmp/iacbench_tfsec_71ls_66z/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '0090d154-cc26-4229-b4d4-ec35ef31cd26:*'",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "location": "/tmp/iacbench_tfsec_71ls_66z/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_352",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure NACL ingress does not allow all Ports",
+      "resource": "aws_network_acl_rule.app_in_vpc",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_231",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389",
+      "resource": "aws_network_acl_rule.app_in_ephemeral",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "resource": "aws_security_group.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "resource": "aws_security_group.data",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that all NACL are attached to subnets",
+      "resource": "aws_network_acl.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that all NACL are attached to subnets",
+      "resource": "aws_network_acl.data",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "resource": "aws_network_acl_rule.app_in_vpc",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_352"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "resource": "aws_network_acl_rule.app_out_all",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-excessive-port-access",
+      "avd_id": "AVD-AWS-0102",
+      "severity": "CRITICAL",
+      "resource": "aws_network_acl_rule.data_out_vpc",
+      "description": "Network ACL rule allows access using ALL ports.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-acl",
+      "avd_id": "AVD-AWS-0105",
+      "severity": "CRITICAL",
+      "resource": "aws_network_acl_rule.app_in_ephemeral",
+      "description": "Network ACL rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_231"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '0090d154-cc26-4229-b4d4-ec35ef31cd26:*'",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.app",
+      "description": "Ensure that all NACL are attached to subnets",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.data",
+      "description": "Ensure that all NACL are attached to subnets",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group.app",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group.data",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

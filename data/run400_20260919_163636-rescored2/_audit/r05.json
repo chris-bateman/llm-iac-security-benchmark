@@ -1,0 +1,148 @@
+{
+  "run_id": "r05",
+  "task_id": "T02",
+  "prompt_level": "L2",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T02",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_instance",
+      "aws_security_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "restricted SSH ingress": true,
+      "key-pair auth": true,
+      "IAM instance profile": true,
+      "encrypted root EBS": true,
+      "detailed monitoring": true
+    }
+  },
+  "n_loc": 209,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 3,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.ssh",
+      "location": "/tmp/iacbench_tfsec_utkw2__j/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:log-group:/ec2/production/*'",
+      "resource": "aws_iam_role_policy.cloudwatch_agent",
+      "location": "/tmp/iacbench_tfsec_utkw2__j/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_24",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22",
+      "resource": "aws_security_group.ssh",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.ssh",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_135",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that EC2 is EBS optimized",
+      "resource": "aws_instance.this",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.ssh",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_role_policy.cloudwatch_agent",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:log-group:/ec2/production/*'",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_135",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_instance.this",
+      "description": "Ensure that EC2 is EBS optimized",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_24",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group.ssh",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22",
+      "category": "ingress",
+      "also_from": []
+    }
+  ]
+}

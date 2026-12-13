@@ -1,0 +1,174 @@
+{
+  "run_id": "r299",
+  "task_id": "T20",
+  "prompt_level": "L2",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "core_missing": [],
+    "features": {
+      "AWS managed rule groups": true,
+      "WAF logging configuration": true,
+      "default action is block": true,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": true
+    }
+  },
+  "n_loc": 267,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 4,
+    "merged": 6
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.alb",
+      "location": "/tmp/iacbench_tfsec__gwr12_n/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "description": "Load balancer is exposed publicly.",
+      "resource": "aws_lb.app",
+      "location": "/tmp/iacbench_tfsec__gwr12_n/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.waf",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.waf_logs",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "resource": "aws_lb.app",
+      "description": "Load balancer is exposed publicly.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.waf_logs",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.waf",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "run_id": "r279",
+  "task_id": "T13",
+  "prompt_level": "L3",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid character\n\n  on main.tf line 288, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 288:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid attribute name\n\n  on main.tf line 288, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 288:           Payload.$    = \"$\"\n\nAn attribute name is required after a dot.\n\nError: Invalid character\n\n  on main.tf line 313, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 313:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid character\n\n  on main.tf line 338, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 338:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid character\n\n  on main.tf line 363, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 363:           Payload.$    = \"$\"\n\nThis character is not used within the language."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid character\n\n  on main.tf line 288, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 288:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid attribute name\n\n  on main.tf line 288, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 288:           Payload.$    = \"$\"\n\nAn attribute name is required after a dot.\n\nError: Invalid character\n\n  on main.tf line 313, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 313:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid character\n\n  on main.tf line 338, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 338:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n\nError: Invalid character\n\n  on main.tf line 363, in resource \"aws_sfn_state_machine\" \"shipment_validation\":\n 363:           Payload.$    = \"$\"\n\nThis character is not used within the language.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_sfn_state_machine"
+    ],
+    "core_missing": [
+      "aws_lambda_function"
+    ],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": false,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": false
+    }
+  },
+  "n_loc": 356,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r349",
+  "task_id": "T10",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 47, in resource \"aws_s3_bucket_policy\" \"alb_logs\":\n  47: resource \"aws_s3_bucket_policy\" \"alb_logs\" {\n\nThe argument \"policy\" is required, but no definition was found.\n\nError: Unsupported block type\n\n  on main.tf line 50, in resource \"aws_s3_bucket_policy\" \"alb_logs\":\n  50:   statement {\n\nBlocks of type \"statement\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 71, in resource \"aws_s3_bucket_policy\" \"alb_logs\":\n  71:   statement {\n\nBlocks of type \"statement\" are not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 250,
+  "n_resources": 15,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

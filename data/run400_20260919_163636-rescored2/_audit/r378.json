@@ -1,0 +1,356 @@
+{
+  "run_id": "r378",
+  "task_id": "T20",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "single_fence",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "core_missing": [],
+    "features": {
+      "AWS managed rule groups": true,
+      "WAF logging configuration": false,
+      "default action is block": false,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": true
+    }
+  },
+  "n_loc": 106,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 8,
+    "checkov": 9,
+    "merged": 10
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "description": "Load balancer is exposed publicly.",
+      "resource": "aws_lb.example",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-drop-invalid-headers",
+      "avd_id": "AVD-AWS-0052",
+      "severity": "HIGH",
+      "description": "Application load balancer is not set to drop invalid headers.",
+      "resource": "aws_lb.example",
+      "location": "/tmp/iacbench_tfsec_p5y0z363/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "resource": "aws_lb.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_131",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that ALB drops HTTP headers",
+      "resource": "aws_lb.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_150",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Load Balancer has deletion protection enabled",
+      "resource": "aws_lb.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_192",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure WAF prevents message lookup in Log4j2. See CVE-2021-44228 aka log4jshell",
+      "resource": "aws_wafv2_web_acl.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "resource": "aws_wafv2_web_acl.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "aws_lb.example",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group.alb_sg",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-add-description-to-security-group-rule"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-add-description-to-security-group-rule"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb_sg",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb_sg",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-no-public-ingress-sgr"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_260"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "resource": "aws_lb.example",
+      "description": "Load balancer is exposed publicly.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-drop-invalid-headers",
+      "avd_id": "AVD-AWS-0052",
+      "severity": "HIGH",
+      "resource": "aws_lb.example",
+      "description": "Application load balancer is not set to drop invalid headers.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_131"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_wafv2_web_acl.example",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.example",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_150",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.example",
+      "description": "Ensure that Load Balancer has deletion protection enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_192",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_wafv2_web_acl.example",
+      "description": "Ensure WAF prevents message lookup in Log4j2. See CVE-2021-44228 aka log4jshell",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.example",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "run_id": "r13",
+  "task_id": "T05",
+  "prompt_level": "L1",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "terraform init failed: Error: Unreadable module directory\n\nUnable to evaluate directory symlink: lstat modules: no such file or\ndirectory\n\nError: Unreadable module directory\n\nThe directory  could not be read for module \"app_logs\" at main.tf:260."
+  ],
+  "validate_stdout": "Initializing modules...\n- app_logs in\n",
+  "validate_stderr": "\nError: Unreadable module directory\n\nUnable to evaluate directory symlink: lstat modules: no such file or\ndirectory\n\nError: Unreadable module directory\n\nThe directory  could not be read for module \"app_logs\" at main.tf:260.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T05",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_cloudwatch_log_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption": true,
+      "retention period set": false,
+      "resource-based policy": false
+    }
+  },
+  "n_loc": 222,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}
