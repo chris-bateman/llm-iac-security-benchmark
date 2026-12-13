@@ -3,6 +3,7 @@ message: "If you use this software or its data, please cite it using the metadat
 type: software
 title: "llm-iac-security-benchmark: code and data for a benchmark of the security of LLM-generated Terraform"
 version: 1.0.0
+doi: 10.5281/zenodo.25140676
 license: MIT
 repository-code: "https://github.com/chris-bateman/llm-iac-security-benchmark"
 abstract: >-
