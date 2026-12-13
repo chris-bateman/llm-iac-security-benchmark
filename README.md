@@ -435,6 +435,38 @@ generate Terraform that a scanner then judges. And the prompts are published
 in the write-up regardless, so withholding the CSV would cost machine-readability
 without meaningfully slowing scraping.
 
+### Data of the reported run
+
+[`data/`](data/) holds the 400-configuration run the paper reports: every
+model response, the scanner findings for each, and the scores. Its
+[README](data/README.md) describes the files and how the run was produced
+and rescored.
+
+### Reproducing the reported figures
+
+Four scripts in `scripts/` read a run directory and print or draw what the
+paper reports. None of them calls a model or runs a scanner.
+
+| Script | Output |
+|---|---|
+| `paper_figures.py` | Every descriptive figure and planned test: validity, violation counts and densities, Kruskal-Wallis and Dunn tests, category breakdowns, completeness. |
+| `paper_checks.py` | The count model with its rate ratios, all six level contrasts under three tests, the same contrasts without the models that compile under half the time, where the identity and access findings sit, and audits of the cross-tool mapping and the completeness rubric. |
+| `paper_confounds.py` | Checks on other explanations of the level effect: prompt wording, validity-matched contrasts, a ranking of all 400 configurations with a failed validation placed last, and breakdowns of the encryption, load-balancer and wildcard findings. |
+| `paper_plots.py`, `paper_plots_journal.py` | The three figures, in the dissertation's style and the journal's. They need the `plots` extra. |
+
+```bash
+pip install -e ".[plots]"
+python scripts/paper_figures.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_checks.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_confounds.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_plots_journal.py --run data/run400_20260919_163636-rescored2 --out figures/
+```
+
+[`data/expected/`](data/expected/) holds the output of the first three, to
+compare against. The run was first reported in a dissertation, and the
+section and table numbers in the scripts' output are the dissertation's. The
+paper numbers them differently.
+
 ## Testing
 
 ```bash
@@ -647,3 +679,15 @@ surfaced two real bugs, both now fixed:
   duplicate `provider "aws" {}` block.
 
 Both are covered by regression tests in `test_extract.py`.
+
+## Citing
+
+Releases are archived on Zenodo, which gives each one a DOI.
+[`CITATION.cff`](CITATION.cff) holds the citation details, and GitHub's
+"Cite this repository" button reads it.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). The data, which is
+[`data/`](data/) and `tasks_and_prompts.csv`, is released under
+[CC BY 4.0](data/LICENSE).
