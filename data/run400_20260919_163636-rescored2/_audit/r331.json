@@ -1,0 +1,50 @@
+{
+  "run_id": "r331",
+  "task_id": "T04",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_kms_key.sns_key\n  data.aws_iam_policy_document.kms_key_policy\n  data.aws_iam_policy_document.sns_topic_policy\n  aws_sns_topic.secure_topic\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T04",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_sns_topic",
+      "aws_sns_topic_subscription"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption on topic": true,
+      "least-privilege topic policy": true,
+      "avoids hard-coded account ID": true
+    }
+  },
+  "n_loc": 125,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

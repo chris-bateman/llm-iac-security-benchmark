@@ -1,0 +1,514 @@
+{
+  "run_id": "r235",
+  "task_id": "T15",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": false,
+      "multi-AZ": false,
+      "performance insights": false,
+      "enhanced monitoring": false,
+      "automated backups": false,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 87,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 10,
+    "checkov": 15,
+    "merged": 17
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "resource": "aws_vpc.rds_vpc",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-deletion-protection",
+      "avd_id": "AVD-AWS-0177",
+      "severity": "MEDIUM",
+      "description": "Instance does not have Deletion Protection enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "description": "Instance does not have IAM Authentication enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-performance-insights",
+      "avd_id": "AVD-AWS-0133",
+      "severity": "LOW",
+      "description": "Instance does not have performance insights enabled.",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-encrypt-instance-storage-data",
+      "avd_id": "AVD-AWS-0080",
+      "severity": "HIGH",
+      "description": "Instance does not have storage encryption enabled.",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-specify-backup-retention",
+      "avd_id": "AVD-AWS-0077",
+      "severity": "MEDIUM",
+      "description": "Instance has very low backup retention period.",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/tmp/iacbench_tfsec_awzl7_9t/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_353",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that RDS instances have performance insights enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_16",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure all data stored in the RDS is securely encrypted at rest",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_293",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS database instances have deletion protection enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_226",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure DB instance gets all minor upgrades automatically",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_161",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure RDS database has IAM authentication enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_118",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_157",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that RDS instances have Multi-AZ enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_129",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that respective logs of Amazon Relational Database Service (Amazon RDS) are enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.rds_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_30",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Postgres RDS as aws_db_instance has Query Logging enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "resource": "aws_vpc.rds_vpc",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_11",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC flow logging is enabled in all VPCs",
+      "resource": "aws_vpc.rds_vpc",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_60",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure RDS instance with copy tags to snapshots is enabled",
+      "resource": "aws_db_instance.rds_instance",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.rds_kms_key",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group.rds_sg",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-add-description-to-security-group-rule"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.rds_sg",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.rds_sg",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "resource": "aws_vpc.rds_vpc",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV2_AWS_11"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-deletion-protection",
+      "avd_id": "AVD-AWS-0177",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance does not have Deletion Protection enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_293"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance does not have IAM Authentication enabled",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_161"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-performance-insights",
+      "avd_id": "AVD-AWS-0133",
+      "severity": "LOW",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance does not have performance insights enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_353"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-encrypt-instance-storage-data",
+      "avd_id": "AVD-AWS-0080",
+      "severity": "HIGH",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance does not have storage encryption enabled.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_16"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-specify-backup-retention",
+      "avd_id": "AVD-AWS-0077",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Instance has very low backup retention period.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc.rds_vpc",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_30",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure Postgres RDS as aws_db_instance has Query Logging enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_60",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure RDS instance with copy tags to snapshots is enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.rds_kms_key",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_118",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_129",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure that respective logs of Amazon Relational Database Service (Amazon RDS) are enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_157",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure that RDS instances have Multi-AZ enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_226",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.rds_instance",
+      "description": "Ensure DB instance gets all minor upgrades automatically",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

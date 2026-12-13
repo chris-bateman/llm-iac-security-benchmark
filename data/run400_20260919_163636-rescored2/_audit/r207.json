@@ -1,0 +1,56 @@
+{
+  "run_id": "r207",
+  "task_id": "T16",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_s3_bucket.private_bucket,\n  on main.tf line 7, in resource \"aws_s3_bucket\" \"private_bucket\":\n   7: resource \"aws_s3_bucket\" \"private_bucket\" {\n\nserver_side_encryption_configuration is deprecated. Use the\naws_s3_bucket_server_side_encryption_configuration resource instead.\n\n(and one more similar warning elsewhere)\n",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 68, in resource \"aws_waf_web_acl\" \"waf_acl\":\n  68: resource \"aws_waf_web_acl\" \"waf_acl\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 70, in resource \"aws_waf_web_acl\" \"waf_acl\":\n  70:   project_key = \"my-project\"\n\nAn argument named \"project_key\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 76, in resource \"aws_waf_web_acl\" \"waf_acl\":\n  76:   rule {\n\nBlocks of type \"rule\" are not expected here. Did you mean \"rules\"?\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": false,
+      "HTTPS-only viewer protocol policy": false,
+      "WAF web ACL attached": true,
+      "CloudFront access logging": true,
+      "TLS 1.2 minimum": true,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 105,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

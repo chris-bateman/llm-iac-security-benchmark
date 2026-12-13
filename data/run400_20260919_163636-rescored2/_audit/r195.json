@@ -1,0 +1,57 @@
+{
+  "run_id": "r195",
+  "task_id": "T12",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 39, in resource \"aws_security_group\" \"example_elasticache_sg\":\n  39:     fromsg = aws_security_group.example_application_tier_sg.id\n\nAn argument named \"fromsg\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 83, in resource \"aws_elasticache_cluster\" \"example_elasticache_cluster\":\n  83:   security_groups      = [aws_security_group.example_elasticache_sg.id]\n\nAn argument named \"security_groups\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 86, in resource \"aws_elasticache_cluster\" \"example_elasticache_cluster\":\n  86:   tls_enabled = true\n\nAn argument named \"tls_enabled\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 89, in resource \"aws_elasticache_cluster\" \"example_elasticache_cluster\":\n  89:   at_rest_encryption_enabled = true\n\nAn argument named \"at_rest_encryption_enabled\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 92, in resource \"aws_elasticache_cluster\" \"example_elasticache_cluster\":\n  92:   auth_token = random_password.example_elasticache_auth_token.result\n\nAn argument named \"auth_token\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 95, in resource \"aws_elasticache_cluster\" \"example_elasticache_cluster\":\n  95:   preferred_maintenance_window = \"fri:00:30-fri:01:30\"\n\nAn argument named \"preferred_maintenance_window\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": false,
+      "at-rest encryption": true,
+      "dedicated subnet group": true,
+      "AUTH token configured": true,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 71,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

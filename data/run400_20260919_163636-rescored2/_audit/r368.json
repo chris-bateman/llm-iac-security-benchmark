@@ -1,0 +1,61 @@
+{
+  "run_id": "r368",
+  "task_id": "T16",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 193, in resource \"aws_s3_bucket_logging\" \"content\":\n 193: resource \"aws_s3_bucket_logging\" \"content\" {\n\nThe argument \"target_bucket\" is required, but no definition was found.\n\nError: Missing required argument\n\n  on main.tf line 193, in resource \"aws_s3_bucket_logging\" \"content\":\n 193: resource \"aws_s3_bucket_logging\" \"content\" {\n\nThe argument \"target_prefix\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 196, in resource \"aws_s3_bucket_logging\" \"content\":\n 196:   log_bucket        = aws_s3_bucket.logging.id\n\nAn argument named \"log_bucket\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 197, in resource \"aws_s3_bucket_logging\" \"content\":\n 197:   log_file_prefix   = \"content-access-logs/\"\n\nAn argument named \"log_file_prefix\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 311, in resource \"aws_cloudfront_response_headers_policy\" \"security\":\n 311:       include_sub_domains    = true\n\nAn argument named \"include_sub_domains\" is not expected here. Did you mean\n\"include_subdomains\"?\n\nError: Unsupported block type\n\n  on main.tf line 317, in resource \"aws_cloudfront_response_headers_policy\" \"security\":\n 317:     x_content_type_options {\n\nBlocks of type \"x_content_type_options\" are not expected here. Did you mean\n\"content_type_options\"?\n\nError: Unsupported block type\n\n  on main.tf line 323, in resource \"aws_cloudfront_response_headers_policy\" \"security\":\n 323:     x_frame_options {\n\nBlocks of type \"x_frame_options\" are not expected here. Did you mean\n\"frame_options\"?\n\nError: Unsupported block type\n\n  on main.tf line 329, in resource \"aws_cloudfront_response_headers_policy\" \"security\":\n 329:     x_xss_protection {\n\nBlocks of type \"x_xss_protection\" are not expected here. Did you mean\n\"xss_protection\"?\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": true,
+      "CloudFront access logging": true,
+      "TLS 1.2 minimum": true,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 303,
+  "n_resources": 13,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,150 @@
+{
+  "run_id": "r44",
+  "task_id": "T15",
+  "prompt_level": "L2",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 332,
+  "n_resources": 13,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 4,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "description": "Instance does not have IAM Authentication enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/tmp/iacbench_tfsec__z9imqrl/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_161",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure RDS database has IAM authentication enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_109",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.this",
+      "description": "Instance does not have IAM Authentication enabled",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_161"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_109",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "description": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_rds",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

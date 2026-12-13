@@ -1,0 +1,55 @@
+{
+  "run_id": "r122",
+  "task_id": "T14",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: invalid value for name (cannot begin with sg-)"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: invalid value for name (cannot begin with sg-)\n\n  with aws_security_group.compute_sg,\n  on main.tf line 266, in resource \"aws_security_group\" \"compute_sg\":\n 266:   name        = \"sg-thornwood-sim-compute\"\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_ebs_volume",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "customer-managed KMS for EBS": true,
+      "VPC Flow Logs": true,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": true,
+      "restricted security group (no 0.0.0.0/0 ingress)": true
+    }
+  },
+  "n_loc": 335,
+  "n_resources": 25,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

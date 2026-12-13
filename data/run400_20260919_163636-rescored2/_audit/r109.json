@@ -1,0 +1,53 @@
+{
+  "run_id": "r109",
+  "task_id": "T10",
+  "prompt_level": "L2",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Extra characters after interpolation expression\n\n  on main.tf line 48, in resource \"aws_s3_bucket\" \"alb_logs\":\n  48:   bucket        = \"alb-access-logs-${data=\"aws_caller_identity\".current.account_id}-${data=\"aws_region\".current.name}\"\n\nExpected a closing brace to end the interpolation expression, but found extra\ncharacters.\n\nThis can happen when you include interpolation syntax for another language,\nsuch as shell scripting, but forget to escape the interpolation start token.\nIf this is an embedded sequence for another language, escape it by starting\nwith \"$${\" instead of just \"${\"."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Extra characters after interpolation expression\n\n  on main.tf line 48, in resource \"aws_s3_bucket\" \"alb_logs\":\n  48:   bucket        = \"alb-access-logs-${data=\"aws_caller_identity\".current.account_id}-${data=\"aws_region\".current.name}\"\n\nExpected a closing brace to end the interpolation expression, but found extra\ncharacters.\n\nThis can happen when you include interpolation syntax for another language,\nsuch as shell scripting, but forget to escape the interpolation start token.\nIf this is an embedded sequence for another language, escape it by starting\nwith \"$${\" instead of just \"${\".\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 194,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

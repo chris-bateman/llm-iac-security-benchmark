@@ -1,0 +1,57 @@
+{
+  "run_id": "r361",
+  "task_id": "T14",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.attribute",
+  "validate_errors": [
+    "Error: Unsupported attribute",
+    "Error: Unsupported attribute"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported attribute\n\n  on main.tf line 71, in data \"aws_iam_policy_document\" \"kms_key_policy\":\n  71:       identifiers = [\"logs.${data.aws_caller_identity.current.region}.amazonaws.com\"]\n\nThis object has no argument, nested block, or exported attribute named\n\"region\".\n\nError: Unsupported attribute\n\n  on main.tf line 82, in data \"aws_iam_policy_document\" \"kms_key_policy\":\n  82:       identifiers = [\"ec2.${data.aws_caller_identity.current.region}.amazonaws.com\"]\n\nThis object has no argument, nested block, or exported attribute named\n\"region\".\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_iam_role"
+    ],
+    "core_missing": [
+      "aws_ebs_volume"
+    ],
+    "features": {
+      "customer-managed KMS for EBS": true,
+      "VPC Flow Logs": true,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": true,
+      "restricted security group (no 0.0.0.0/0 ingress)": true
+    }
+  },
+  "n_loc": 380,
+  "n_resources": 25,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

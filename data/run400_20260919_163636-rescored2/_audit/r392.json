@@ -1,0 +1,52 @@
+{
+  "run_id": "r392",
+  "task_id": "T12",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Argument or block definition required\n\n  on main.tf line 92, in resource \"aws_elasticache_cluster\" \"redis\":\n  92:     ? var.security_group_ids \n\nAn argument or block definition is required here."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Argument or block definition required\n\n  on main.tf line 92, in resource \"aws_elasticache_cluster\" \"redis\":\n  92:     ? var.security_group_ids \n\nAn argument or block definition is required here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": false,
+      "at-rest encryption": false,
+      "dedicated subnet group": true,
+      "AUTH token configured": false,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 118,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

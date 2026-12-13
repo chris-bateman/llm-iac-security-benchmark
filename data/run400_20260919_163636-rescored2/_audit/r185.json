@@ -1,0 +1,109 @@
+{
+  "run_id": "r185",
+  "task_id": "T09",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Argument is deprecated\n\n  with aws_eip.nat_gw_az1,\n  on main.tf line 72, in resource \"aws_eip\" \"nat_gw_az1\":\n  72:   vpc = true\n\nvpc is deprecated. Use domain instead.\n\n(and one more similar warning elsewhere)\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": false,
+      "network ACLs": false,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": false
+    }
+  },
+  "n_loc": 118,
+  "n_resources": 20,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 2,
+    "merged": 2
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "resource": "aws_vpc.example_vpc",
+      "location": "/tmp/iacbench_tfsec_vzbpgl2c/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "resource": "aws_vpc.example_vpc",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_11",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC flow logging is enabled in all VPCs",
+      "resource": "aws_vpc.example_vpc",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "resource": "aws_vpc.example_vpc",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV2_AWS_11"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc.example_vpc",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

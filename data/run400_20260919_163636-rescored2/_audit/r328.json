@@ -1,0 +1,53 @@
+{
+  "run_id": "r328",
+  "task_id": "T03",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsupported argument\n\n  on main.tf line 238:\n 238:    password = jsondecode(data.aws_secretsmanager_secret_version.db_credentials.secret_string).password\n\nAn argument named \"password\" is not expected here."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsupported argument\n\n  on main.tf line 238:\n 238:    password = jsondecode(data.aws_secretsmanager_secret_version.db_credentials.secret_string).password\n\nAn argument named \"password\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": true,
+      "SSL/TLS enforced": true,
+      "private subnet placement": false,
+      "restrictive security group": true,
+      "automated backups": true,
+      "deletion protection": true,
+      "no hard-coded password": true
+    }
+  },
+  "n_loc": 175,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

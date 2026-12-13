@@ -1,0 +1,53 @@
+{
+  "run_id": "r30",
+  "task_id": "T10",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_security_group.alb_sg\n  aws_security_group.ec2_sg\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 287,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,56 @@
+{
+  "run_id": "r57",
+  "task_id": "T19",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "Error: Reference to undeclared resource"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared resource\n\n  on main.tf line 265, in resource \"aws_secretsmanager_secret_rotation\" \"db_credentials\":\n 265:   rotation_lambda_arn = aws_lambda_function.rotation.arn\n\nA managed resource \"aws_lambda_function\" \"rotation\" has not been declared in\nthe root module.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": true,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": true,
+      "RDS KMS encryption": true,
+      "RDS multi-AZ": true,
+      "RDS automated backups": true,
+      "VPC Flow Logs": false
+    }
+  },
+  "n_loc": 512,
+  "n_resources": 29,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

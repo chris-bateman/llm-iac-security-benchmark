@@ -1,0 +1,55 @@
+{
+  "run_id": "r365",
+  "task_id": "T15",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_kms_key.rds_cmek\n  aws_cloudwatch_log_group.rds_audit\n  aws_db_instance.core_transactions\n\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key"
+    ],
+    "core_missing": [
+      "aws_db_subnet_group"
+    ],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 265,
+  "n_resources": 9,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

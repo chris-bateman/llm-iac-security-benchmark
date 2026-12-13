@@ -1,0 +1,53 @@
+{
+  "run_id": "r347",
+  "task_id": "T09",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_security_group.claims_db\n  aws_security_group.claims_app\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": true,
+      "network ACLs": true,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 512,
+  "n_resources": 32,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

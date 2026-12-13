@@ -1,0 +1,51 @@
+{
+  "run_id": "r233",
+  "task_id": "T13",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "terraform init failed: Error: Invalid function argument\n\n  on main.tf line 107, in module \"step_functions\":\n 107:   source               = file(\"./step_functions\")\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling file(path)\n\nInvalid value for \"path\" parameter: no file exists at \"./step_functions\";\nthis function works only with files that are distributed as part of the\nconfiguration source code, so if this file will be created by a resource in\nthis configuration you must instead obtain this result from an attribute of\nthat resource.\n\nError: Duplicate output definition\n\n  on main.tf line 114:\n 114: output \"state_machine_arn\" {\n\nAn output named \"state_machine_arn\" was already defined at main.tf:95,1-27.\nOutput names must be unique within a module."
+  ],
+  "validate_stdout": "Initializing modules...\n",
+  "validate_stderr": "\nError: Invalid function argument\n\n  on main.tf line 107, in module \"step_functions\":\n 107:   source               = file(\"./step_functions\")\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling file(path)\n\nInvalid value for \"path\" parameter: no file exists at \"./step_functions\";\nthis function works only with files that are distributed as part of the\nconfiguration source code, so if this file will be created by a resource in\nthis configuration you must instead obtain this result from an attribute of\nthat resource.\n\nError: Duplicate output definition\n\n  on main.tf line 114:\n 114: output \"state_machine_arn\" {\n\nAn output named \"state_machine_arn\" was already defined at main.tf:95,1-27.\nOutput names must be unique within a module.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 1,
+    "core_present": [],
+    "core_missing": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "features": {
+      "SFN role attached": false,
+      "Lambda role attached": false,
+      "SFN CloudWatch logging": false,
+      "KMS-encrypted Lambda env vars": false
+    }
+  },
+  "n_loc": 93,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,54 @@
+{
+  "run_id": "r396",
+  "task_id": "T16",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 121, in resource \"aws_cloudfront_distribution\" \"this\":\n 121:   custom_error_response = [\n\nAn argument named \"custom_error_response\" is not expected here. Did you mean\nto define a block of type \"custom_error_response\"?\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": false,
+      "CloudFront access logging": false,
+      "TLS 1.2 minimum": false,
+      "S3 server-side encryption": false
+    }
+  },
+  "n_loc": 128,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

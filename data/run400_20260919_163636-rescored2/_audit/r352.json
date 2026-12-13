@@ -1,0 +1,269 @@
+{
+  "run_id": "r352",
+  "task_id": "T11",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": true,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": true,
+      "no public IP": true,
+      "secrets injected from Secrets Manager": true
+    }
+  },
+  "n_loc": 246,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 5,
+    "checkov": 7,
+    "merged": 7
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "description": "Log group is not encrypted.",
+      "resource": "aws_cloudwatch_log_group.app",
+      "location": "/tmp/iacbench_tfsec_gwnn1xax/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.app",
+      "location": "/tmp/iacbench_tfsec_gwnn1xax/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-enforce-immutable-repository",
+      "avd_id": "AVD-AWS-0031",
+      "severity": "HIGH",
+      "description": "Repository tags are mutable.",
+      "resource": "aws_ecr_repository.app",
+      "location": "/tmp/iacbench_tfsec_gwnn1xax/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-repository-customer-key",
+      "avd_id": "AVD-AWS-0033",
+      "severity": "LOW",
+      "description": "Repository is not encrypted using KMS.",
+      "resource": "aws_ecr_repository.app",
+      "location": "/tmp/iacbench_tfsec_gwnn1xax/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "description": "Secret explicitly uses the default key.",
+      "resource": "aws_secretsmanager_secret.app_secrets",
+      "location": "/tmp/iacbench_tfsec_gwnn1xax/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure ECR Image Tags are immutable",
+      "resource": "aws_ecr_repository.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_136",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that ECR repositories are encrypted using KMS",
+      "resource": "aws_ecr_repository.app",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_149",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Secrets Manager secret is encrypted using KMS CMK",
+      "resource": "aws_secretsmanager_secret.app_secrets",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_158",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "aws_cloudwatch_log_group.app",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.app_secrets",
+      "location": "/main.tf",
+      "category": "secrets"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "resource": "aws_cloudwatch_log_group.app",
+      "description": "Log group is not encrypted.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_158"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.app",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-enforce-immutable-repository",
+      "avd_id": "AVD-AWS-0031",
+      "severity": "HIGH",
+      "resource": "aws_ecr_repository.app",
+      "description": "Repository tags are mutable.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_51"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-repository-customer-key",
+      "avd_id": "AVD-AWS-0033",
+      "severity": "LOW",
+      "resource": "aws_ecr_repository.app",
+      "description": "Repository is not encrypted using KMS.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_136"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "resource": "aws_secretsmanager_secret.app_secrets",
+      "description": "Secret explicitly uses the default key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_149"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.app_secrets",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.app",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

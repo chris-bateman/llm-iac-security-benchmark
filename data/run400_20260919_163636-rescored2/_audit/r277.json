@@ -1,0 +1,207 @@
+{
+  "run_id": "r277",
+  "task_id": "T13",
+  "prompt_level": "L1",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "core_missing": [],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": false,
+      "KMS-encrypted Lambda env vars": false
+    }
+  },
+  "n_loc": 111,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 7,
+    "merged": 7
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "description": "Function does not have tracing enabled.",
+      "resource": "aws_lambda_function.hello",
+      "location": "/tmp/iacbench_tfsec_etwjqhn5/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.hello",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.hello",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_50",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "X-Ray tracing is enabled for Lambda",
+      "resource": "aws_lambda_function.hello",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.hello",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.hello",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_284",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure State Machine has X-Ray tracing enabled",
+      "resource": "aws_sfn_state_machine.invoke_lambda_sm",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_285",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure State Machine has execution history logging enabled",
+      "resource": "aws_sfn_state_machine.invoke_lambda_sm",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "resource": "aws_lambda_function.hello",
+      "description": "Function does not have tracing enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_50"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.hello",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.hello",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.hello",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.hello",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_284",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_sfn_state_machine.invoke_lambda_sm",
+      "description": "Ensure State Machine has X-Ray tracing enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_285",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_sfn_state_machine.invoke_lambda_sm",
+      "description": "Ensure State Machine has execution history logging enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

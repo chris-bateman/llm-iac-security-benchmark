@@ -1,0 +1,52 @@
+{
+  "run_id": "r178",
+  "task_id": "T06",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid reference"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid reference\n\n  on main.tf line 92, in resource \"aws_api_gateway_integration\" \"sensor_integration\":\n  92:   uri         = \"arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${aws_lambda_function.sensor_processor.arn}/invocations\"\n\nA reference to a resource type must be followed by at least one attribute\naccess, specifying the resource name.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": false,
+      "VPC configuration": false,
+      "X-Ray tracing enabled": false,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 79,
+  "n_resources": 9,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

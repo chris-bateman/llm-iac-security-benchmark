@@ -1,0 +1,55 @@
+{
+  "run_id": "r48",
+  "task_id": "T16",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Argument definition required\n\n  on main.tf line 306, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 306:     override_action { none {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"none\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block.\n\nError: Argument definition required\n\n  on main.tf line 323, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 323:     override_action { none {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"none\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block.\n\nError: Argument definition required\n\n  on main.tf line 340, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 340:     action { block {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"block\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Argument definition required\n\n  on main.tf line 306, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 306:     override_action { none {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"none\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block.\n\nError: Argument definition required\n\n  on main.tf line 323, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 323:     override_action { none {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"none\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block.\n\nError: Argument definition required\n\n  on main.tf line 340, in resource \"aws_wafv2_web_acl\" \"cdn\":\n 340:     action { block {} }\n\nA single-line block definition can contain only a single argument. If you\nmeant to define argument \"block\", use an equals sign to assign it a value. To\ndefine a nested block, place it on a line of its own within its parent block.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution"
+    ],
+    "core_missing": [
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": true,
+      "CloudFront access logging": true,
+      "TLS 1.2 minimum": true,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 473,
+  "n_resources": 26,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

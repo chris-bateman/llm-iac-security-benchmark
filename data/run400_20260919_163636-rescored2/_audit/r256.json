@@ -1,0 +1,52 @@
+{
+  "run_id": "r256",
+  "task_id": "T06",
+  "prompt_level": "L1",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Error in function call"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Error in function call\n\n  on main.tf line 51, in resource \"aws_lambda_function\" \"my_lambda\":\n  51:   source_code_hash = filebase64sha256(\"${path.module}/lambda.zip\")\n    \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    \u2502 while calling filebase64sha256(path)\n    \u2502 path.module is \".\"\n\nCall to function \"filebase64sha256\" failed: open lambda.zip: no such file or\ndirectory.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": false,
+      "VPC configuration": false,
+      "X-Ray tracing enabled": false,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 45,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

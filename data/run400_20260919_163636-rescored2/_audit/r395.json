@@ -1,0 +1,58 @@
+{
+  "run_id": "r395",
+  "task_id": "T15",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 90, in resource \"aws_db_subnet_group\" \"rds\":\n  90:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 156, in resource \"aws_security_group\" \"rds\":\n 156:     cidr_blocks = [var.vpc_cidr_block]  # define vpc_cidr_block variable if needed\n\nAn input variable with the name \"vpc_cidr_block\" has not been declared. This\nvariable can be declared with a variable \"vpc_cidr_block\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 167, in resource \"aws_security_group\" \"rds\":\n 167:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 189, in resource \"aws_iam_role\" \"rds_monitoring\":\n 189:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_db_instance",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [
+      "aws_kms_key"
+    ],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 173,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

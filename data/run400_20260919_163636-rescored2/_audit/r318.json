@@ -1,0 +1,54 @@
+{
+  "run_id": "r318",
+  "task_id": "T18",
+  "prompt_level": "L4",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "Error: Reference to undeclared resource"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared resource\n\n  on main.tf line 264, in output \"items_endpoint_url\":\n 264:   value       = \"${output.api_invoke_url}/items\"\n\nA managed resource \"output\" \"api_invoke_url\" has not been declared in the\nroot module.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": false,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": false,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 212,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

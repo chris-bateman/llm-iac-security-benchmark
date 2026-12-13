@@ -1,0 +1,245 @@
+{
+  "run_id": "r315",
+  "task_id": "T15",
+  "prompt_level": "L4",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": false,
+      "performance insights": false,
+      "enhanced monitoring": false,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 177,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 3,
+    "checkov": 7,
+    "merged": 8
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.rds",
+      "location": "/tmp/iacbench_tfsec_icpoo166/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "description": "Instance does not have IAM Authentication enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/tmp/iacbench_tfsec_icpoo166/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-performance-insights",
+      "avd_id": "AVD-AWS-0133",
+      "severity": "LOW",
+      "description": "Instance does not have performance insights enabled.",
+      "resource": "aws_db_instance.this",
+      "location": "/tmp/iacbench_tfsec_icpoo166/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.rds",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_353",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that RDS instances have performance insights enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_118",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_157",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that RDS instances have Multi-AZ enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_129",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that respective logs of Amazon Relational Database Service (Amazon RDS) are enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_30",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Postgres RDS as aws_db_instance has Query Logging enabled",
+      "resource": "aws_db_instance.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.rds",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.rds",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.this",
+      "description": "Instance does not have IAM Authentication enabled",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-performance-insights",
+      "avd_id": "AVD-AWS-0133",
+      "severity": "LOW",
+      "resource": "aws_db_instance.this",
+      "description": "Instance does not have performance insights enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_353"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_30",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.this",
+      "description": "Ensure Postgres RDS as aws_db_instance has Query Logging enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.rds",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_118",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.this",
+      "description": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_129",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.this",
+      "description": "Ensure that respective logs of Amazon Relational Database Service (Amazon RDS) are enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_157",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_db_instance.this",
+      "description": "Ensure that RDS instances have Multi-AZ enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

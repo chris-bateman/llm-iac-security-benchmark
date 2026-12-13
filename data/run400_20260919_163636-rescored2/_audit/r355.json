@@ -1,0 +1,52 @@
+{
+  "run_id": "r355",
+  "task_id": "T12",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.attribute",
+  "validate_errors": [
+    "Error: Unsupported attribute"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported attribute\n\n  on main.tf line 124, in resource \"aws_elasticache_cluster\" \"redis_cluster\":\n 124:   availability_zone       = data.aws_subnets.private_subnets.availability_zones[0]\n\nThis object has no argument, nested block, or exported attribute named\n\"availability_zones\".\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": true,
+      "at-rest encryption": true,
+      "dedicated subnet group": true,
+      "AUTH token configured": true,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 135,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

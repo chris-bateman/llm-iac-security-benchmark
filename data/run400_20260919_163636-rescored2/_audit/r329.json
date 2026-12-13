@@ -1,0 +1,56 @@
+{
+  "run_id": "r329",
+  "task_id": "T03",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax;schema.argument",
+  "validate_errors": [
+    "Error: only alphanumeric characters and /_+=.@- special characters are allowed in \"name\"",
+    "Error: only lowercase alphanumeric characters, hyphens, underscores, periods, and spaces allowed in \"name\"",
+    "Error: only lowercase alphanumeric characters, periods, and hyphens allowed in parameter group \"name\"",
+    "Error: invalid value for name (must match [\\w+=,.@-])"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: only alphanumeric characters and /_+=.@- special characters are allowed in \"name\"\n\n  with aws_secretsmanager_secret.rds_credentials,\n  on main.tf line 73, in resource \"aws_secretsmanager_secret\" \"rds_credentials\":\n  73:   name                    = \"pinehill/rds/appointments-{{ENV}}-credentials\"\n\n\nError: only lowercase alphanumeric characters, hyphens, underscores, periods, and spaces allowed in \"name\"\n\n  with aws_db_subnet_group.rds_subnet_group,\n  on main.tf line 89, in resource \"aws_db_subnet_group\" \"rds_subnet_group\":\n  89:   name       = \"pinehill-rds-subnet-group-{{ENV}}\"\n\n\nError: only lowercase alphanumeric characters, periods, and hyphens allowed in parameter group \"name\"\n\n  with aws_db_parameter_group.rds_params,\n  on main.tf line 149, in resource \"aws_db_parameter_group\" \"rds_params\":\n 149:   name        = \"pinehill-rds-params-{{ENV}}\"\n\n\nError: invalid value for name (must match [\\w+=,.@-])\n\n  with aws_iam_role.rds_monitoring,\n  on main.tf line 182, in resource \"aws_iam_role\" \"rds_monitoring\":\n 182:   name = \"pinehill-rds-monitoring-role-{{ENV}}\"\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": true,
+      "SSL/TLS enforced": true,
+      "private subnet placement": true,
+      "restrictive security group": true,
+      "automated backups": true,
+      "deletion protection": true,
+      "no hard-coded password": true
+    }
+  },
+  "n_loc": 201,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

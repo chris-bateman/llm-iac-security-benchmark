@@ -1,0 +1,924 @@
+{
+  "run_id": "r272",
+  "task_id": "T11",
+  "prompt_level": "L2",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": true,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": true,
+      "no public IP": true,
+      "secrets injected from Secrets Manager": true
+    }
+  },
+  "n_loc": 398,
+  "n_resources": 42,
+  "raw_finding_counts": {
+    "tfsec": 22,
+    "checkov": 26,
+    "merged": 30
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "description": "Log group is not encrypted.",
+      "resource": "aws_cloudwatch_log_group.ecs",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.ecs_egress_dns_tcp",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.ecs_egress_dns_udp",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.ecs_egress_tls",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.ecs_ingress_from_alb",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.alb_ingress_https",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group_rule.vpce_ingress_443_from_ecs",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group_rule.ecs_egress_tls",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group_rule.alb_ingress_https",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "description": "Subnet associates public IP address.",
+      "resource": "aws_subnet.public_b",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "description": "Subnet associates public IP address.",
+      "resource": "aws_subnet.public_a",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "resource": "aws_vpc.main",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-repository-customer-key",
+      "avd_id": "AVD-AWS-0033",
+      "severity": "LOW",
+      "description": "Repository is not encrypted using KMS.",
+      "resource": "aws_ecr_repository.app",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecs-enable-container-insight",
+      "avd_id": "AVD-AWS-0034",
+      "severity": "LOW",
+      "description": "Cluster does not have container insights enabled.",
+      "resource": "aws_ecs_cluster.main",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "description": "Load balancer is exposed publicly.",
+      "resource": "aws_lb.app",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-drop-invalid-headers",
+      "avd_id": "AVD-AWS-0052",
+      "severity": "HIGH",
+      "description": "Application load balancer is not set to drop invalid headers.",
+      "resource": "aws_lb.app",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'c3adaf68-fefe-4057-ba85-fb8fd4cc6e22:*'",
+      "resource": "data.aws_iam_policy_document.task_execution_policy",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "description": "Secret explicitly uses the default key.",
+      "resource": "aws_secretsmanager_secret.app_secret",
+      "location": "/tmp/iacbench_tfsec_keab16pi/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_130",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC subnets do not assign public IP by default",
+      "resource": "aws_subnet.public_a",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_130",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC subnets do not assign public IP by default",
+      "resource": "aws_subnet.public_b",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.vpce_ingress_443_from_ecs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.alb_ingress_https",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.ecs_ingress_from_alb",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.ecs_egress_tls",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.ecs_egress_dns_udp",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group_rule.ecs_egress_dns_tcp",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_136",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that ECR repositories are encrypted using KMS",
+      "resource": "aws_ecr_repository.app",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_149",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Secrets Manager secret is encrypted using KMS CMK",
+      "resource": "aws_secretsmanager_secret.app_secret",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_158",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "aws_cloudwatch_log_group.ecs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.ecs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_65",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure container insights are enabled on ECS cluster",
+      "resource": "aws_ecs_cluster.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_131",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that ALB drops HTTP headers",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_150",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Load Balancer has deletion protection enabled",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "resource": "aws_vpc.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_74",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Load Balancers use strong ciphers",
+      "resource": "aws_lb_listener.https",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.app_secret",
+      "location": "/main.tf",
+      "category": "secrets"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_11",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure VPC flow logging is enabled in all VPCs",
+      "resource": "aws_vpc.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure public facing ALB are protected by WAF",
+      "resource": "aws_lb.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_103",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that load balancer is using at least TLS 1.2",
+      "resource": "aws_lb_listener.https",
+      "location": "/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "resource": "aws_cloudwatch_log_group.ecs",
+      "description": "Log group is not encrypted.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_158"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.alb_ingress_https",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.ecs_egress_dns_tcp",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.ecs_egress_dns_udp",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.ecs_egress_tls",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.ecs_ingress_from_alb",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group_rule.vpce_ingress_443_from_ecs",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.alb_egress_all",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.ecs_egress_tls",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.vpce_egress_all",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.alb_ingress_https",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "resource": "aws_subnet.public_a",
+      "description": "Subnet associates public IP address.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_130"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ip-subnet",
+      "avd_id": "AVD-AWS-0164",
+      "severity": "HIGH",
+      "resource": "aws_subnet.public_b",
+      "description": "Subnet associates public IP address.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_130"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "resource": "aws_vpc.main",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV2_AWS_11"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecr-repository-customer-key",
+      "avd_id": "AVD-AWS-0033",
+      "severity": "LOW",
+      "resource": "aws_ecr_repository.app",
+      "description": "Repository is not encrypted using KMS.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_136"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ecs-enable-container-insight",
+      "avd_id": "AVD-AWS-0034",
+      "severity": "LOW",
+      "resource": "aws_ecs_cluster.main",
+      "description": "Cluster does not have container insights enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_65"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "resource": "aws_lb.app",
+      "description": "Load balancer is exposed publicly.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-drop-invalid-headers",
+      "avd_id": "AVD-AWS-0052",
+      "severity": "HIGH",
+      "resource": "aws_lb.app",
+      "description": "Application load balancer is not set to drop invalid headers.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_131"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.task_execution_policy",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'c3adaf68-fefe-4057-ba85-fb8fd4cc6e22:*'",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "resource": "aws_secretsmanager_secret.app_secret",
+      "description": "Secret explicitly uses the default key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_149"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc.main",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app",
+      "description": "Ensure public facing ALB are protected by WAF",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.app_secret",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_74",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb_listener.https",
+      "description": "Ensure AWS Load Balancers use strong ciphers",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_103",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb_listener.https",
+      "description": "Ensure that load balancer is using at least TLS 1.2",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_150",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app",
+      "description": "Ensure that Load Balancer has deletion protection enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.ecs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_91",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app",
+      "description": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

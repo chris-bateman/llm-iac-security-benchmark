@@ -1,0 +1,55 @@
+{
+  "run_id": "r281",
+  "task_id": "T14",
+  "prompt_level": "L2",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "\nWarning: Deprecated value used\n\n  with data.aws_iam_policy_document.ebs_kms_key_policy,\n  on main.tf line 49, in data \"aws_iam_policy_document\" \"ebs_kms_key_policy\":\n  49:   statement {\n\n  The deprecation originates from data.aws_region.current.name\n\nname is deprecated. Use region instead.\n\n(and 3 more similar warnings elsewhere)\n",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 305, in resource \"aws_flow_log\" \"vpc\":\n 305:   log_group_name       = aws_cloudwatch_log_group.vpc_flow.name\n\nAn argument named \"log_group_name\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T14",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_instance",
+      "aws_ebs_volume",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "customer-managed KMS for EBS": true,
+      "VPC Flow Logs": true,
+      "private subnet (no public IP on instance)": true,
+      "IAM instance profile": true,
+      "IMDSv2 required": true,
+      "restricted security group (no 0.0.0.0/0 ingress)": true
+    }
+  },
+  "n_loc": 349,
+  "n_resources": 23,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

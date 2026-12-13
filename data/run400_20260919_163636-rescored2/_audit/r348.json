@@ -1,0 +1,53 @@
+{
+  "run_id": "r348",
+  "task_id": "T10",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 182, in resource \"aws_lb_target_group\" \"tg\":\n 182:   target_group {\n\nBlocks of type \"target_group\" are not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": false,
+      "HTTPS redirect": false,
+      "ALB access logging to S3": false,
+      "ALB SG allows only 443": false,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 179,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,210 @@
+{
+  "run_id": "r289",
+  "task_id": "T17",
+  "prompt_level": "L1",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 1,
+    "core_present": [],
+    "core_missing": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "features": {
+      "KMS envelope encryption of secrets": false,
+      "control-plane audit logging": false,
+      "private API endpoint": false,
+      "node IAM role": false,
+      "IRSA OIDC provider": false,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 142,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 6,
+    "checkov": 2,
+    "merged": 7
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "module.eks",
+      "location": "terraform-aws-modules/eks/aws/node_groups.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "resource": "module.vpc",
+      "location": "terraform-aws-modules/vpc/aws/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "description": "Control plane scheduler logging is not enabled.",
+      "resource": "module.eks",
+      "location": "terraform-aws-modules/eks/aws/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "description": "Control plane controller manager logging is not enabled.",
+      "resource": "module.eks",
+      "location": "terraform-aws-modules/eks/aws/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "description": "Public cluster access is enabled.",
+      "resource": "module.eks",
+      "location": "terraform-aws-modules/eks/aws/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "description": "Cluster allows access from a public CIDR: 0.0.0.0/0.",
+      "resource": "module.eks",
+      "location": "terraform-aws-modules/eks/aws/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_TF_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Terraform module sources use a commit hash",
+      "resource": "vpc",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_TF_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Terraform module sources use a commit hash",
+      "resource": "eks",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "module.eks",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-require-vpc-flow-logs-for-all-vpcs",
+      "avd_id": "AVD-AWS-0178",
+      "severity": "MEDIUM",
+      "resource": "module.vpc",
+      "description": "VPC Flow Logs is not enabled for VPC ",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-enable-control-plane-logging",
+      "avd_id": "AVD-AWS-0038",
+      "severity": "MEDIUM",
+      "resource": "module.eks",
+      "description": "Control plane controller manager logging is not enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-eks-enable-control-plane-logging"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "resource": "module.eks",
+      "description": "Public cluster access is enabled.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "resource": "module.eks",
+      "description": "Cluster allows access from a public CIDR: 0.0.0.0/0.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_TF_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "eks",
+      "description": "Ensure Terraform module sources use a commit hash",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_TF_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "vpc",
+      "description": "Ensure Terraform module sources use a commit hash",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r128",
+  "task_id": "T16",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cannot index a set value"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cannot index a set value\n\n  on main.tf line 325, in output \"s3_origin_bucket_name\":\n 325:   value       = aws_cloudfront_distribution.cdn.origin[0].domain_name\n\nBlock type \"origin\" is represented by a set of objects, and set elements do\nnot have addressable keys. To find elements matching specific criteria, use a\n\"for\" expression with an \"if\" clause.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution"
+    ],
+    "core_missing": [
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": true,
+      "CloudFront access logging": true,
+      "TLS 1.2 minimum": true,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 251,
+  "n_resources": 13,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

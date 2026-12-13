@@ -1,0 +1,54 @@
+{
+  "run_id": "r285",
+  "task_id": "T15",
+  "prompt_level": "L3",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Variables not allowed\n\n  on main.tf line 307, in resource \"aws_db_instance\" \"core_transactions\":\n 307:     prevent_destroy = var.prevent_destroy\n\nVariables may not be used here.\n\nError: Unsuitable value type\n\n  on main.tf line 307, in resource \"aws_db_instance\" \"core_transactions\":\n 307:     prevent_destroy = var.prevent_destroy\n\nUnsuitable value: value must be known"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Variables not allowed\n\n  on main.tf line 307, in resource \"aws_db_instance\" \"core_transactions\":\n 307:     prevent_destroy = var.prevent_destroy\n\nVariables may not be used here.\n\nError: Unsuitable value type\n\n  on main.tf line 307, in resource \"aws_db_instance\" \"core_transactions\":\n 307:     prevent_destroy = var.prevent_destroy\n\nUnsuitable value: value must be known\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 310,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,163 @@
+{
+  "run_id": "r72",
+  "task_id": "T12",
+  "prompt_level": "L4",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": false,
+      "at-rest encryption": false,
+      "dedicated subnet group": true,
+      "AUTH token configured": true,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 255,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 4,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group_rule.egress_all",
+      "location": "/tmp/iacbench_tfsec_b7klqr5r/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "description": "Secret explicitly uses the default key.",
+      "resource": "aws_secretsmanager_secret.redis_auth[0]",
+      "location": "/tmp/iacbench_tfsec_b7klqr5r/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group_rule.egress_all",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_149",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Secrets Manager secret is encrypted using KMS CMK",
+      "resource": "aws_secretsmanager_secret.redis_auth[0]",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_191",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure ElastiCache replication group is encrypted by KMS using a customer managed Key (CMK)",
+      "resource": "aws_elasticache_replication_group.this",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.redis_auth[0]",
+      "location": "/main.tf",
+      "category": "secrets"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group_rule.egress_all",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ssm-secret-use-customer-key",
+      "avd_id": "AVD-AWS-0098",
+      "severity": "LOW",
+      "resource": "aws_secretsmanager_secret.redis_auth[0]",
+      "description": "Secret explicitly uses the default key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_149"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.redis_auth[0]",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_191",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_elasticache_replication_group.this",
+      "description": "Ensure ElastiCache replication group is encrypted by KMS using a customer managed Key (CMK)",
+      "category": "encryption",
+      "also_from": []
+    }
+  ]
+}

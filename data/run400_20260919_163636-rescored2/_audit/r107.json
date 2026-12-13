@@ -1,0 +1,73 @@
+{
+  "run_id": "r107",
+  "task_id": "T09",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": true,
+      "network ACLs": false,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 301,
+  "n_resources": 21,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 0,
+    "merged": 1
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'f583f558-bc56-4244-8e13-bee19542a103:*'",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "location": "/tmp/iacbench_tfsec_6t221b_5/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'f583f558-bc56-4244-8e13-bee19542a103:*'",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}
