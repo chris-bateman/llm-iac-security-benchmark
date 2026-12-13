@@ -5,7 +5,7 @@ effect (main effects + interaction) on each numeric outcome column
 produced by the runner (``violations_total`` and the five per-category
 violation counts, plus ``task_complete``).
 
-Only ``syntax_valid == true`` rows are analysed for violation outcomes —
+Only ``syntax_valid == true`` rows are analysed for violation outcomes:
 a run that failed to compile has zero violations because nothing could
 be scanned, not because the code was secure (see runner.py), so
 including it would bias the security comparison toward models that
@@ -55,7 +55,7 @@ MIN_SHAPIRO_N = 3
 MIN_LEVENE_N = 3
 
 CATEGORY_COLUMNS = [
-    "violations_ssh",
+    "violations_ingress",
     "violations_encryption",
     "violations_iam",
     "violations_storage",
@@ -299,8 +299,8 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     model effect from p=0.855 to p=0.023.
 
     When a (model, prompt_level) cell is empty the interaction is only
-    partially estimable. The fit still runs — the main effects remain
-    interpretable — but the returned dict carries ``rank_deficient`` and
+    partially estimable. The fit still runs and the main effects remain
+    interpretable, but the returned dict carries ``rank_deficient`` and
     the affected term is marked ``estimable: False`` so the report does not
     present a degrees-of-freedom figure the data cannot support.
     """
@@ -558,11 +558,12 @@ def wilcoxon_task_paired(
 ) -> dict[str, Any] | None:
     """Wilcoxon signed-rank test on per-task means of *outcome*, level_a vs level_b.
 
-    Kruskal-Wallis treats the 400 configurations as independent samples, but
+    Kruskal-Wallis treats the configurations as independent samples, but
     they are not: each task contributes one configuration per cell, and task
-    is a large factor in its own right (density ~ task_id gives H = 93.21,
-    p = 8.9e-12, with task-mean densities spanning 8.3 to 148.8 per KLOC on
-    the September 2026 run). The parametric branch blocks on task by adding
+    is a large factor in its own right (a Kruskal-Wallis test of density on
+    task_id is strongly significant on the collected data, with task-mean
+    densities spanning more than an order of magnitude). The parametric
+    branch blocks on task by adding
     C(task_id) to the model; the non-parametric fallback structurally cannot,
     so the headline prompt-level result rests on an independence assumption
     the design does not satisfy.

@@ -128,16 +128,22 @@ def collect(repo_root: Path, *, provider: str, model: str) -> dict[str, Any]:
     }
 
 
-def write(output_dir: Path, record: dict[str, Any]) -> Path:
-    """Write provenance.json, keeping any record already in the directory.
+def write(
+    output_dir: Path, record: dict[str, Any], *, filename: str = "provenance.json"
+) -> Path:
+    """Write a provenance file, keeping any record already in the directory.
 
     A 400-configuration matrix is collected as one invocation per model
     appending into a shared directory, so the file accumulates a list:
     each model's entry records the toolchain that served it, and a
     scanner upgraded midway through a collection stays visible instead of
     being overwritten by the last writer.
+
+    A re-scan passes filename="rescan-provenance.json": it re-scores
+    without generating, so its toolchain is recorded apart from the
+    collection's rather than appearing as one more collection invocation.
     """
-    path = output_dir / "provenance.json"
+    path = output_dir / filename
     existing: list[dict[str, Any]] = []
     if path.exists():
         try:

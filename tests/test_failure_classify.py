@@ -1,6 +1,6 @@
 """Regression tests for classify_validate_failure.
 
-Standalone runnable — no pytest dependency. Run with:
+Standalone runnable, no pytest dependency. Run with:
 
     .venv/bin/python tests/test_failure_classify.py
 

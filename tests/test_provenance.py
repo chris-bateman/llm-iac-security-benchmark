@@ -173,6 +173,27 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] the record carries model, tools, git and time")
     failures += 0 if ok else 1
 
+    # --- a re-scan records its own toolchain, separately ---------------
+    # A re-scan changes every count without any generation, so its
+    # toolchain belongs in its own file: appending it to provenance.json
+    # would make the rescanner look like a sixth collection invocation.
+    total += 1
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td)
+        provenance.write(out, {"model": "model-a"})
+        path = provenance.write(
+            out, {"rescanned_at": "now"}, filename="rescan-provenance.json"
+        )
+        collection = json.loads((out / "provenance.json").read_text())
+        rescans = json.loads(path.read_text())
+        ok = (
+            path.name == "rescan-provenance.json"
+            and [r.get("model") for r in collection] == ["model-a"]
+            and rescans == [{"rescanned_at": "now"}]
+        )
+    print(f"[{'PASS' if ok else 'FAIL'}] a re-scan record goes to its own file")
+    failures += 0 if ok else 1
+
     print()
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1

@@ -53,7 +53,7 @@ def _row(run_id, model, level, total, valid="true", complete=2) -> dict:
         "syntax_valid": valid,
         "task_complete": complete,
         "violations_total": total,
-        "violations_ssh": total,
+        "violations_ingress": total,
         "violations_encryption": 0,
         "violations_iam": 0,
         "violations_storage": 0,

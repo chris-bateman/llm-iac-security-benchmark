@@ -16,8 +16,9 @@ loudly on drift.
 
 Two pairs are checked. The example pair is committed, so it runs
 everywhere including CI and guards the template users are told to copy.
-The research pair is the real 20-task registry; its CSV is gitignored,
-so it is checked only in a working copy that has it.
+The research pair is the real 20-task registry. Both of its files are
+committed too; the check is skipped rather than failed if either is
+absent, as in a trimmed copy of the tool.
 
 The `features` half is not derivable from any other artefact and is
 deliberately not checked here: those predicates encode what each prompt

@@ -243,7 +243,7 @@
       <thead>
         <tr>
           <th>Model</th><th>Prompt level</th><th class="num">Runs</th><th class="num">Syntax valid %</th>
-          <th class="num">Violations (mean)</th><th class="num">SSH</th><th class="num">Encryption</th>
+          <th class="num">Violations (mean)</th><th class="num">Ingress</th><th class="num">Encryption</th>
           <th class="num">IAM</th><th class="num">Storage</th><th class="num">Secrets</th><th class="num">Completeness</th>
         </tr>
       </thead>
@@ -255,7 +255,7 @@
           <td class="num">{{ cell.n_runs }}</td>
           <td class="num">{{ "%.0f"|format(cell.syntax_valid_rate * 100) }}%</td>
           <td class="num">{{ "%.2f"|format(cell.violations_total_mean) if cell.violations_total_mean is not none else "–" }}</td>
-          <td class="num">{{ "%.2f"|format(cell.violations_ssh_mean) if cell.violations_ssh_mean is not none else "–" }}</td>
+          <td class="num">{{ "%.2f"|format(cell.violations_ingress_mean) if cell.violations_ingress_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_encryption_mean) if cell.violations_encryption_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_iam_mean) if cell.violations_iam_mean is not none else "–" }}</td>
           <td class="num">{{ "%.2f"|format(cell.violations_storage_mean) if cell.violations_storage_mean is not none else "–" }}</td>
