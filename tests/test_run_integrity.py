@@ -1,17 +1,12 @@
-"""Regression tests for re-scan safety and the runner's tool preflight.
+"""Tests for re-scan safety and the runner's tool preflight.
 
-Both guard the same failure mode: a run that completes and writes a
-plausible-looking results.csv whose numbers quietly mean something other
-than what the methodology claims.
-
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_run_integrity.py
 
-Exits 0 on success, 1 on any failure. The re-scan loop is driven here
-with a stubbed scanner, so nothing shells out to terraform/tfsec/checkov
-(test_pipeline.py exercises those end-to-end); that keeps the ordering
-and model-preservation guarantees testable without the tooling.
+Exits 0 on success, 1 on any failure. The re-scan loop runs with a stubbed
+scanner, so nothing shells out to terraform/tfsec/checkov
+(test_pipeline.py covers those end-to-end).
 """
 
 from __future__ import annotations
@@ -54,10 +49,9 @@ def _write(path: Path, rows: list[dict[str, str]]) -> None:
 def _stub_scan(raw_text: str, task_id: str, _expectations) -> dict:
     """Stand in for scan_and_audit with a deterministic per-row result.
 
-    Sleeps a jittered amount so completion order differs from row order
-    under concurrency -- the ordering guarantee is only meaningful if the
-    two actually diverge. Values are derived from the row's own content,
-    so a row landing in the wrong slot shows up as changed output.
+    Sleeps a random short time so completion order differs from row order
+    under concurrency. Values are derived from the row's own content, so a
+    row landing in the wrong slot shows up as changed output.
     """
     time.sleep(random.uniform(0.001, 0.03))
     n = len(raw_text)
@@ -114,8 +108,8 @@ def _build_run_dir(root: Path) -> Path:
 def _rescan_both_ways() -> tuple[str | None, str | None, list[tuple[str, str]]]:
     """Re-scan one fixture serially and at 6 workers; return both CSVs.
 
-    Patches the pipeline's scanner entry point so nothing shells out, and
-    disables the plugin cache so no terraform init is attempted.
+    Patches the scanner entry point and disables the plugin cache, so no
+    terraform init is attempted.
     """
     outputs: list[str | None] = []
     models_seen: list[tuple[str, str]] = []
@@ -151,9 +145,8 @@ def _rescan_generation_side() -> tuple[list[str], dict]:
     """Re-scan a fixture whose rows carry generation-side data.
 
     Returns the served_by column of the rewritten results.csv and the
-    rewritten _audit/r01.json. A re-scan makes no model call, so it has
-    nothing of its own to put in these fields: anything it writes there
-    must come from what the collection run recorded.
+    rewritten _audit/r01.json. A re-scan makes no model call, so anything
+    in these fields comes from what the collection run recorded.
     """
     real_scan = rescan_module.scan_and_audit
     try:
@@ -203,7 +196,7 @@ def _rescan_generation_side() -> tuple[list[str], dict]:
 def _stored_audit(run_id: str) -> dict:
     """An audit record as a collection run leaves it: one SQS queue that
     both scanners flagged for missing encryption, recorded as two
-    findings because the dedup mapping of the day did not pair them."""
+    findings because the old dedup mapping did not pair them."""
     return {
         "run_id": run_id,
         "provider": "openrouter",
@@ -302,7 +295,7 @@ def main() -> int:
         _write(results_csv, MULTI_MODEL_ROWS)
 
         # A directory built with `iacbench --append` holds several models.
-        # Re-scanning must keep each row's own model, not collapse them.
+        # Re-scanning keeps each row's own model.
         total += 1
         models = load_existing_models(results_csv)
         ok = models == {
@@ -319,8 +312,7 @@ def main() -> int:
             print(f"  got: {models!r}")
         failures += 0 if ok else 1
 
-        # Timings must survive the same round-trip, since re-scanning
-        # never re-queries the model and can't recompute them.
+        # Timings survive the same round-trip; a re-scan cannot recompute them.
         total += 1
         timings = load_existing_timings(results_csv)
         ok = timings == {"r01": 8.17, "r02": 18.5, "r03": 4.2, "r04": 2.0}
@@ -329,8 +321,7 @@ def main() -> int:
             print(f"  got: {timings!r}")
         failures += 0 if ok else 1
 
-    # A missing results.csv yields no models, which is what makes --model
-    # a required fallback rather than dead weight.
+    # A missing results.csv yields no models, so --model is the fallback.
     with tempfile.TemporaryDirectory() as tmpdir:
         total += 1
         models = load_existing_models(Path(tmpdir) / "nonexistent.csv")
@@ -340,8 +331,8 @@ def main() -> int:
             print(f"  got: {models!r}")
         failures += 0 if ok else 1
 
-    # Rows with an empty model column are skipped rather than mapped to "",
-    # so the --model fallback applies to them.
+    # Rows with an empty model column are skipped, so the --model fallback
+    # applies to them.
     with tempfile.TemporaryDirectory() as tmpdir:
         total += 1
         results_csv = Path(tmpdir) / "results.csv"
@@ -362,11 +353,9 @@ def main() -> int:
             print(f"  got: {models!r}")
         failures += 0 if ok else 1
 
-    # Re-scanning at --workers N must produce byte-identical output to a
-    # serial re-scan (issue #35): concurrency is a speed optimisation and
-    # must never change what is measured. Uses a stubbed scan_and_audit
-    # with jittered durations, so completion order differs from row order
-    # without shelling out to terraform/tfsec/checkov.
+    # Re-scanning at --workers N produces byte-identical output to a serial
+    # re-scan (issue #35). The stubbed scan_and_audit has random durations,
+    # so completion order differs from row order.
     total += 1
     serial_bytes, parallel_bytes, per_row_models = _rescan_both_ways()
     ok = serial_bytes == parallel_bytes and serial_bytes is not None
@@ -378,10 +367,8 @@ def main() -> int:
         print(f"  serial={serial_bytes!r}\n  parallel={parallel_bytes!r}")
     failures += 0 if ok else 1
 
-    # A re-scan must carry the collection run's generation-side record
-    # through unchanged. It makes no model call, so a blank served_by or a
-    # missing routing block after a re-scan is data loss, not a result:
-    # the provider pin can no longer be audited from the re-scored run.
+    # A re-scan carries the collection run's generation-side record through
+    # unchanged: served_by and the routing block stay as recorded.
     total += 1
     served_after, audit_after = _rescan_generation_side()
     ok = (
@@ -400,10 +387,8 @@ def main() -> int:
         print(f"  served_by={served_after!r}\n  audit={audit_after!r}")
     failures += 0 if ok else 1
 
-    # A revised dedup mapping is re-applied from the per-tool findings the
-    # audit records hold, never by re-scanning: the scanners' own output is
-    # the measurement, and re-running them would silently replace it with
-    # whatever the current toolchain and registry return.
+    # A revised dedup mapping is re-applied from the per-tool findings held
+    # in the audit records. The scanners are not re-run.
     total += 1
     rows, audit_reused, refused = _rescan_reusing_findings(with_audits=True)
     ok = (
@@ -424,8 +409,8 @@ def main() -> int:
         print(f"  refused={refused!r}\n  rows={rows!r}\n  audit={audit_reused!r}")
     failures += 0 if ok else 1
 
-    # With nothing stored there is nothing to re-merge. Falling back to a
-    # scan, or writing zero-finding rows, would both change the data.
+    # With no stored findings there is nothing to re-merge, and the re-score
+    # refuses to run.
     total += 1
     _rows, _audit, refused = _rescan_reusing_findings(with_audits=False)
     ok = "r01" in refused and "audit" in refused
@@ -437,9 +422,9 @@ def main() -> int:
         print(f"  refused={refused!r}")
     failures += 0 if ok else 1
 
-    # Re-merging needs no scanner, terraform or registry, so the CLI must
-    # not preflight them -- and the provenance record must say the counts
-    # came from stored findings, not from a scan by the tools installed now.
+    # Re-merging needs no scanner, terraform or registry, so the CLI does
+    # not preflight them. The provenance record says the counts came from
+    # stored findings.
     total += 1
     real_which = shutil.which
     real_argv = sys.argv
@@ -477,9 +462,7 @@ def main() -> int:
         print(f"  exit={code!r}\n  provenance={record!r}")
     failures += 0 if ok else 1
 
-    # The crossed factor must survive parallel dispatch: a row landing
-    # under another row's model would relabel models and destroy the
-    # model x prompt-level design.
+    # Each row keeps its own model under parallel dispatch.
     total += 1
     ok = per_row_models == [
         ("r01", "openai/gpt-5.3-codex"),
@@ -494,16 +477,15 @@ def main() -> int:
         print(f"  got: {per_row_models!r}")
     failures += 0 if ok else 1
 
-    # A missing scanner is silent at run time (the scan records an error and
-    # continues with the other tool), so a whole matrix can complete having
-    # been scanned by only one of the two tools. Preflight must refuse.
+    # A missing scanner only records a scan error and the run continues with
+    # the other tool, so a whole matrix could be scanned by one tool.
+    # Preflight refuses to start.
     total += 1
     real_which = shutil.which
     real_registry = environment_module.registry_reachable
     try:
         shutil.which = lambda tool: None if tool == "tfsec" else f"/usr/bin/{tool}"
-        # Pin the registry check: this case is about the scanner, and the
-        # test must not depend on the machine having network access.
+        # Pin the registry check so the case does not need network access.
         environment_module.registry_reachable = lambda timeout=15: None
         missing = check_required_tools()
         aborted = False
@@ -511,7 +493,7 @@ def main() -> int:
             preflight(skip=False)
         except SystemExit:
             aborted = True
-        # --skip-preflight must still let a deliberate run through.
+        # --skip-preflight still lets the run through.
         preflight(skip=True)
         ok = missing == ["tfsec"] and aborted
     finally:
@@ -522,11 +504,10 @@ def main() -> int:
         print(f"  missing={missing!r} aborted={aborted!r}")
     failures += 0 if ok else 1
 
-    # The rescanner needs the same guard, and needs it more: it *overwrites*
-    # an existing results.csv, so a one-tool pass silently replaces correct
-    # two-tool numbers with plausible-looking lower ones. Observed live on
-    # 2026-08-23 -- a rescan without checkov on PATH cut mean violations from
-    # 14.55 to 5.40 on identical input, reporting no error to the operator.
+    # The rescanner has the same guard. It overwrites an existing
+    # results.csv, so a one-tool pass would replace two-tool numbers with
+    # lower ones (without checkov on PATH, mean violations fell from 14.55
+    # to 5.40 on identical input).
     total += 1
     real_which = shutil.which
     real_argv = sys.argv
@@ -539,8 +520,8 @@ def main() -> int:
         try:
             rescan_main()
         except SystemExit as exc:
-            # Must abort on the missing tool, not on the missing directory:
-            # preflight has to run before any path handling.
+            # Aborts on the missing tool; preflight runs before any path
+            # handling.
             aborted = "checkov" in str(exc)
         ok = aborted
     finally:
@@ -554,14 +535,11 @@ def main() -> int:
 
     # Issue #54. `terraform init` resolves the provider constraint over the
     # network even when the plugin is cached, so an unreachable registry
-    # fails init for code that is perfectly valid. The row then records
-    # syntax_valid=false with zero violations -- and zero violations reads
-    # as a *more secure* configuration, so the fault is not neutral with
-    # respect to the independent variable. Three guards are tested: the
-    # detector distinguishes an environment fault from a genuine HCL error,
-    # preflight refuses to start a run with the registry down, and the
-    # pipeline surfaces a mid-run fault as a scan error rather than
-    # recording it as a result.
+    # fails init for valid code. The row then records syntax_valid=false
+    # with zero violations, which reads as a more secure configuration.
+    # Three guards are tested: the detector tells an environment fault from
+    # an HCL error, preflight refuses to start with the registry down, and
+    # the pipeline records a mid-run fault as a scan error.
     total += 1
     registry_stderr = (
         "Error: Failed to query available provider packages\n\n"
@@ -571,8 +549,8 @@ def main() -> int:
         '"https://registry.terraform.io/.well-known/terraform.json": dial tcp: '
         "lookup registry.terraform.io: no such host"
     )
-    # Terraform hard-wraps its error text, so the detector must survive a
-    # newline landing inside the phrase it matches on.
+    # Terraform hard-wraps its error text, so a newline can fall inside the
+    # phrase the detector matches on.
     detected = environment_module.environment_failure(registry_stderr)
     genuine = environment_module.environment_failure(
         'Error: Unsupported argument\n\nAn argument named "node_groups" is not '
@@ -586,9 +564,8 @@ def main() -> int:
         print(f"  detected={detected!r} genuine={genuine!r}")
     failures += 0 if ok else 1
 
-    # Preflight must abort on an unreachable registry for the same reason it
-    # aborts on a missing scanner: the damage is silent and is only visible
-    # after the whole generation cost has been paid.
+    # Preflight aborts on an unreachable registry, as it does on a missing
+    # scanner.
     total += 1
     real_which = shutil.which
     real_registry = environment_module.registry_reachable
@@ -600,7 +577,7 @@ def main() -> int:
             preflight(skip=False)
         except SystemExit as exc:
             aborted = str(exc)
-        # A deliberate operator override still works.
+        # The operator override still works.
         preflight(skip=True)
         ok = "registry.terraform.io" in aborted
     finally:
@@ -611,16 +588,15 @@ def main() -> int:
         print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
-    # The registry can also go down *during* an unattended run, after
-    # preflight has passed. The row must carry an explicit scan error so it
-    # can be excluded, rather than entering the dataset as a clean zero.
+    # The registry can go down during a run, after preflight has passed.
+    # The row carries a scan error so it can be excluded.
     total += 1
     real_validate = pipeline_module.validate_terraform
     real_extract = pipeline_module.extract_terraform_code
     try:
-        # Extraction validates its own candidate, so the pre-validated
-        # result has to be absent for scan_and_audit to reach the
-        # re-validation path where an environment fault surfaces.
+        # Extraction validates its own candidate, so the pre-validated result
+        # is absent and scan_and_audit reaches the re-validation path where
+        # an environment fault surfaces.
         pipeline_module.extract_terraform_code = lambda raw: (
             'resource "aws_s3_bucket" "b" {}',
             "fenced_hcl",
@@ -639,8 +615,8 @@ def main() -> int:
             {},
         )
         flagged = [e for e in scan["scan_errors"] if e.startswith("environment:")]
-        # The row still reports syntax_valid=false -- the point is not to
-        # relabel it as valid, but to make the cause recoverable.
+        # The row still reports syntax_valid=false; the scan error records
+        # the cause.
         ok = bool(flagged) and scan["syntax_valid"] is False
     finally:
         pipeline_module.validate_terraform = real_validate
@@ -652,10 +628,9 @@ def main() -> int:
         print(f"  scan_errors={scan['scan_errors']!r}")
     failures += 0 if ok else 1
 
-    # The registry can also go down after preflight has already passed. A
-    # sustained outage must abort the run: a partial matrix can be resumed,
-    # but a matrix quietly seeded with zero-violation rows cannot be told
-    # apart from a real result once collection has finished.
+    # A sustained registry outage after preflight aborts the run. A partial
+    # matrix can be resumed; zero-violation rows from an outage cannot be
+    # told apart from real results.
     audits: list[dict] = []
 
     def run_one_cell() -> str:
@@ -728,8 +703,7 @@ def main() -> int:
         except SystemExit as exc:
             aborted = str(exc)
 
-        # Transient blip that has already cleared -> keep going, since
-        # aborting a 400-cell run over one recovered hiccup is its own cost.
+        # Transient blip that has already cleared -> keep going.
         environment_module.registry_reachable = lambda timeout=15: None
         recovered = run_one_cell()
         ok = "unreachable" in aborted and recovered["run_id"] == "r07"
@@ -745,9 +719,9 @@ def main() -> int:
         print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
-    # The audit keeps the stop reason and token usage: a response cut off
-    # at the token limit scans as truncated Terraform, and only
-    # done_reason distinguishes that from a model that chose to stop.
+    # The audit keeps the stop reason and token usage. A response cut off at
+    # the token limit scans as truncated Terraform; done_reason tells it
+    # apart from a model that stopped on its own.
     total += 1
     ok = bool(audits) and audits[-1].get("generation") == {
         "done_reason": "length",
@@ -761,8 +735,7 @@ def main() -> int:
     # --- credential and generation faults (same bias shape as #54) ---
 
     # A missing key makes every generation return empty, which scans as
-    # syntax_valid=false with zero violations across the whole matrix --
-    # indistinguishable from a secure result. Preflight must refuse.
+    # syntax_valid=false with zero violations. Preflight refuses to start.
     total += 1
     saved_key = os.environ.pop("OPENROUTER_API_KEY", None)
     aborted = ""
@@ -780,18 +753,16 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # A rejected key or unknown slug affects every remaining row and cannot
-    # be waited out; a 429 or 5xx is the provider's capacity at that moment
-    # and is worth another attempt. The classification now decides whether
-    # to retry rather than whether to continue -- a fault that outlasts the
-    # attempt budget stops the run either way, because the row it would
-    # write records a provider's throttling as a zero-violation result.
+    # be waited out. A 429 or 5xx is the provider's capacity at that moment
+    # and is retried. The classification decides whether to retry; a fault
+    # that outlasts the attempt budget stops the run.
     total += 1
     fatal_statuses = (400, 401, 403, 404)
     retryable_statuses = (408, 429, 500, 502, 503, 504)
     ok = all(not backoff_module.is_retryable_status(s) for s in fatal_statuses) and all(
         backoff_module.is_retryable_status(s) for s in retryable_statuses
     )
-    # 402 is insufficient credits, which waiting cannot fix -- except for
+    # 402 is insufficient credits, which waiting cannot fix, except for
     # OpenRouter's in-flight budget, which frees up on its own.
     ok = ok and not backoff_module.is_retryable_status(402)
     ok = ok and backoff_module.is_retryable_status(
@@ -808,8 +779,8 @@ def main() -> int:
     )
     failures += 0 if ok else 1
 
-    # .env must reach os.environ, an explicit export must still win, and a
-    # blank value must not mask a real key by satisfying a presence check.
+    # .env reaches os.environ, an explicit export wins, and a blank value is
+    # skipped.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         env_file = Path(tmpdir) / ".env"

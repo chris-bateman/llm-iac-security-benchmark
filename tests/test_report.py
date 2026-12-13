@@ -1,13 +1,12 @@
 """Regression tests for report.py (report.json/html/pdf + index.html generation).
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python test_report.py
 
-Exits 0 on success, 1 on any failure. PDF rendering (weasyprint) is
-exercised only if the "pdf" extra is installed; otherwise that case is
-skipped rather than failed, matching write_report's own graceful
-degradation.
+Exits 0 on success, 1 on any failure. PDF rendering (weasyprint) is tested
+only if the "pdf" extra is installed; otherwise that case is skipped, as
+write_report skips the PDF.
 """
 
 from __future__ import annotations
@@ -100,7 +99,7 @@ def main() -> int:
         failures += 0 if ok else 1
 
         # Case 3: report.json round-trips with numpy-derived values intact
-        # (bool/float coming out of pandas/scipy, not stringified).
+        # (bool/float from pandas/scipy are not stringified).
         total += 1
         report_json = json.loads((run_dir / REPORT_JSON).read_text())
         vt = next(
@@ -128,11 +127,9 @@ def main() -> int:
         failures += 0 if ok else 1
 
         # Case 4b: CSV-derived fields (model, prompt_label, task_description)
-        # are HTML-escaped in report.html, not injected verbatim. Regression
-        # test for select_autoescape(["html"]) silently not matching our
-        # "*.html.j2" template filenames (it sniffs the template name, which
-        # doesn't end in ".html") -- render_html/build_index must instead
-        # pass autoescape=True explicitly.
+        # are HTML-escaped in report.html. select_autoescape(["html"]) does
+        # not match the "*.html.j2" template filenames (it checks the name's
+        # suffix), so render_html and build_index pass autoescape=True.
         total += 1
         xss_dir = root / "output_xss"
         xss_dir.mkdir()
@@ -175,11 +172,10 @@ def main() -> int:
         )
         failures += 0 if ok else 1
 
-        # Case 5b: index.html.j2 escapes run.dir -- exercised directly against
-        # the template (not via a real directory name, since HTML-special
-        # characters like < and > are legal in POSIX filenames but awkward
-        # to round-trip through a test harness) to isolate the same
-        # select_autoescape pitfall as case 4b, for the index template.
+        # Case 5b: index.html.j2 escapes run.dir. The test renders the template
+        # directly: < and > are legal in POSIX filenames but awkward to
+        # round-trip through a test harness. Same autoescape check as 4b, for
+        # the index template.
         total += 1
         from jinja2 import Environment, PackageLoader
 
@@ -193,10 +189,8 @@ def main() -> int:
         )
         failures += 0 if ok else 1
 
-        # Case 5c: the significance asterisk has a legend defining it, and
-        # the legend states the alpha actually used rather than a
-        # hardcoded 0.05 (issue #30: an unexplained * on a stats table is
-        # ambiguous -- some papers use */**/*** for .05/.01/.001).
+        # Case 5c: the significance asterisk has a legend that states the
+        # alpha in use (see #30: some papers use */**/*** for .05/.01/.001).
         total += 1
         report_html = (run_dir / "report.html").read_text()
         ok = "stats-legend" in report_html and "p &lt; 0.05" in report_html
@@ -208,8 +202,7 @@ def main() -> int:
             print(f"  stats-legend present: {'stats-legend' in report_html}")
         failures += 0 if ok else 1
 
-        # Case 5d: alpha is carried in report.json too, so the
-        # machine-readable artefact is self-describing.
+        # Case 5d: alpha is also recorded in report.json.
         total += 1
         ok = report_json.get("alpha") == 0.05
         print(f"[{'PASS' if ok else 'FAIL'}] report.json records the alpha level")
@@ -217,8 +210,7 @@ def main() -> int:
             print(f"  got: {report_json.get('alpha')!r}")
         failures += 0 if ok else 1
 
-        # Case 5e: the legend tracks alpha rather than restating 0.05, so
-        # it stays correct if ALPHA ever changes.
+        # Case 5e: the legend follows the alpha in the report data.
         total += 1
         alpha_env = Environment(loader=PackageLoader("iacbench"), autoescape=True)
         rendered_alpha = alpha_env.get_template("report.html.j2").render(

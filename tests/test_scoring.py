@@ -1,19 +1,18 @@
-"""Tests for the scoring layer: completeness matching, the research rubric's
-corrected predicates, finding categorisation and cross-scanner dedup.
+"""Tests for the scoring layer: completeness matching, the research rubric
+predicates, finding categorisation and cross-scanner dedup.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_scoring.py
 
 Exits 0 on success, 1 on any failure.
 
-Each case pins a defect found in review of the scoring layer: core
-resources matched as bare substrings (so `aws_iam_role` was satisfied by
-`aws_iam_role_policy_attachment`), predicates comparing against
-upper-case literals after the code had been lowercased, the T02 SSH
-predicate failing on any `0.0.0.0/0` anywhere in the file (including
-egress), and category patterns that filed unrelated rules under the
-wrong control (CKV_AWS_24 matching CKV_AWS_240, "WebACL" matching `acl`).
+Cases: a core resource must match a whole resource type (`aws_iam_role` is
+not satisfied by `aws_iam_role_policy_attachment`); predicates match
+case-insensitively against the lowercased code; the T02 SSH predicate
+looks only at ingress, not at a `0.0.0.0/0` in egress; category patterns
+are anchored (CKV_AWS_24 does not match CKV_AWS_240, "WebACL" does not
+match `acl`).
 """
 
 from __future__ import annotations
@@ -636,10 +635,8 @@ DEDUP_CASES = [
         [_f("CKV_AWS_232", "x.y")],
         2,
     ),
-    # Same-control pairs found by listing the rules that actually co-fired
-    # on one resource in the run of record. The original list was written
-    # from the rule docs alone, and missed these, so each counted one
-    # misconfiguration twice.
+    # Same-control pairs taken from the rules that co-fired on one resource
+    # in the run of record.
     (
         "tfsec and Checkov SQS queue encryption on one queue merge",
         [_f("aws-sqs-enable-queue-encryption", "aws_sqs_queue.jobs")],
@@ -670,9 +667,9 @@ DEDUP_CASES = [
         [_f("CKV_AWS_103", "aws_lb_listener.https")],
         1,
     ),
-    # Found by the mapping audit in paper_checks.py after Pass 5: the two
-    # fired together on one repository only, and Verdet et al. (2025) do
-    # not list the tfsec rule.
+    # Found by the mapping audit in paper_checks.py: the two fired together
+    # on one repository only, and Verdet et al. (2025) do not list the tfsec
+    # rule.
     (
         "tfsec and Checkov ECR tag immutability on one repository merge",
         [_f("aws-ecr-enforce-immutable-repository", "aws_ecr_repository.app")],
@@ -709,7 +706,7 @@ DEDUP_CASES = [
         2,
     ),
     # tfsec flags any wildcarded resource, partial ARNs included; Checkov's
-    # CKV_AWS_356 flags only a literal "*". Overlapping, not the same check.
+    # CKV_AWS_356 flags only a literal "*". The checks overlap.
     (
         "tfsec IAM wildcards and Checkov's literal-'*' check stay distinct",
         [_f("aws-iam-no-policy-wildcards", "aws_iam_policy.p")],
@@ -774,11 +771,9 @@ def dedup_cases() -> tuple[int, int]:
         got = len(dedupe_findings(tfsec, checkov))
         failures += _check(f"dedup: {label}", got == want, got)
 
-    # tfsec reports one finding per offending statement and does not
-    # emit them in a stable order, and Checkov's graph checks vary in
-    # order too. The merged output must not depend on either: a re-scan
-    # of r134 at the same code and toolchain kept a different sibling as
-    # the representative and moved a finding between categories.
+    # tfsec reports one finding per offending statement in no stable order,
+    # and Checkov's graph checks vary in order too. The merged output does
+    # not depend on either.
     siblings = [
         dict(
             _f("aws-iam-no-policy-wildcards", "aws_iam_policy.p"),

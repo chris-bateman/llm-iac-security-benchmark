@@ -3,15 +3,14 @@
 The figures are the ones paper_plots.py draws, from the same results.csv,
 restyled for the journal:
 
-- a sans-serif face (Liberation Sans, metrically identical to Arial), since
-  the journal asks for Helvetica or Arial in artwork;
-- TrueType (Type 42) embedding, so the font is embedded whole;
-- drawn at the journal's text width (372 pt), so the lettering prints at
-  its stated size;
+- a sans-serif face (Liberation Sans, metrically identical to Arial); the
+  journal asks for Helvetica or Arial in artwork;
+- TrueType (Type 42) embedding;
+- drawn at the journal's text width (372 pt);
 - named Fig1.pdf to Fig3.pdf.
 
-The plotted values are printed, exactly as paper_plots.py prints them, so
-they can be checked against the paper's tables. Nothing is re-scanned.
+The plotted values are printed as paper_plots.py prints them. Nothing is
+re-scanned.
 
 Usage:
     .venv/bin/python scripts/paper_plots_journal.py --run results/<run-dir> \\
@@ -34,9 +33,9 @@ from paper_figures import load
 # The file paper_plots.py writes for each figure, in the order the paper
 # cites them.
 NAMES = {
-    "fig-4-1-density-by-level.pdf": "Fig1.pdf",
-    "fig-4-2-three-measures.pdf": "Fig2.pdf",
-    "fig-4-3-density-by-model.pdf": "Fig3.pdf",
+    "fig-1-density-by-level.pdf": "Fig1.pdf",
+    "fig-2-three-measures.pdf": "Fig2.pdf",
+    "fig-3-density-by-model.pdf": "Fig3.pdf",
 }
 
 

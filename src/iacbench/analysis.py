@@ -5,11 +5,9 @@ effect (main effects + interaction) on each numeric outcome column
 produced by the runner (``violations_total`` and the five per-category
 violation counts, plus ``task_complete``).
 
-Only ``syntax_valid == true`` rows are analysed for violation outcomes:
-a run that failed to compile has zero violations because nothing could
-be scanned, not because the code was secure (see runner.py), so
-including it would bias the security comparison toward models that
-simply fail to produce valid HCL.
+Only ``syntax_valid == true`` rows are analysed for violation outcomes. A
+run that failed to compile records zero violations because nothing could
+be scanned (see runner.py).
 
 For each outcome:
 
@@ -50,9 +48,8 @@ import scikit_posthocs as sp
 
 ALPHA = 0.05
 MIN_SHAPIRO_N = 3
-# Levene needs at least 3 observations in a cell for that cell's absolute
-# deviations to carry any variance of their own; at n=2 they are equal by
-# construction. Cells below this contribute nothing but degeneracy.
+# Levene needs at least 3 observations in a cell; at n=2 the cell's absolute
+# deviations are equal by construction.
 MIN_LEVENE_N = 3
 
 CATEGORY_COLUMNS = [
@@ -63,12 +60,10 @@ CATEGORY_COLUMNS = [
     "violations_secrets",
 ]
 
-# Per-category densities, derived alongside violations_per_kloc so that every
-# density in the analysis is the same quantity: violations per KLOC computed
-# per configuration. Aggregating these as a mean over configurations (rather
-# than pooling summed violations over summed LOC) keeps the descriptive
-# statistic on the same unit of analysis as the significance tests, which
-# treat each configuration as one observation.
+# Per-category densities, derived alongside violations_per_kloc: violations
+# per KLOC computed per configuration, then averaged over configurations
+# (summed violations are not pooled over summed LOC). This matches the
+# significance tests, which treat each configuration as one observation.
 CATEGORY_DENSITY_COLUMNS = [f"{c}_per_kloc" for c in CATEGORY_COLUMNS]
 
 OUTCOME_COLUMNS = [
@@ -85,24 +80,19 @@ FACTORS = ["model", "prompt_level"]
 def load_results(results_csv: Path) -> pd.DataFrame:
     """Load results.csv, coercing outcome columns to numeric.
 
-    ``violations_per_kloc`` is derived here rather than stored: it is a
-    ratio of two recorded columns, so deriving it keeps a single source of
-    truth and lets older result sets (collected before ``n_loc`` existed)
-    load without it. Violation counts are not scale-free -- elaborated
-    prompts produce substantially more code, and more code means more
-    surface for a scanner to fire on -- so density is the comparable
-    quantity. Reporting findings per KLOC is the convention in this
-    literature: Rahman et al. report security-smell density per KLOC, and
-    Tony et al. (2025) run their significance tests on weakness density
-    rather than raw counts for this reason.
+    ``violations_per_kloc`` is derived here from two recorded columns, so
+    older result sets (collected before ``n_loc`` existed) load without it.
+    Elaborated prompts produce more code and so more scanner findings, which
+    is why density is compared. Rahman et al. report security-smell density
+    per KLOC, and Tony et al. (2025) run their significance tests on
+    weakness density.
     """
     df = pd.read_csv(results_csv)
     df["syntax_valid"] = df["syntax_valid"].astype(str).str.lower() == "true"
     if "n_loc" in df.columns:
         n_loc = pd.to_numeric(df["n_loc"], errors="coerce")
-        # Guard the denominator: a row with no extractable code has 0 LOC
-        # and no meaningful density, so it becomes NaN and drops out of the
-        # analysis rather than dividing by zero.
+        # A row with no extractable code has 0 LOC; its density is NaN and
+        # it drops out of the analysis.
         kloc = n_loc.where(n_loc > 0) / 1000
         df["violations_per_kloc"] = (
             pd.to_numeric(df["violations_total"], errors="coerce") / kloc
@@ -128,21 +118,17 @@ def _cell_groups(df: pd.DataFrame, outcome: str) -> list[pd.Series]:
 # papers reports that parametric tests are "surprisingly robust against lack
 # of normality and equal variances ... with two important exceptions: one-
 # tailed tests and tests with considerably different sample sizes for the
-# different groups". Non-normality in a minority of cells therefore does not
-# by itself justify abandoning ANOVA; markedly unequal cell sizes do. This
-# design produces exactly that imbalance, because the weaker models yield
-# far fewer syntactically valid runs than the stronger ones, so the ratio is
-# recorded alongside the assumption tests and named as the reason whenever
-# it is the stronger ground (issue #48).
+# different groups". Weaker models yield far fewer syntactically valid runs
+# than stronger ones, so cell sizes differ. The max/min cell ratio is
+# recorded with the assumption tests and named as the fallback reason when
+# it applies (issue #48).
 IMBALANCE_RATIO = 2.0
 
 
 def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Per-cell usable-observation counts and how unequal they are.
 
-    The gate on the parametric branch stays as it was; this measures the
-    condition the literature actually treats as disqualifying, so a report
-    can cite imbalance rather than normality when both are present.
+    Used for the fallback reason; it does not gate the parametric branch.
     """
     clean = df[["model", "prompt_level", outcome]].dropna()
     counts = [
@@ -153,8 +139,7 @@ def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     sizes = [c["n"] for c in counts]
     smallest = min(sizes) if sizes else 0
     largest = max(sizes) if sizes else 0
-    # An empty cell is infinite imbalance, not a ratio -- report it as such
-    # rather than dividing by the smallest *occupied* cell and understating.
+    # An empty cell is infinite imbalance, so there is no ratio.
     ratio = None if not smallest or missing else largest / smallest
     return {
         "per_cell_n": sorted(counts, key=lambda c: (c["model"], c["prompt_level"])),
@@ -169,13 +154,10 @@ def cell_balance(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
 def _fallback_reason(
     normal: bool, equal_variance: bool, balance: dict[str, Any]
 ) -> str | None:
-    """Why the non-parametric branch was taken, in defensible order.
+    """Why the non-parametric branch was taken.
 
-    Imbalance is named first when present: it is the ground the ESE
-    literature treats as genuinely disqualifying, whereas a handful of
-    non-normal cells sits inside the regime where ANOVA is robust. Reporting
-    the weaker reason when the stronger one also holds would invite exactly
-    the challenge issue #48 raised.
+    Imbalance is named first when present, since ANOVA is robust to modest
+    non-normality but not to unequal cell sizes (issue #48).
     """
     if normal and equal_variance:
         return None
@@ -232,14 +214,11 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     levene_p = None
     equal_variance = False
     # Levene's test is an ANOVA on each observation's absolute deviation
-    # from its cell centre, so its denominator is the *within-cell variance
-    # of those deviations*. At n=2 both deviations equal half the cell's
-    # range and that variance is exactly zero, which drives the statistic to
-    # ~1e34 and the p-value to ~1e-256: a confident-looking verdict of
-    # unequal variance produced entirely by the arithmetic. scipy does not
-    # warn or raise here, so catching RuntimeWarning never fired -- the
-    # degenerate shape has to be tested for directly. Seen on
-    # validate_pinned_20260913, where every cell held 2 observations.
+    # from its cell centre. At n=2 both deviations equal half the cell's
+    # range, the within-cell variance is zero, and the statistic reaches
+    # ~1e34 (p ~1e-256). scipy neither warns nor raises, so cells below
+    # MIN_LEVENE_N are filtered out first. Seen on validate_pinned_20260913,
+    # where every cell held 2 observations.
     usable = [c for c in cells if len(c) >= MIN_LEVENE_N]
     if len(usable) >= 2:
         with warnings.catch_warnings():
@@ -267,12 +246,10 @@ def check_assumptions(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
 def empty_cells(df: pd.DataFrame, outcome: str) -> list[tuple[str, str]]:
     """(model, prompt_level) combinations with no usable observations.
 
-    A crossed design missing a cell entirely cannot estimate the full
-    interaction: the design matrix is rank-deficient, statsmodels drops a
-    column, and anova_lm still reports the *nominal* degrees of freedom
-    rather than the estimable rank. The F statistic is then referenced
-    against the wrong distribution. Callers use this to decide whether the
-    interaction term is trustworthy before reporting it.
+    A crossed design missing a cell cannot estimate the full interaction:
+    the design matrix is rank-deficient, statsmodels drops a column, and
+    anova_lm still reports the nominal degrees of freedom, so the F
+    statistic is referenced against the wrong distribution.
     """
     clean = df[["model", "prompt_level", outcome]].dropna()
     present = set(
@@ -290,20 +267,16 @@ def two_way_anova(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     """Two-way ANOVA (Type II SS) with partial eta-squared effect sizes.
 
     ``model`` and ``prompt_level`` are crossed; ``task_id`` enters as an
-    additive **blocking** term when the frame carries it and has at least
-    two tasks. Blocking is what the methods plan specifies, and it is not
-    cosmetic: the same tasks are generated under every (model, prompt)
-    condition, so task-to-task variance is a known, measured nuisance
-    rather than noise. Left in the residual it inflates the error term and
-    suppresses the very effects the design exists to detect -- on the
-    12-task pilot, adding the block moved R^2 from 0.106 to 0.659 and the
-    model effect from p=0.855 to p=0.023.
+    additive blocking term when the frame carries it and has at least two
+    tasks. The same tasks are generated under every (model, prompt)
+    condition, and leaving task variance in the residual inflates the error
+    term. On the 12-task pilot, adding the block moved R^2 from 0.106 to
+    0.659 and the model effect from p=0.855 to p=0.023.
 
     When a (model, prompt_level) cell is empty the interaction is only
-    partially estimable. The fit still runs and the main effects remain
-    interpretable, but the returned dict carries ``rank_deficient`` and
-    the affected term is marked ``estimable: False`` so the report does not
-    present a degrees-of-freedom figure the data cannot support.
+    partially estimable. The fit still runs, the returned dict carries
+    ``rank_deficient`` and the interaction term is marked
+    ``estimable: False``.
     """
     cols = ["model", "prompt_level", outcome]
     blocked = "task_id" in df.columns and df["task_id"].nunique() >= 2
@@ -395,11 +368,8 @@ def kruskal_by_factor(
             return None
     n_total = sum(len(g) for g in groups)
     # Bias-corrected eta-squared for Kruskal-Wallis: eta2[H] = (H - k + 1)/(n - k).
-    # This is NOT epsilon-squared, which is H/(N - 1) and runs a little larger
-    # because it applies no bias correction. Tomczak and Tomczak (2014) give
-    # both; the two were conflated here under the epsilon-squared name until
-    # the September 2026 review. Values are unchanged -- only the label was
-    # ever wrong -- so reports carry the same numbers under the right name.
+    # Epsilon-squared is H/(N - 1) and has no bias correction. Tomczak and
+    # Tomczak (2014) give both.
     eta_sq_h = (
         (stat - len(groups) + 1) / (n_total - len(groups))
         if n_total > len(groups)
@@ -410,9 +380,7 @@ def kruskal_by_factor(
         "factor": factor,
         "h_statistic": float(stat),
         "p_value": float(p),
-        # Clamped at zero: the bias correction can go negative when H < k - 1,
-        # i.e. an effect indistinguishable from none, and a negative variance
-        # share has no interpretation.
+        # Clamped at zero: the correction is negative when H < k - 1.
         "eta_squared_h": float(max(eta_sq_h, 0.0)),
         "n_groups": len(groups),
         "n_total": int(n_total),
@@ -445,15 +413,11 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
     valid_rows = df[df["syntax_valid"]] if valid_only else df
     n = int(valid_rows[outcome].notna().sum())
 
-    # Which rows an outcome was computed over is not recoverable from the
-    # numbers, and getting it wrong inverts a headline: invalid runs record
-    # violations_total=0 because nothing could be scanned, so averaging
-    # them in reads unscannable output as clean code. On the pilot that
-    # made qwen3-coder-next look like the second-safest model in the set
-    # (2.44 mean) when 78% of its output did not compile; restricted to
-    # code that compiles it scores 11.00, level with GPT. The basis is
-    # therefore recorded next to every result rather than left to the
-    # writeup to remember (#36).
+    # Invalid runs record violations_total=0 because nothing could be
+    # scanned. Averaging them in made qwen3-coder-next look like the
+    # second-safest model on the pilot (2.44 mean) when 78% of its output
+    # did not compile; on code that compiles it scores 11.00, level with GPT.
+    # The row basis is recorded with every result (#36).
     result: dict[str, Any] = {
         "outcome": outcome,
         "n": n,
@@ -474,9 +438,8 @@ def analyse_outcome(df: pd.DataFrame, outcome: str) -> dict[str, Any]:
         return result
 
     if valid_rows[outcome].dropna().nunique() < 2:
-        # Every run scored identically (often 0) -- no variance to test.
-        # scipy's ANOVA/Kruskal/Levene divide by a variance term internally
-        # and emit a RuntimeWarning on degenerate input, so short-circuit.
+        # Every run scored identically (often 0). scipy's ANOVA, Kruskal and
+        # Levene emit a RuntimeWarning on degenerate input.
         constant_value = valid_rows[outcome].iloc[0]
         if hasattr(constant_value, "item"):  # numpy scalar -> plain Python
             constant_value = constant_value.item()
@@ -559,21 +522,17 @@ def wilcoxon_task_paired(
 ) -> dict[str, Any] | None:
     """Wilcoxon signed-rank test on per-task means of *outcome*, level_a vs level_b.
 
-    Kruskal-Wallis treats the configurations as independent samples, but
-    they are not: each task contributes one configuration per cell, and task
-    is a large factor in its own right (a Kruskal-Wallis test of density on
-    task_id is strongly significant on the collected data, with task-mean
-    densities spanning more than an order of magnitude). The parametric
-    branch blocks on task by adding
-    C(task_id) to the model; the non-parametric fallback structurally cannot,
-    so the headline prompt-level result rests on an independence assumption
-    the design does not satisfy.
+    Kruskal-Wallis treats the configurations as independent, but each task
+    contributes one configuration per cell, and task-mean densities span
+    more than an order of magnitude (a Kruskal-Wallis test of density on
+    task_id is strongly significant on the collected data). The parametric
+    branch blocks on task with C(task_id); the non-parametric fallback
+    cannot.
 
-    Pairing on task removes that objection: each task supplies one mean per
-    level and the test runs over the 20 within-task differences, so
-    between-task variation cannot contribute to the result. This is a
-    robustness check on the main finding rather than a replacement for it --
-    it compares two levels at a time and discards within-cell variance.
+    Each task supplies one mean per level and the test runs over the 20
+    within-task differences. It is a robustness check on the prompt-level
+    result: it compares two levels at a time and discards within-cell
+    variance.
 
     Returns None if fewer than two tasks carry a mean for both levels.
     """
@@ -624,8 +583,10 @@ def holm_adjust(p_values: Sequence[float]) -> list[float]:
 
 
 def _sign_test(n_first: int, n_second: int) -> float:
-    """Two-sided sign test on the blocks in which two levels differ. With no
-    such block there is nothing to test, and the p-value is 1."""
+    """Two-sided sign test on the blocks in which two levels differ.
+
+    The p-value is 1 when no block differs.
+    """
     if n_first + n_second == 0:
         return 1.0
     return float(
@@ -641,11 +602,10 @@ def rank_with_failures_last(
     """Compare prompt levels on every configuration, valid or not.
 
     The other tests use only configurations that pass ``terraform
-    validate``. Where validity differs between levels, they leave out the
-    configurations on which a level did worst. Here each (model, task) pair
-    is a block holding one configuration per level. Within a block the
-    configurations are ordered by *outcome*, and one that fails validation
-    is placed below every one that passes; two that fail are tied.
+    validate``. Here each (model, task) pair is a block holding one
+    configuration per level. Within a block the configurations are ordered
+    by *outcome*, and one that fails validation is placed below every one
+    that passes; two that fail are tied.
 
     Friedman's test compares the mean within-block ranks. Each pair of
     levels is then compared with a sign test on the blocks in which the two
@@ -723,14 +683,11 @@ def run_analysis(results_csv: Path) -> dict[str, Any]:
         "n_rows": int(len(df)),
         "models": sorted(df["model"].dropna().unique().tolist()),
         "prompt_levels": sorted(df["prompt_level"].dropna().unique().tolist()),
-        # Carried through so report.json is self-describing and the HTML
-        # legend states the real threshold rather than a hardcoded 0.05.
+        # Written to report.json; the HTML legend reads the threshold from it.
         "alpha": ALPHA,
         "descriptive": descriptive_summary(df),
         "outcomes": [analyse_outcome(df, outcome) for outcome in available],
-        # Task-paired robustness check on the headline prompt-level result;
-        # see wilcoxon_task_paired for why Kruskal-Wallis alone understates
-        # the dependence structure. Computed on syntax-valid rows to match
-        # the basis analyse_outcome uses for density.
+        # Task-paired robustness check on the prompt-level result, computed
+        # on syntax-valid rows like the density outcomes.
         "task_paired_check": wilcoxon_task_paired(df[df["syntax_valid"]]),
     }

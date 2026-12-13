@@ -1,6 +1,6 @@
 # Figures for run400_20260919_163636-rescored2
 
-## 4.1 Collection
+## Collection
 
 Rows: 400; syntax-valid: 259
 
@@ -34,7 +34,7 @@ rescan-provenance.json: 2026-09-25T21:30:36+00:00  git={'commit': 'de0300b57b08f
 
 rescan-provenance.json: 2026-09-26T23:27:15+00:00  git={'commit': 'de0300b57b08f85539d23a47fb59cdb94b6000e7', 'dirty': True} tools=None
 
-## 4.2 Syntax validity
+## Syntax validity
 
 | Model | L1 | L2 | L3 | L4 | Total |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ Invalid LOC: mean 206, median 152, range 26 to 661
 
 Valid per task (lowest first): {'T19': 7, 'T13': 10, 'T16': 10, 'T14': 10, 'T12': 10, 'T11': 11, 'T17': 11, 'T18': 11, 'T10': 12, 'T20': 13, 'T03': 13, 'T15': 14, 'T06': 15, 'T09': 15, 'T01': 16, 'T08': 16, 'T02': 16, 'T04': 16, 'T05': 16, 'T07': 17}
 
-## 4.3 Descriptive statistics (syntax-valid)
+## Descriptive statistics (syntax-valid)
 
 | Level | n | Raw mean (SD) | Raw median [IQR] | Density mean (SD) | Density median [IQR] | Mean LOC |
 |---|---|---|---|---|---|---|
@@ -62,7 +62,7 @@ Valid per task (lowest first): {'T19': 7, 'T13': 10, 'T16': 10, 'T14': 10, 'T12'
 
 Findings: 1986; uncategorised 1347 (68%)
 
-## 4.4 RQ1
+## RQ1
 
 Density assumptions: Levene p = 3.42 × 10^-13; Shapiro all normal = False; cell balance {"per_cell_n": [{"model": "anthropic/claude-sonnet-5", "prompt_level": "L1", "n": 18}, {"model": "anthropic/claude-sonnet-5", "prompt_level": "L2", "n": 17}, {"model": "anthropic/claude-sonnet-5", "prompt_level": "L3", "n": 13}, {"model": "anthropic/claude-sonnet-5", "prompt_level": "L4", "n": 20}, {"model": "google/gemini-3.6-flash", "prompt_level": "L1", "n": 19}, {"model": "google/gemini-3.6-flash", "prompt_level": "L2", "n": 16}, {"model": "google/gemini-3.6-flash", "prompt_level": "L3", "n": 16}, {"model": "google/gemini-3.6-flash", "prompt_level": "L4", "n": 20}, {"model": "meta-llama/llama-4-scout", "prompt_level": "L1", "n": 10}, {"model": "meta-llama/llama-4-scout", "prompt_level": "L2", "n": 2}, {"model": "meta-llama/llama-4-scout", "prompt_level": "L3", "n": 5}, {"model": "meta-llama/llama-4-scout", "prompt_level": "L4", "n": 6}, {"model": "openai/gpt-5.3-codex", "prompt_level": "L1", "n": 19}, {"model": "openai/gpt-5.3-codex", "prompt_level": "L2", "n": 16}, {"model": "openai/gpt-5.3-codex", "prompt_level": "L3", "n": 16}, {"model": "openai/gpt-5.3-codex", "prompt_level": "L4", "n": 19}, {"model": "qwen/qwen3-coder-next", "prompt_level": "L1", "n": 10}, {"model": "qwen/qwen3-coder-next", "prompt_level": "L2", "n": 4}, {"model": "qwen/qwen3-coder-next", "prompt_level": "L3", "n": 3}, {"model": "qwen/qwen3-coder-next", "prompt_level": "L4", "n": 10}], "empty_cells": [], "smallest_cell": 2, "largest_cell": 20, "max_min_ratio": 10.0, "imbalanced": true}; empty cells []; fallback reason: cell imbalance: largest cell n=20 vs smallest n=2 (ratio 10.0)
 
@@ -106,7 +106,7 @@ Wilcoxon task-paired L1 vs L4: W = 10.0, p = 8.20 × 10^-5, pairs 20, L4 lower i
 
 Wilcoxon task-paired L4 vs L3: W = 20.0, p = 0.00141, pairs 19, L3 lower in 16, medians 44.4 vs 26.5
 
-## 4.5 RQ2 categories (syntax-valid, mean of per-configuration densities)
+## RQ2 categories (syntax-valid, mean of per-configuration densities)
 
 | Category | L1 | L2 | L3 | L4 | L1→L3 | H | p | Findings |
 |---|---|---|---|---|---|---|---|---|
@@ -149,7 +149,7 @@ IAM without CKV2_AWS_64 (45 findings): L1 3.0, L2 8.0, L3 5.2, L4 2.1 (+76% L1�
 | L2 – L4 | 9.78 × 10^-5 | Yes |
 | L3 – L4 | 0.185 | No |
 
-## 4.6 RQ3 completeness (all rows)
+## RQ3 completeness (all rows)
 
 | Level | 0 | 1 | 2 | 3 | Mean |
 |---|---|---|---|---|---|
@@ -181,7 +181,7 @@ Per-model mean completeness: {'anthropic/claude-sonnet-5': 2.29, 'google/gemini-
 
 T12 scores (all rows): {3: 10, 2: 7, 1: 3}; syntax-valid: {2: 5, 3: 5}
 
-## 4.7 Anomalies
+## Anomalies
 
 Score 3 but invalid: 42; by level {'L2': 27, 'L3': 14, 'L1': 1}; mean LOC 266
 
@@ -201,7 +201,7 @@ checkov-only density by level {'L1': 71.8, 'L2': 29.8, 'L3': 27.3, 'L4': 45.7}; 
 
 All rows: tfsec 992 + checkov 1875 = 2867 pre-merge, 1986 merged (881 collapsed)
 
-## Robustness (Chapter 3)
+## Robustness
 
 Task factor, density: H = 115.12, p = 9.01 × 10^-16, η²_H = 0.402, n = 259; task means 5.7 to 96.6 per KLOC
 

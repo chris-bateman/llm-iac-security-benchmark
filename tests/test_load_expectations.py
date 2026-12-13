@@ -1,16 +1,14 @@
 """Regression tests for load_expectations.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python test_load_expectations.py
 
 Exits 0 on success, 1 on any failure.
 
-Covers the fix for the dotted-path bug: --rubrics-module only ever
-accepts a filesystem path now, loaded via importlib.util regardless of
-sys.path or cwd (issue: dotted-path form silently failed when iacbench
-was invoked as the installed console script from an arbitrary
-directory).
+--rubrics-module accepts a filesystem path, loaded via importlib.util
+whatever sys.path or the cwd is. A dotted module path failed when iacbench
+was invoked as the installed console script from another directory.
 """
 
 from __future__ import annotations
@@ -31,8 +29,8 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] no module given returns {{}}")
     failures += 0 if ok else 1
 
-    # Case 2: a real file path, resolved relative to an unrelated cwd,
-    # loads correctly regardless of sys.path.
+    # Case 2: a file path, resolved relative to an unrelated cwd, loads
+    # whatever sys.path holds.
     with tempfile.TemporaryDirectory() as tmpdir:
         rubrics_path = Path(tmpdir) / "task_rubrics.py"
         rubrics_path.write_text(
@@ -45,8 +43,7 @@ def main() -> int:
             print(f"  got: {result!r}")
         failures += 0 if ok else 1
 
-    # Case 3: a relative file path is resolved against the cwd, not
-    # against some importable package on sys.path.
+    # Case 3: a relative file path is resolved against the cwd.
     with tempfile.TemporaryDirectory() as tmpdir:
         rubrics_path = Path(tmpdir) / "rubrics.py"
         rubrics_path.write_text('TASK_EXPECTATIONS = {"T02": {}}\n')

@@ -1,19 +1,15 @@
 """Tests for the provider-fault retry policy.
 
-A failed generation does not score as a missing measurement: an empty
-response records syntax_valid=false with zero violations, and zero
-violations reads as a *more secure* configuration (issue #54). So the
-question of which faults are retried is the question of which provider
-behaviours get attributed to the model, and these tests pin the
-classification down rather than leaving it to inspection.
+An empty response from a failed generation records syntax_valid=false
+with zero violations, which reads as a more secure configuration (issue
+#54). These tests fix which provider faults are retried.
 
-Policy is checked against OpenRouter's documented semantics: 429 and 503
-are retryable, a plain 402 is not, and a Retry-After header is honoured
-when it is the numeric form. The retry loop itself is exercised against a
-stub attempt function and an instrumented sleep, so nothing here touches
-the network or waits in real time.
+Policy follows OpenRouter's documented semantics: 429 and 503 are
+retryable, a plain 402 is not, and a numeric Retry-After header is
+honoured. The retry loop runs against a stub attempt function and an
+instrumented sleep, so nothing touches the network or waits in real time.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_backoff.py
 
@@ -37,8 +33,8 @@ def _stub(outcomes: list[dict]) -> tuple:
     calls: list[str] = []
 
     def call_once(model: str, prompt: str, **kwargs) -> dict:
-        # prompt and kwargs are accepted and ignored: this stub stands in
-        # for the real attempt function, whose signature it must match.
+        # prompt and kwargs are ignored; the signature matches the real
+        # attempt function.
         del prompt, kwargs
         calls.append(model)
         return dict(outcomes[min(len(calls) - 1, len(outcomes) - 1)])
@@ -55,7 +51,7 @@ def main() -> int:  # pylint: disable=too-many-statements
     # Per OpenRouter's error documentation: 429 is rate limiting, 503 is
     # no available provider meeting the routing requirements, which for a
     # pinned provider is a transient capacity statement. A rejected key or
-    # unknown slug is none of those and no amount of waiting fixes it.
+    # unknown slug does not clear by waiting.
     total += 1
     retryable = (408, 429, 500, 502, 503, 504)
     terminal = (200, 400, 401, 403, 404, 422)
@@ -65,10 +61,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     print(f"[{'PASS' if ok else 'FAIL'}] 429 and 5xx retry, 4xx auth errors do not")
     failures += 0 if ok else 1
 
-    # --- 402 turns on the metadata, not the status ----------------------
+    # --- 402 depends on the error metadata ------------------------------
     # Insufficient credits cannot be waited out; the in-flight budget can.
-    # Getting this backwards either burns the attempt budget on a fault
-    # that will never clear, or gives up on one that would have.
     total += 1
     ok = (
         not backoff.is_retryable_status(402)
@@ -81,10 +75,9 @@ def main() -> int:  # pylint: disable=too-many-statements
     print(f"[{'PASS' if ok else 'FAIL'}] only the in-flight-budget 402 is retried")
     failures += 0 if ok else 1
 
-    # --- a malformed error body must not raise --------------------------
-    # The body is whatever the provider sent; a 402 arriving with a string
-    # or a null where the object was expected should decide "terminal",
-    # not crash the run partway through a 400-configuration collection.
+    # --- a malformed error body does not raise --------------------------
+    # A 402 whose body has a string or null where an object is expected is
+    # classed terminal.
     total += 1
     try:
         ok = not any(
@@ -119,9 +112,9 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- Retry-After: numeric honoured, HTTP-date refused ---------------
-    # RFC 9110 permits both forms. The date form is refused deliberately:
-    # it requires this machine's clock to agree with the provider's, and a
-    # skewed clock would turn a two-second throttle into a wait of hours.
+    # RFC 9110 permits both forms. The date form is refused: it needs this
+    # machine's clock to agree with the provider's, and a skewed clock would
+    # turn a two-second throttle into a wait of hours.
     total += 1
     ok = (
         backoff.parse_retry_after("7") == 7.0
@@ -143,8 +136,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- the delay schedule ---------------------------------------------
-    # Retry-After wins outright; otherwise doubling, capped. Jitter is off
-    # here so the schedule itself is what is under test.
+    # Retry-After wins; otherwise the delay doubles up to a cap. Jitter is
+    # off.
     total += 1
     plain = [backoff.backoff_delay(a, jitter=False) for a in (1, 2, 3, 4)]
     ok = (
@@ -160,7 +153,7 @@ def main() -> int:  # pylint: disable=too-many-statements
     # --- jitter spreads concurrent workers ------------------------------
     # With five workers throttled by the same provider, a fixed delay
     # returns them all at the same instant and re-triggers the limit. The
-    # property that matters is spread within [0, delay], not any one value.
+    # check is for spread within [0, delay].
     total += 1
     draws = [backoff.backoff_delay(3, jitter=True) for _ in range(200)]
     ok = all(0.0 <= d <= 8.0 for d in draws) and len(set(draws)) > 150
@@ -182,8 +175,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- a 429 then a success yields the success -------------------------
-    # This is the case the whole module exists for: the row that would
-    # otherwise have recorded a provider's throttling as zero violations.
+    # Without the retry, the row would record the throttling as zero
+    # violations.
     total += 1
     slept: list[float] = []
     call_once, calls = _stub(
@@ -203,8 +196,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         and not result.get("error")
         and result["text"] == "resource {}"
         and result["attempts"] == 2
-        # Generation time accumulates across attempts; the wait does not
-        # enter it, so generation_seconds stays a measure of generation.
+        # Generation time accumulates across attempts; the wait is excluded.
         and result["duration_seconds"] == 2.2
         and slept == [3.0]
         and result["retry_wait_seconds"] == 3.0
@@ -214,8 +206,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- a fatal fault is not retried at all ----------------------------
-    # A rejected key affects every remaining row. Retrying it four times
-    # per configuration would turn one fault into 1,600 pointless calls.
+    # A rejected key affects every remaining row, so retrying it per
+    # configuration would multiply the fault into many useless calls.
     total += 1
     call_once, calls = _stub(
         [
@@ -232,9 +224,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- a sustained fault exhausts the budget and still reports --------
-    # The caller aborts on this, because a 429 that outlasts four backed-off
-    # attempts is a capacity problem the run cannot wait out -- and the row
-    # it would write is exactly the misattribution artefact.
+    # The caller aborts on this: a 429 that outlasts the backed-off attempts
+    # is a capacity problem the run cannot wait out.
     total += 1
     slept = []
     call_once, calls = _stub(
@@ -274,11 +265,9 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- a self-classified fault is retried on its own say-so -----------
-    # The 300s wall-clock deadline is the case that motivated this: its
-    # message ("no response after 300s (wall-clock deadline...)") contains
-    # none of the words a transport pattern looks for, so text matching
-    # scored it terminal and the stall went unretried in a live run. The
-    # attempt function flags it by exception type instead.
+    # The 300s wall-clock deadline message ("no response after 300s
+    # (wall-clock deadline...)") contains none of the words a transport
+    # pattern matches, so the attempt function flags it by exception type.
     total += 1
     stall = (
         "openrouter error: no response after 300s (wall-clock deadline; the "
@@ -295,15 +284,15 @@ def main() -> int:  # pylint: disable=too-many-statements
         len(calls) == 2
         and not result.get("error")
         and result["attempts"] == 2
-        # The flag is required precisely because the text does not match.
+        # The text does not match the transport patterns.
         and not backoff.is_retryable_transport(stall)
     )
     print(f"[{'PASS' if ok else 'FAIL'}] a type-flagged stall retries despite its text")
     failures += 0 if ok else 1
 
-    # --- the flag cannot rescue a fault that is genuinely terminal -------
-    # It is set by the attempt function, so it must not be inferable from
-    # an error the runner never flagged.
+    # --- the flag does not apply to a terminal fault --------------------
+    # The attempt function sets it; an unflagged error is not inferred to
+    # be retryable.
     total += 1
     call_once, calls = _stub(
         [
@@ -320,9 +309,8 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # --- kwargs reach the attempt function untouched ---------------------
-    # The wrapper is bound under the name callers already use, so the
-    # existing call sites pass provider routing and seeds positionally and
-    # by keyword; dropping one would silently unpin the provider.
+    # Call sites pass provider routing and seeds positionally and by
+    # keyword; dropping one would unpin the provider.
     total += 1
     seen: dict = {}
 

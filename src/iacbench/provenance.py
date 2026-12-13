@@ -1,19 +1,14 @@
 """Recording which code and which scanners produced a run.
 
-Violation counts are a joint product of the generated code and the rule
-sets that scored it. A scanner upgrade between two runs therefore moves
-the numbers without anything about the models or the prompts having
-changed, and the difference is indistinguishable after the fact from a
-real effect -- the run directory holds findings, not the rules that
-produced them.
+Violation counts depend on the generated code and on the rule sets that
+scored it. A scanner upgrade between two runs moves the numbers with no
+change to models or prompts, and the run directory holds findings, not
+the rules that produced them.
 
-The same applies to the code: results.csv records what was measured but
-not the revision that measured it, so a later reader cannot tell whether
-an analysis change landed before or after a given collection.
+results.csv likewise does not record the code revision that measured it.
 
-This module writes both into the run directory up front, so a run
-documents its own toolchain rather than relying on a reader
-reconstructing it from file timestamps.
+This module writes scanner versions and the git revision into the run
+directory up front.
 """
 
 from __future__ import annotations
@@ -25,10 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-# Each scanner is asked for its version with the flag it actually
-# supports; they do not agree on one. terraform needs -json to print a
-# machine-readable version, and checkov is slow enough to start that it
-# gets a longer deadline than the other two.
+# Version flag and timeout in seconds for each scanner. terraform needs
+# -json for a machine-readable version, and checkov is slow to start.
 VERSION_COMMANDS: dict[str, tuple[list[str], int]] = {
     "terraform": (["terraform", "version", "-json"], 30),
     "tfsec": (["tfsec", "--version"], 30),
@@ -39,13 +32,11 @@ VERSION_COMMANDS: dict[str, tuple[list[str], int]] = {
 def _run(cmd: list[str], timeout: int, *, accept_stderr: bool = True) -> str | None:
     """Return a command's output, or None if it did not succeed.
 
-    A non-zero exit yields None. Without that check a failing command's
-    error text is returned as though it were the answer, which for `git
-    rev-parse` outside a repository means recording "fatal: not a git
-    repository" as the commit hash.
+    A non-zero exit yields None; otherwise `git rev-parse` outside a
+    repository would record "fatal: not a git repository" as the commit.
 
     accept_stderr covers the version probes, where tfsec prints its
-    version to stderr; it is off for git, whose stderr carries only
+    version to stderr. It is off for git, whose stderr carries only
     diagnostics.
     """
     if shutil.which(cmd[0]) is None:
@@ -68,12 +59,10 @@ def _run(cmd: list[str], timeout: int, *, accept_stderr: bool = True) -> str | N
 def tool_versions() -> dict[str, str | None]:
     """Version string for each scanner, or None where it is unavailable.
 
-    terraform -json is parsed down to its version field so the record
-    holds a bare version rather than an embedded JSON document; the other
-    two print a single line already. A None means the tool could not be
-    interrogated, which is recorded rather than omitted -- an absent key
-    would read as "not checked" where the run may in fact have proceeded
-    under --skip-preflight with the tool missing.
+    terraform -json output is parsed down to its version field; the other
+    two print a single line. A None means the tool could not be queried.
+    It is recorded, since the run may have proceeded under
+    --skip-preflight with the tool missing.
     """
     versions: dict[str, str | None] = {}
     for name, (cmd, timeout) in VERSION_COMMANDS.items():
@@ -90,19 +79,16 @@ def tool_versions() -> dict[str, str | None]:
 def git_revision(repo_root: Path) -> dict[str, Any]:
     """The repo's HEAD commit and whether the tree was modified.
 
-    `dirty` is the load-bearing field: a commit alone identifies the code
-    only if the working tree matched it, and an uncommitted edit to
-    analysis or scanning is exactly the case where a reader needs to know
-    the commit is not the whole story.
+    A commit identifies the code only if the working tree matched it, so
+    `dirty` records whether there were uncommitted edits.
     """
     rev = _run(
         ["git", "-C", str(repo_root), "rev-parse", "HEAD"], 30, accept_stderr=False
     )
     if rev is None:
         return {"commit": None, "dirty": None}
-    # A clean tree prints nothing, so _run returns None for it. That is the
-    # same value a failed command gives, hence the exit code is read
-    # directly here rather than inferring cleanliness from empty output.
+    # A clean tree prints nothing, so _run returns None for it, the same as
+    # for a failed command. The exit code is read directly here.
     try:
         proc = subprocess.run(
             ["git", "-C", str(repo_root), "status", "--porcelain"],
@@ -134,14 +120,12 @@ def write(
     """Write a provenance file, keeping any record already in the directory.
 
     A 400-configuration matrix is collected as one invocation per model
-    appending into a shared directory, so the file accumulates a list:
-    each model's entry records the toolchain that served it, and a
-    scanner upgraded midway through a collection stays visible instead of
-    being overwritten by the last writer.
+    appending into a shared directory, so the file accumulates a list.
+    Each model's entry records its toolchain, so a scanner upgraded
+    midway through a collection stays visible.
 
-    A re-scan passes filename="rescan-provenance.json": it re-scores
-    without generating, so its toolchain is recorded apart from the
-    collection's rather than appearing as one more collection invocation.
+    A re-scan passes filename="rescan-provenance.json" so its toolchain is
+    kept apart from the collection's.
     """
     path = output_dir / filename
     existing: list[dict[str, Any]] = []

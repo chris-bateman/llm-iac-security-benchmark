@@ -1,7 +1,5 @@
-"""Compute every figure the dissertation reports, from one run directory.
+"""Compute every figure the paper reports, from one run directory.
 
-Every number in Chapter 4 and Appendices C and D is printed by this
-script, so each can be traced to code rather than to a hand calculation.
 It reads results.csv and the _audit records only; nothing is re-scanned
 and no model is called.
 
@@ -11,13 +9,13 @@ Usage:
 
 --frozen names the same run as scored at collection time. When given,
 the figures that the post-hoc scoring corrections move are printed for
-both, so each corrected figure can be reported beside the as-frozen one.
+both the corrected and the as-frozen scoring.
 
 The statistical tests are the pipeline's own (iacbench.analysis), so the
-figures here are the ones `iacbench-report` would give on the same data.
-The checks that test whether these figures mean what the text says they
-mean (a count model with model and task held fixed, where the IAM
-findings sit, completeness with equivalent builds) are in paper_checks.py.
+figures match what `iacbench-report` gives on the same data. The checks on
+how far these figures support the paper's claims (a count model with model
+and task held fixed, where the IAM findings sit, completeness with
+equivalent builds) are in paper_checks.py.
 """
 
 from __future__ import annotations
@@ -45,8 +43,8 @@ MODELS = [
     ("qwen/qwen3-coder-next", "Qwen3-Coder-Next"),
 ]
 # Both rules test whether an RDS instance enables IAM database
-# authentication: an authentication-method feature, not a permission-scope
-# defect. The RQ2 construct check reports IAM with and without them.
+# authentication, which is an authentication feature and says nothing about
+# permission scope. The RQ2 construct check reports IAM with and without them.
 IAM_AUTH_RULES = {"CKV_AWS_161", "aws-rds-enable-iam-auth"}
 KMS_KEY_POLICY_RULE = "CKV2_AWS_64"
 # Categories small enough to list every rule that fired in them.
@@ -55,8 +53,8 @@ FULL_LISTING = ("secrets", "ingress", "storage")
 
 def p_fmt(p: float | None, digits: int = 3) -> str:
     """A p-value to *digits* significant figures. A value that will be
-    reported to three decimal places is printed to four, so that it is rounded
-    from the value itself and not from an already rounded one."""
+    reported to three decimal places is printed to four, so the paper rounds
+    from the unrounded value."""
     if p is None:
         return "n/a"
     if p >= 0.001:
@@ -119,8 +117,8 @@ def dunn(df: pd.DataFrame, outcome: str, factor: str = "prompt_level") -> str:
 
 
 def section_collection(run: Path, df: pd.DataFrame, audits: dict) -> str:
-    """Section 4.1: per-model endpoints and validity, generation times, write window."""
-    out = ["## 4.1 Collection"]
+    """Per-model endpoints and validity, generation times, write window."""
+    out = ["## Collection"]
     out.append(f"Rows: {len(df)}; syntax-valid: {int(df.syntax_valid.sum())}")
     rows = []
     for slug, name in MODELS:
@@ -175,8 +173,8 @@ def section_collection(run: Path, df: pd.DataFrame, audits: dict) -> str:
 
 
 def section_validity(df: pd.DataFrame) -> str:
-    """Section 4.2: syntax validity by model and level, and failure categories."""
-    out = ["## 4.2 Syntax validity"]
+    """Syntax validity by model and level, and failure categories."""
+    out = ["## Syntax validity"]
     rows = []
     for slug, name in MODELS:
         m = df[df.model == slug]
@@ -224,8 +222,8 @@ def _describe(s: pd.Series) -> str:
 
 
 def section_descriptives(valid: pd.DataFrame) -> str:
-    """Section 4.3: raw and per-KLOC violation descriptives by prompt level."""
-    out = ["## 4.3 Descriptive statistics (syntax-valid)"]
+    """Raw and per-KLOC violation descriptives by prompt level."""
+    out = ["## Descriptive statistics (syntax-valid)"]
     rows = []
     for lv in LEVELS:
         g = valid[valid.prompt_level == lv]
@@ -257,8 +255,8 @@ def section_descriptives(valid: pd.DataFrame) -> str:
 
 
 def section_rq1(df: pd.DataFrame, valid: pd.DataFrame) -> str:
-    """Section 4.4: assumption checks, Kruskal-Wallis, Dunn and per-model density."""
-    out = ["## 4.4 RQ1"]
+    """Assumption checks, Kruskal-Wallis, Dunn and per-model density."""
+    out = ["## RQ1"]
     dens = A.check_assumptions(valid, "violations_per_kloc")
     comp = A.check_assumptions(df, "task_complete")
     bal = dens["cell_balance"]
@@ -327,8 +325,8 @@ def _row_findings(audit: dict) -> list[dict]:
 
 
 def section_rq2(valid: pd.DataFrame, audits: dict) -> str:
-    """Section 4.5: category densities and the rule-level IAM breakdown."""
-    out = ["## 4.5 RQ2 categories (syntax-valid, mean of per-configuration densities)"]
+    """Category densities and the rule-level IAM breakdown."""
+    out = ["## RQ2 categories (syntax-valid, mean of per-configuration densities)"]
     rows = []
     for c in CATEGORIES:
         col = f"violations_{c}_per_kloc"
@@ -412,8 +410,8 @@ def _completeness_table(df: pd.DataFrame) -> str:
 
 
 def section_rq3(df: pd.DataFrame, valid: pd.DataFrame) -> str:
-    """Section 4.6: completeness distribution and tests by prompt level."""
-    out = ["## 4.6 RQ3 completeness (all rows)"]
+    """Completeness distribution and tests by prompt level."""
+    out = ["## RQ3 completeness (all rows)"]
     out.append(_completeness_table(df))
     out.append(f"Prompt level: {kw(df, 'task_complete', 'prompt_level')}")
     out.append(f"Model: {kw(df, 'task_complete', 'model')}")
@@ -439,8 +437,8 @@ def section_rq3(df: pd.DataFrame, valid: pd.DataFrame) -> str:
 
 
 def section_anomalies(df: pd.DataFrame, valid: pd.DataFrame) -> str:
-    """Section 4.7: complete-but-invalid rows and per-model mean counts."""
-    out = ["## 4.7 Anomalies"]
+    """Complete-but-invalid rows and per-model mean counts."""
+    out = ["## Anomalies"]
     hi_bad = df[(df.task_complete == 3) & ~df.syntax_valid]
     out.append(
         f"Score 3 but invalid: {len(hi_bad)}; by level "
@@ -484,9 +482,9 @@ def section_sensitivity(valid: pd.DataFrame, audits: dict) -> str:
 
 
 def section_robustness(df: pd.DataFrame, valid: pd.DataFrame) -> str:
-    """Figures Chapter 3 cites for the task factor, short configurations and
-    completeness scored on text that does not parse."""
-    out = ["## Robustness (Chapter 3)"]
+    """Figures for the task factor, short configurations and completeness
+    scored on text that does not parse."""
+    out = ["## Robustness"]
     task_means = valid.groupby("task_id").violations_per_kloc.mean()
     out.append(
         f"Task factor, density: {kw(valid, 'violations_per_kloc', 'task_id')}; "
@@ -532,7 +530,7 @@ def section_robustness(df: pd.DataFrame, valid: pd.DataFrame) -> str:
 
 def section_measures(df: pd.DataFrame, valid: pd.DataFrame, audits: dict) -> str:
     """How far each headline contrast depends on dividing by lines of code,
-    and the family-wise and scope checks the RQ answers rest on."""
+    plus the family-wise and scope checks."""
     out = ["## Measure dependence and scope checks"]
     v = valid.copy()
     res = pd.to_numeric(v.n_resources, errors="coerce")
@@ -608,7 +606,7 @@ def section_measures(df: pd.DataFrame, valid: pd.DataFrame, audits: dict) -> str
 
 def _control_contrasts(v: pd.DataFrame) -> str:
     """Each security level against the length-matched control, per measure,
-    in Dunn's test and task-paired, since the two levels differ on raw count."""
+    in Dunn's test and task-paired."""
     rows = []
     for col, label in (
         ("violations_per_kloc", "Per KLOC"),
@@ -640,7 +638,7 @@ def _control_contrasts(v: pd.DataFrame) -> str:
 
 def _scope_checks(df: pd.DataFrame, valid: pd.DataFrame, audits: dict) -> list[str]:
     """Family-wise category tests, the IAM wildcard counts, the clean share
-    and the completeness scope checks that the RQ answers rest on."""
+    and the completeness scope checks."""
     out = []
     rows = []
     for c in CATEGORIES:
@@ -672,7 +670,7 @@ def _scope_checks(df: pd.DataFrame, valid: pd.DataFrame, audits: dict) -> list[s
     clean = (df.syntax_valid & (df.violations_total == 0)).groupby(df.prompt_level)
     cc = clean.sum().astype(int).to_dict()
     # A clean configuration must first compile, so the base is the level's
-    # syntax-valid count; the validity gap would otherwise enter the test.
+    # syntax-valid count.
     n_valid = valid.groupby("prompt_level").size().to_dict()
     for a, b in (("L1", "L2"), ("L1", "L3"), ("L4", "L2"), ("L4", "L3")):
         p = stats.fisher_exact(
@@ -714,8 +712,8 @@ def _scope_checks(df: pd.DataFrame, valid: pd.DataFrame, audits: dict) -> list[s
 
 
 def _frozen_headline(frozen: pd.DataFrame) -> list[str]:
-    """The as-frozen side of every headline test, computed exactly as the
-    corrected side is, so each pair in Table 4.12 comes from this script."""
+    """The as-frozen side of every headline test, computed as the corrected
+    side is."""
     fv = frozen[frozen.syntax_valid]
     total = fv.violations_total.sum()
     in_cats = sum(fv[f"violations_{c}"].sum() for c in CATEGORIES)

@@ -1,20 +1,16 @@
 """Tests for the per-run provenance record.
 
-A violation count is a joint product of generated code and scanner rule
-sets, so a run that does not record its toolchain cannot be compared
-against another run except by reconstructing it from file timestamps.
-These tests cover the properties the comparison depends on: that a
-second model appends rather than overwriting, that an uninterrogable
-tool is recorded as unknown rather than dropped, and that a dirty tree
-is flagged.
+A violation count depends on both the generated code and the scanner rule
+sets, so each run records its toolchain. The tests cover: a second model
+appends to the record, a tool whose version cannot be read is recorded as
+None, and a dirty git tree is flagged.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_provenance.py
 
-Exits 0 on success, 1 on any failure. Nothing shells out to a real
-scanner: the version probe is stubbed, so the tests do not depend on
-which tools happen to be installed.
+Exits 0 on success, 1 on any failure. The version probe is stubbed, so the
+tests do not depend on which tools are installed.
 """
 
 from __future__ import annotations
@@ -33,7 +29,7 @@ def main() -> int:
     failures = 0
     total = 0
 
-    # --- append, not overwrite ------------------------------------------
+    # --- append to the record ------------------------------------------
     total += 1
     with tempfile.TemporaryDirectory() as td:
         out = Path(td)
@@ -48,8 +44,8 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] a second model appends, keeping the first")
     failures += 0 if ok else 1
 
-    # A 400-run is five invocations into one directory. If the last writer
-    # won, four fifths of the collection would have no recorded toolchain.
+    # A 400-run is five invocations into one directory, and each must keep
+    # its record.
     total += 1
     with tempfile.TemporaryDirectory() as td:
         out = Path(td)
@@ -70,10 +66,9 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] a corrupt file does not abort the run")
     failures += 0 if ok else 1
 
-    # --- a missing tool is recorded, not omitted -------------------------
-    # An absent key reads as "not checked", but a run can proceed with a
-    # scanner missing under --skip-preflight, and that run's counts are
-    # one scanner short. The distinction has to survive into the record.
+    # --- a missing tool is recorded as None ------------------------------
+    # An absent key reads as "not checked". A run can proceed with a scanner
+    # missing under --skip-preflight, so the record keeps the tool with None.
     total += 1
     saved = provenance.VERSION_COMMANDS
     try:
@@ -87,7 +82,7 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] an uninterrogable tool records as None")
     failures += 0 if ok else 1
 
-    # --- terraform's -json output is reduced to a bare version ----------
+    # --- terraform's -json output reduces to a version string ------------
     total += 1
     saved_run = provenance._run
     try:
@@ -101,8 +96,7 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] terraform -json reduces to a bare version")
     failures += 0 if ok else 1
 
-    # A version flag that prints something other than JSON must not be
-    # lost to a parse error.
+    # A version flag that prints plain text keeps its first line.
     total += 1
     saved_run = provenance._run
     try:
@@ -157,7 +151,7 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] a non-repo path yields a null commit")
     failures += 0 if ok else 1
 
-    # --- the assembled record carries what a comparison needs ----------
+    # --- the assembled record ------------------------------------------
     total += 1
     with tempfile.TemporaryDirectory() as td:
         rec = provenance.collect(
@@ -174,9 +168,9 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # --- a re-scan records its own toolchain, separately ---------------
-    # A re-scan changes every count without any generation, so its
-    # toolchain belongs in its own file: appending it to provenance.json
-    # would make the rescanner look like a sixth collection invocation.
+    # A re-scan changes every count without any generation, so its toolchain
+    # goes in its own file; in provenance.json it would look like a sixth
+    # collection invocation.
     total += 1
     with tempfile.TemporaryDirectory() as td:
         out = Path(td)

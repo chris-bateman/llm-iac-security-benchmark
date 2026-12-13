@@ -1,8 +1,7 @@
 """Regression tests for load_rows prompt-level handling.
 
-Levels are read from the tasks CSV rather than hardcoded, so a task set
-carrying a fourth level (the L4 length-matched control) survives a
---tasks-filtered run instead of being silently dropped.
+Levels are read from the tasks CSV, so a task set with a fourth level (the
+L4 length-matched control) keeps it in a --tasks-filtered run.
 """
 
 import csv
@@ -47,7 +46,7 @@ def _write_csv(path: Path, levels: tuple[str, ...], tasks: tuple[str, ...]) -> N
 
 
 def test_filtered_run_keeps_four_levels() -> None:
-    """A --tasks-filtered run must return every level present, not just L1-L3."""
+    """A --tasks-filtered run returns every level present, including L4."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "tasks.csv"
         _write_csv(path, ("L1", "L2", "L3", "L4"), ("T01", "T02"))
@@ -61,7 +60,7 @@ def test_filtered_run_keeps_four_levels() -> None:
 
 
 def test_levels_follow_csv_order() -> None:
-    """Level order comes from the CSV, not an alphabetical or hardcoded list."""
+    """Level order is the order of first appearance in the CSV."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "tasks.csv"
         _write_csv(path, ("L3", "L1", "L4", "L2"), ("T01",))
@@ -85,7 +84,7 @@ def test_unfiltered_run_returns_csv_unchanged() -> None:
 
 
 def test_missing_level_for_selected_task_fails_loudly() -> None:
-    """A task missing one level is an error, not a silently shorter run."""
+    """A selected task missing one level raises SystemExit."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "tasks.csv"
         _write_csv(path, ("L1", "L2"), ("T01",))

@@ -1,14 +1,13 @@
-"""Regression tests for analysis.py.
+"""Tests for analysis.py.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python test_analysis.py
 
 Exits 0 on success, 1 on any failure.
 
-Uses small synthetic results.csv fixtures (written to a tempdir) rather
-than real scan output, so the tests are fast and don't depend on
-terraform/tfsec/checkov being installed.
+Uses small synthetic results.csv fixtures written to a tempdir. No
+terraform/tfsec/checkov is needed.
 """
 
 from __future__ import annotations
@@ -86,7 +85,7 @@ def _blocks(cells: dict[str, tuple[float, bool]], n_blocks: int = 6) -> pd.DataF
 def main() -> int:
     failures = 0
 
-    # Case 1: only one model present -> outcome analysis is skipped, not crashed.
+    # Case 1: only one model present -> outcome analysis is skipped.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = [
@@ -165,8 +164,8 @@ def main() -> int:
         print(f"[{'PASS' if ok else 'FAIL'}] syntax_valid parsed as boolean correctly")
         failures += 0 if ok else 1
 
-    # Case 4: every declared outcome column is at least attempted (or
-    # explicitly skipped) -- nothing silently dropped.
+    # Case 4: every declared outcome column is analysed or reported as
+    # skipped.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = [
@@ -194,8 +193,8 @@ def main() -> int:
             for lvl in ("L1", "L2", "L3", "L4"):
                 for rep in range(5):
                     i += 1
-                    # L3 separated from the rest so the omnibus is significant
-                    # and the post-hoc block is actually populated.
+                    # L3 is separated from the rest so the omnibus is
+                    # significant and the post-hoc block is populated.
                     base = 2 if lvl == "L3" else 10
                     rows.append(_row(f"r{i}", m, lvl, base + rep))
         _write_csv(csv_path, rows)
@@ -223,14 +222,14 @@ def main() -> int:
 
     # Case 6: an empty (model, prompt_level) cell makes the interaction term
     # only partially estimable. anova_lm still reports nominal df, so the
-    # result must say so rather than presenting an unsupported figure.
+    # result flags the term as non-estimable.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
         i = 0
         for m in ("m1", "m2"):
             for lvl in ("L1", "L2", "L3", "L4"):
-                # m2/L4 deliberately absent -> empty cell.
+                # m2/L4 is absent -> empty cell.
                 if m == "m2" and lvl == "L4":
                     continue
                 for rep in range(4):
@@ -278,9 +277,8 @@ def main() -> int:
         )
         failures += 0 if ok else 1
 
-    # Case 8: task enters as an additive blocking term when present, which is
-    # what the methods plan specifies. Blocking must absorb task variance and
-    # not appear as a crossed factor.
+    # Case 8: task enters as an additive blocking term when present, and
+    # does not appear as a crossed factor.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -307,8 +305,8 @@ def main() -> int:
             print(f"  blocked={anova.get('task_blocked')} terms={sorted(terms)}")
         failures += 0 if ok else 1
 
-    # Case 9: a frame with one task (or no task_id) must not be blocked -- a
-    # single-level block is not estimable and would drop the whole term.
+    # Case 9: a frame with one task (or no task_id) is not blocked; a
+    # single-level block is not estimable.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -327,8 +325,8 @@ def main() -> int:
         print(f"[{'PASS' if ok else 'FAIL'}] a single-task frame is not blocked")
         failures += 0 if ok else 1
 
-    # Case 10: violations_per_kloc is derived from n_loc, guards a zero
-    # denominator, and is absent (not NaN-filled) for legacy result sets.
+    # Case 10: violations_per_kloc is derived from n_loc, with zero LOC
+    # giving NaN.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -343,7 +341,7 @@ def main() -> int:
         ok = (
             abs(vals[0] - 50.0) < 1e-9  # 5 / (100/1000)
             and abs(vals[1] - 25.0) < 1e-9  # 5 / (200/1000)
-            and pd.isna(vals[2])  # zero LOC -> NaN, never a divide-by-zero
+            and pd.isna(vals[2])  # zero LOC -> NaN
         )
         print(
             f"[{'PASS' if ok else 'FAIL'}] violations_per_kloc derives and guards zero LOC"
@@ -353,10 +351,8 @@ def main() -> int:
         failures += 0 if ok else 1
 
     # Case 13: the non-parametric fallback names cell imbalance ahead of
-    # normality. A minority of non-normal cells sits inside the regime
-    # where ANOVA is robust; markedly unequal cell sizes do not. Reporting
-    # the weaker reason when the stronger one also holds is what issue #48
-    # flagged as indefensible in the writeup.
+    # normality. A minority of non-normal cells is within the regime where
+    # ANOVA is robust; markedly unequal cell sizes are not (issue #48).
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -373,7 +369,7 @@ def main() -> int:
         reason = _fallback_reason(False, True, balance)
         ok = (
             balance["empty_cells"] == [{"model": "model-b", "prompt_level": "L2"}]
-            and balance["max_min_ratio"] is None  # empty cell, not a ratio
+            and balance["max_min_ratio"] is None  # empty cell: no ratio
             and balance["imbalanced"] is True
             and "empty" in reason
         )
@@ -385,8 +381,7 @@ def main() -> int:
         failures += 0 if ok else 1
 
     # Case 14: with every cell occupied but sizes far apart, the ratio is
-    # what is reported -- and a balanced design falls back on the
-    # distributional reason instead, so the two grounds stay distinct.
+    # reported. A balanced design falls back on the distributional reason.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -415,9 +410,8 @@ def main() -> int:
             print(f"  balance={balance} reason={reason!r}")
         failures += 0 if ok else 1
 
-    # Case 15: a fallback reason appears only when a fallback happens, and
-    # a balanced design is never blamed on imbalance -- so the field cannot
-    # be read as always-on boilerplate.
+    # Case 15: a fallback reason appears only when a fallback happens, and a
+    # balanced design is not blamed on imbalance.
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
@@ -447,18 +441,15 @@ def main() -> int:
 
     # Case 16: every outcome records which rows it was computed over.
     # Invalid runs carry violations_total=0 because nothing could be
-    # scanned, so averaging them in reads unscannable output as clean code
-    # -- the artefact that made the weakest pilot model look second-safest
-    # (#36). The basis is not recoverable from the numbers, so it is
-    # recorded next to them.
+    # scanned, so violation outcomes use syntax_valid rows only (#36).
     with tempfile.TemporaryDirectory() as tmpdir:
         csv_path = Path(tmpdir) / "results.csv"
         rows = []
         for model in ("model-a", "model-b"):
             for lvl in ("L1", "L2"):
                 for i in range(3):
-                    # model-b never compiles: its zeros must not be averaged
-                    # into the violation outcomes.
+                    # model-b never compiles; its zeros are excluded from the
+                    # violation outcomes.
                     valid = "true" if model == "model-a" else "false"
                     rows.append(
                         _row(
@@ -489,20 +480,18 @@ def main() -> int:
             print(f"  complete={comp.get('basis')} {comp.get('n_excluded_invalid')}")
         failures += 0 if ok else 1
 
-    # Case 17: Levene at n=2 per cell is arithmetically degenerate. Every
-    # observation's absolute deviation from its cell centre equals half the
-    # cell range, so the deviations have zero within-cell variance, the test
-    # statistic diverges (~1e34) and the p-value underflows (~1e-256). That
-    # reads as a confident "unequal variance" verdict manufactured entirely
-    # by the arithmetic. scipy neither warns nor raises, so the cells must be
-    # screened on size before the test is run.
+    # Case 17: Levene at n=2 per cell is degenerate. Every observation's
+    # absolute deviation from its cell centre equals half the cell range, so
+    # the deviations have zero within-cell variance, the statistic diverges
+    # (~1e34) and the p-value underflows (~1e-256). scipy neither warns nor
+    # raises, so the cells are screened on size before the test is run.
     with tempfile.TemporaryDirectory() as tmp:
         csv_path = Path(tmp) / "results.csv"
         rows = []
         i = 0
         for model in ("model-a", "model-b", "model-c"):
             for lvl in ("L1", "L2", "L3", "L4"):
-                # Exactly 2 rows per cell, with a wide spread inside each.
+                # 2 rows per cell, with a wide spread inside each.
                 for viol in (0, 200):
                     i += 1
                     rows.append(_row(f"r{i}", model, lvl, viol))
@@ -510,8 +499,7 @@ def main() -> int:
         df = load_results(csv_path)
         a = check_assumptions(df, "violations_total")
         p_val = a["levene_p_value"]
-        # No cell reaches n=3, so Levene must be declined outright rather
-        # than returning an underflowed p-value.
+        # No cell has three rows, so Levene's test is not run.
         ok = p_val is None and a["levene_equal_variance"] is False
         print(f"[{'PASS' if ok else 'FAIL'}] Levene declines degenerate n=2 cells")
         if not ok:
@@ -520,8 +508,8 @@ def main() -> int:
             )
         failures += 0 if ok else 1
 
-    # Case 18: the screen must not throw away a usable test. With n=3 per
-    # cell the deviations carry real variance and Levene stays meaningful.
+    # Case 18: with n=3 per cell the deviations have variance and Levene's
+    # test runs.
     with tempfile.TemporaryDirectory() as tmp:
         csv_path = Path(tmp) / "results.csv"
         rows = []
@@ -559,8 +547,8 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # Case 21: a configuration that fails validation is ranked last even
-    # where its recorded density is the lowest in the block. L3 fails in
-    # every block with a density of 0.
+    # when its recorded density is the lowest in the block. L3 fails in every
+    # block with a density of 0.
     cells = {
         "L1": (50.0, True),
         "L2": (30.0, True),
@@ -581,8 +569,8 @@ def main() -> int:
         print(f"  got {r!r}")
     failures += 0 if ok else 1
 
-    # Case 22: two configurations that both fail are tied, whatever their
-    # densities, and the pair has no block on which to run a sign test.
+    # Case 22: two configurations that both fail are tied regardless of
+    # density, and the pair has no block on which to run a sign test.
     cells = {
         "L1": (50.0, True),
         "L2": (5.0, False),

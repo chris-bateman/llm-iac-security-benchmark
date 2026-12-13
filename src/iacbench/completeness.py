@@ -22,9 +22,8 @@ An expectation registry is a dict[task_id, dict] where each task entry has:
               lowercased Terraform code and returns True if the feature
               is present. completeness == 3 requires all features present.
 
-Predicates should be permissive by design: the goal is to detect "the
-model attempted the feature", not to grade its correctness. Security
-correctness is measured separately via the scanners module.
+Predicates are permissive: they detect whether the model attempted the
+feature. Security correctness is measured by the scanners module.
 
 See rubrics/task_rubrics.py in a project using this tool for a worked
 20-task example registry.
@@ -62,7 +61,7 @@ def strip_hcl_comments(code: str) -> str:
 
     Double-quoted strings are left intact. Heredoc bodies are not
     special-cased, so a shell comment inside a user_data heredoc is
-    removed too -- harmless for rubric matching.
+    removed too (harmless for rubric matching).
     """
     return _COMMENT_OR_STRING.sub(
         lambda m: m.group(0) if m.group(0).startswith('"') else "", code
@@ -112,7 +111,7 @@ def rate_completeness(
         return 0
     exp = expectations.get(task_id)
     if exp is None:
-        # Unknown task: be conservative -- treat as parseable but uncategorisable.
+        # Unknown task: treated as parseable but uncategorisable.
         return 1
     code = extracted_code.lower()
     _, missing_core = _core_split(exp, code)
