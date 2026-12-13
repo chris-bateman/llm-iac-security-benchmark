@@ -27,7 +27,9 @@ from iacbench.analysis import (
     cell_balance,
     check_assumptions,
     empty_cells,
+    holm_adjust,
     load_results,
+    rank_with_failures_last,
     run_analysis,
     two_way_anova,
 )
@@ -61,6 +63,24 @@ def _row(run_id, model, level, total, valid="true", complete=2) -> dict:
         "raw_output_path": f"raw/{run_id}.tf",
         "generation_seconds": 1.0,
     }
+
+
+def _blocks(cells: dict[str, tuple[float, bool]], n_blocks: int = 6) -> pd.DataFrame:
+    """One configuration per level in each of *n_blocks* (model, task) blocks.
+    *cells* gives each level's density and whether it passed validation."""
+    return pd.DataFrame(
+        [
+            {
+                "model": f"model-{block % 2}",
+                "task_id": f"T{block:02d}",
+                "prompt_level": level,
+                "syntax_valid": valid,
+                "violations_per_kloc": density,
+            }
+            for block in range(n_blocks)
+            for level, (density, valid) in cells.items()
+        ]
+    )
 
 
 def main() -> int:
@@ -521,8 +541,84 @@ def main() -> int:
             print(f"  levene_p_value={p_val!r}")
         failures += 0 if ok else 1
 
+    # Case 19: Holm multiplies the smallest p-value by the family size and
+    # the next by one fewer, and no adjusted value falls below the one before.
+    got = holm_adjust([0.01, 0.04, 0.03])
+    ok = [round(p, 10) for p in got] == [0.03, 0.06, 0.06]
+    print(f"[{'PASS' if ok else 'FAIL'}] Holm adjustment keeps the order given")
+    if not ok:
+        print(f"  got {got!r}")
+    failures += 0 if ok else 1
+
+    # Case 20: an adjusted p-value is capped at 1.
+    got = holm_adjust([0.5, 0.6])
+    ok = got == [1.0, 1.0]
+    print(f"[{'PASS' if ok else 'FAIL'}] Holm adjustment is capped at 1")
+    if not ok:
+        print(f"  got {got!r}")
+    failures += 0 if ok else 1
+
+    # Case 21: a configuration that fails validation is ranked last even
+    # where its recorded density is the lowest in the block. L3 fails in
+    # every block with a density of 0.
+    cells = {
+        "L1": (50.0, True),
+        "L2": (30.0, True),
+        "L3": (0.0, False),
+        "L4": (20.0, True),
+    }
+    r = rank_with_failures_last(_blocks(cells))
+    l1_l3 = next(p for p in r["pairs"] if (p["level_a"], p["level_b"]) == ("L1", "L3"))
+    ok = (
+        r["mean_ranks"] == {"L1": 3.0, "L2": 2.0, "L3": 4.0, "L4": 1.0}
+        and r["n_blocks"] == 6
+        and l1_l3["only_a_valid"] == 6
+        and (l1_l3["a_better"], l1_l3["b_better"]) == (6, 0)
+        and abs(l1_l3["sign_p"] - 2 * 0.5**6) < 1e-12
+    )
+    print(f"[{'PASS' if ok else 'FAIL'}] failed validation is ranked last")
+    if not ok:
+        print(f"  got {r!r}")
+    failures += 0 if ok else 1
+
+    # Case 22: two configurations that both fail are tied, whatever their
+    # densities, and the pair has no block on which to run a sign test.
+    cells = {
+        "L1": (50.0, True),
+        "L2": (5.0, False),
+        "L3": (90.0, False),
+        "L4": (20.0, True),
+    }
+    r = rank_with_failures_last(_blocks(cells))
+    l2_l3 = next(p for p in r["pairs"] if (p["level_a"], p["level_b"]) == ("L2", "L3"))
+    ok = (
+        r["mean_ranks"]["L2"] == r["mean_ranks"]["L3"] == 3.5
+        and l2_l3["neither_valid"] == 6
+        and (l2_l3["a_better"], l2_l3["b_better"]) == (0, 0)
+        and l2_l3["sign_p"] == 1.0
+        and l2_l3["sign_p_holm"] == 1.0
+    )
+    print(f"[{'PASS' if ok else 'FAIL'}] two failed configurations are tied")
+    if not ok:
+        print(f"  got {r!r}")
+    failures += 0 if ok else 1
+
+    # Case 23: a block without a configuration at every level cannot be
+    # ranked, so the comparison is declined.
+    cells = {
+        "L1": (50.0, True),
+        "L2": (30.0, True),
+        "L3": (10.0, True),
+        "L4": (20.0, True),
+    }
+    df = _blocks(cells)
+    incomplete = df[~((df.task_id == "T00") & (df.prompt_level == "L4"))]
+    ok = rank_with_failures_last(incomplete) is None
+    print(f"[{'PASS' if ok else 'FAIL'}] an incomplete block declines the ranking")
+    failures += 0 if ok else 1
+
     print()
-    total = 18
+    total = 23
     print(f"{total - failures}/{total} passed")
     return 0 if failures == 0 else 1
 

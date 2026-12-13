@@ -34,9 +34,10 @@ scikit-posthocs.posthoc_dunn.
 
 from __future__ import annotations
 
+import itertools
 import warnings
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import pandas as pd
 from scipy import stats as scipy_stats
@@ -603,6 +604,113 @@ def wilcoxon_task_paired(
         "n_b_lower": int((b < a).sum()),
         "median_a": float(a.median()),
         "median_b": float(b.median()),
+    }
+
+
+def holm_adjust(p_values: Sequence[float]) -> list[float]:
+    """Holm's step-down adjustment of a family of p-values.
+
+    The smallest p-value is multiplied by the family size, the next by one
+    fewer, and so on; each adjusted value is at least as large as the one
+    before it and none exceeds 1. The result is in the order given.
+    """
+    order = sorted(range(len(p_values)), key=lambda i: p_values[i])
+    adjusted = [0.0] * len(p_values)
+    running = 0.0
+    for position, index in enumerate(order):
+        running = max(running, (len(p_values) - position) * p_values[index])
+        adjusted[index] = min(1.0, running)
+    return adjusted
+
+
+def _sign_test(n_first: int, n_second: int) -> float:
+    """Two-sided sign test on the blocks in which two levels differ. With no
+    such block there is nothing to test, and the p-value is 1."""
+    if n_first + n_second == 0:
+        return 1.0
+    return float(
+        scipy_stats.binomtest(min(n_first, n_second), n_first + n_second, 0.5).pvalue
+    )
+
+
+def rank_with_failures_last(
+    df: pd.DataFrame,
+    outcome: str = "violations_per_kloc",
+    levels: Sequence[str] | None = None,
+) -> dict[str, Any] | None:
+    """Compare prompt levels on every configuration, valid or not.
+
+    The other tests use only configurations that pass ``terraform
+    validate``. Where validity differs between levels, they leave out the
+    configurations on which a level did worst. Here each (model, task) pair
+    is a block holding one configuration per level. Within a block the
+    configurations are ordered by *outcome*, and one that fails validation
+    is placed below every one that passes; two that fail are tied.
+
+    Friedman's test compares the mean within-block ranks. Each pair of
+    levels is then compared with a sign test on the blocks in which the two
+    differ, which uses only the order within a block, and with a Wilcoxon
+    signed-rank test, which also uses the size of each difference. For a
+    failed configuration that size depends on the value assigned to it (one
+    more than the highest observed *outcome*), so the sign test is the one
+    to report. Both sets of p-values are Holm-adjusted across the pairs.
+
+    Returns None unless every block holds one configuration at every level.
+    """
+    needed = {"model", "task_id", "prompt_level", "syntax_valid", outcome}
+    if not needed.issubset(df.columns):
+        return None
+    levels = list(levels) if levels else sorted(df["prompt_level"].unique())
+    worst = df[outcome].max() + 1
+    scored = df.assign(_score=df[outcome].where(df["syntax_valid"], worst))
+    index = ["model", "task_id"]
+    wide = scored.pivot_table(index=index, columns="prompt_level", values="_score")
+    passed = scored.pivot_table(
+        index=index, columns="prompt_level", values="syntax_valid"
+    )
+    if set(levels) - set(wide.columns) or wide[levels].isna().any().any():
+        return None
+    wide, passed = wide[levels], passed[levels].astype(bool)
+
+    friedman = scipy_stats.friedmanchisquare(*(wide[lv] for lv in levels))
+    mean_ranks = wide.rank(axis=1).mean()
+    pairs = []
+    for a, b in itertools.combinations(levels, 2):
+        a_better = int((wide[a] < wide[b]).sum())
+        b_better = int((wide[b] < wide[a]).sum())
+        both = passed[a] & passed[b]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            wilcoxon_p = float(scipy_stats.wilcoxon(wide[a], wide[b]).pvalue)
+        pairs.append(
+            {
+                "level_a": a,
+                "level_b": b,
+                "both_valid": int(both.sum()),
+                "b_lower_both_valid": int((both & (wide[b] < wide[a])).sum()),
+                "only_a_valid": int((passed[a] & ~passed[b]).sum()),
+                "only_b_valid": int((~passed[a] & passed[b]).sum()),
+                "neither_valid": int((~passed[a] & ~passed[b]).sum()),
+                "a_better": a_better,
+                "b_better": b_better,
+                "sign_p": _sign_test(a_better, b_better),
+                "wilcoxon_p": wilcoxon_p,
+            }
+        )
+    for key in ("sign_p", "wilcoxon_p"):
+        for pair, adjusted in zip(pairs, holm_adjust([pr[key] for pr in pairs])):
+            pair[f"{key}_holm"] = adjusted
+    return {
+        "method": "friedman_failures_last",
+        "outcome": outcome,
+        "levels": levels,
+        "n_blocks": int(len(wide)),
+        "n_rows": int(len(df)),
+        "chi2": float(friedman.statistic),
+        "dof": len(levels) - 1,
+        "p_value": float(friedman.pvalue),
+        "mean_ranks": {lv: float(mean_ranks[lv]) for lv in levels},
+        "pairs": pairs,
     }
 
 

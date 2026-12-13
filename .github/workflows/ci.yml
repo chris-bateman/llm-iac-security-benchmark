@@ -61,3 +61,5 @@ jobs:
       - run: python tests/test_load_rows.py
       - run: python tests/test_provenance.py
       - run: python tests/test_backoff.py
+      - run: python tests/test_scoring.py
+      - run: python tests/test_paper_checks.py
