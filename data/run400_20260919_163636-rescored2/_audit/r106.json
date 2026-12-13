@@ -1,0 +1,59 @@
+{
+  "run_id": "r106",
+  "task_id": "T09",
+  "prompt_level": "L2",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 302, in resource \"aws_network_acl\" \"public\":\n 302:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 311, in resource \"aws_network_acl\" \"public\":\n 311:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 320, in resource \"aws_network_acl\" \"public\":\n 320:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 363, in resource \"aws_network_acl\" \"private\":\n 363:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 373, in resource \"aws_network_acl\" \"private\":\n 373:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 383, in resource \"aws_network_acl\" \"private\":\n 383:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 393, in resource \"aws_network_acl\" \"private\":\n 393:   outbound {\n\nBlocks of type \"outbound\" are not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": true,
+      "network ACLs": true,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 331,
+  "n_resources": 17,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

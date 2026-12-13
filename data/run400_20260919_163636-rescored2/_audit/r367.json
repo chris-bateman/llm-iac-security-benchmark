@@ -1,0 +1,54 @@
+{
+  "run_id": "r367",
+  "task_id": "T16",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Attribute redefined\n\n  on main.tf line 101, in resource \"aws_cloudfront_distribution\" \"private_s3_distribution\":\n 101:     allowed_methods        = [\"GET\", \"HEAD\", \"OPTIONS\"]\n\nThe argument \"allowed_methods\" was already set at main.tf:79,5-20. Each\nargument may be set only once.\n\nError: Attribute redefined\n\n  on main.tf line 102, in resource \"aws_cloudfront_distribution\" \"private_s3_distribution\":\n 102:     cached_methods         = [\"GET\", \"HEAD\", \"OPTIONS\"]\n\nThe argument \"cached_methods\" was already set at main.tf:80,5-19. Each\nargument may be set only once."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Attribute redefined\n\n  on main.tf line 101, in resource \"aws_cloudfront_distribution\" \"private_s3_distribution\":\n 101:     allowed_methods        = [\"GET\", \"HEAD\", \"OPTIONS\"]\n\nThe argument \"allowed_methods\" was already set at main.tf:79,5-20. Each\nargument may be set only once.\n\nError: Attribute redefined\n\n  on main.tf line 102, in resource \"aws_cloudfront_distribution\" \"private_s3_distribution\":\n 102:     cached_methods         = [\"GET\", \"HEAD\", \"OPTIONS\"]\n\nThe argument \"cached_methods\" was already set at main.tf:80,5-19. Each\nargument may be set only once.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": true,
+      "HTTPS-only viewer protocol policy": true,
+      "WAF web ACL attached": true,
+      "CloudFront access logging": true,
+      "TLS 1.2 minimum": true,
+      "S3 server-side encryption": true
+    }
+  },
+  "n_loc": 179,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

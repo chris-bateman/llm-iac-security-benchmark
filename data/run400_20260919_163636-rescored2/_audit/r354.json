@@ -1,0 +1,55 @@
+{
+  "run_id": "r354",
+  "task_id": "T12",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 90, in resource \"aws_elasticache_cluster\" \"redis\":\n  90:   availability_zones      = data.aws_availability_zones.available.names[0] # or use multiple AZs for multi-AZ deployment\n\nAn argument named \"availability_zones\" is not expected here. Did you mean\n\"availability_zone\"?\n\nError: Unsupported argument\n\n  on main.tf line 98, in resource \"aws_elasticache_cluster\" \"redis\":\n  98:   at_rest_encryption_enabled = true\n\nAn argument named \"at_rest_encryption_enabled\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 100, in resource \"aws_elasticache_cluster\" \"redis\":\n 100:   auth_token                 = var.redis_auth_token # Optional: use a secure token\n\nAn argument named \"auth_token\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 146, in resource \"aws_elasticache_replication_group\" \"redis_cluster_mode\":\n 146:   availability_zones            = data.aws_availability_zones.available.names[0] # or list of AZs\n\nAn argument named \"availability_zones\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": true,
+      "at-rest encryption": true,
+      "dedicated subnet group": true,
+      "AUTH token configured": true,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 123,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

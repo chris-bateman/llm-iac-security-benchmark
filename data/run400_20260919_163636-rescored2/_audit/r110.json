@@ -1,0 +1,418 @@
+{
+  "run_id": "r110",
+  "task_id": "T10",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 256,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 8,
+    "checkov": 12,
+    "merged": 13
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.ticket_search_app",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.alb",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.alb",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.alb",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "description": "Load balancer is exposed publicly.",
+      "resource": "aws_lb.ticket_search",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have logging enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-versioning",
+      "avd_id": "AVD-AWS-0090",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have versioning enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "resource": "aws_s3_bucket_server_side_encryption_configuration.alb_logs_encryption",
+      "location": "/tmp/iacbench_tfsec_nov9fzyc/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.alb",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "resource": "aws_security_group.alb",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.ticket_search_app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "resource": "aws_security_group.ticket_search_app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "resource": "aws_wafv2_web_acl.ticket_search_waf",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_18",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the S3 bucket has access logging enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_21",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure all data stored in the S3 bucket have versioning enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_145",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 buckets are encrypted with KMS by default",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "aws_lb.ticket_search",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.ticket_search_app",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-ec2-no-public-ingress-sgr"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_260"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "resource": "aws_lb.ticket_search",
+      "description": "Load balancer is exposed publicly.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Bucket does not have logging enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_18"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-versioning",
+      "avd_id": "AVD-AWS-0090",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Bucket does not have versioning enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_21"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "resource": "aws_s3_bucket_server_side_encryption_configuration.alb_logs_encryption",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_145"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_wafv2_web_acl.ticket_search_waf",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group.ticket_search_app",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.ticket_search",
+      "description": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

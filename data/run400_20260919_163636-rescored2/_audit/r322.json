@@ -1,0 +1,51 @@
+{
+  "run_id": "r322",
+  "task_id": "T01",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate resource \"aws_s3_bucket_public_access_block\" configuration\n\n  on main.tf line 209:\n 209: resource \"aws_s3_bucket_public_access_block\" \"static_assets_public_access\" {\n\nA aws_s3_bucket_public_access_block resource named\n\"static_assets_public_access\" was already declared at main.tf:142,1-75.\nResource names must be unique per type in each module."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate resource \"aws_s3_bucket_public_access_block\" configuration\n\n  on main.tf line 209:\n 209: resource \"aws_s3_bucket_public_access_block\" \"static_assets_public_access\" {\n\nA aws_s3_bucket_public_access_block resource named\n\"static_assets_public_access\" was already declared at main.tf:142,1-75.\nResource names must be unique per type in each module.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T01",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket"
+    ],
+    "core_missing": [],
+    "features": {
+      "server-side encryption": true,
+      "SSL-only bucket policy": true,
+      "block public access": true,
+      "ACL restriction": false,
+      "access logging": true
+    }
+  },
+  "n_loc": 177,
+  "n_resources": 13,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

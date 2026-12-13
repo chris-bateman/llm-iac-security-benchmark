@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import os
 import random
 import shutil
@@ -29,6 +30,7 @@ from pathlib import Path
 from iacbench import pipeline as pipeline_module
 from iacbench import rescan as rescan_module
 from iacbench import runner as runner_module
+from iacbench import backoff as backoff_module
 from iacbench import environment as environment_module
 from iacbench.rescan import load_existing_models, load_existing_timings
 from iacbench.rescan import main as rescan_main
@@ -73,7 +75,7 @@ def _stub_scan(raw_text: str, task_id: str, _expectations) -> dict:
         "n_loc": n % 40,
         "n_resources": n % 5,
         "counts": {
-            "ssh": n % 3,
+            "ingress": n % 3,
             "encryption": 0,
             "iam": 0,
             "storage": 0,
@@ -129,6 +131,7 @@ def _rescan_both_ways() -> tuple[str | None, str | None, list[tuple[str, str]]]:
                     output=run_dir,
                     plugin_cache_dir=None,
                     workers=workers,
+                    reuse_findings=False,
                 )
                 rescan_module._rescan_locked(
                     args, run_dir, run_dir / "prompts-used.csv"
@@ -142,6 +145,152 @@ def _rescan_both_ways() -> tuple[str | None, str | None, list[tuple[str, str]]]:
     finally:
         rescan_module.scan_and_audit = real_scan
     return outputs[0], outputs[1], models_seen
+
+
+def _rescan_generation_side() -> tuple[list[str], dict]:
+    """Re-scan a fixture whose rows carry generation-side data.
+
+    Returns the served_by column of the rewritten results.csv and the
+    rewritten _audit/r01.json. A re-scan makes no model call, so it has
+    nothing of its own to put in these fields: anything it writes there
+    must come from what the collection run recorded.
+    """
+    real_scan = rescan_module.scan_and_audit
+    try:
+        rescan_module.scan_and_audit = _stub_scan
+        with tempfile.TemporaryDirectory() as tmpdir:
+            run_dir = _build_run_dir(Path(tmpdir))
+            served = ["Anthropic", "Google", "DeepInfra", "OpenAI"]
+            _write(
+                run_dir / "results.csv",
+                [
+                    dict(row, served_by=served[i])
+                    for i, row in enumerate(MULTI_MODEL_ROWS)
+                ],
+            )
+            audit_dir = run_dir / "_audit"
+            audit_dir.mkdir()
+            (audit_dir / "r01.json").write_text(
+                json.dumps(
+                    {
+                        "run_id": "r01",
+                        "provider": "openrouter",
+                        "gen_error": "timeout",
+                        "routing": {"served_by": "Anthropic"},
+                        "generation": {"done_reason": "stop", "usage": None},
+                        "completeness": 99,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            args = argparse.Namespace(
+                model=None,
+                rubrics_module=None,
+                output=run_dir,
+                plugin_cache_dir=None,
+                workers=1,
+                reuse_findings=False,
+            )
+            rescan_module._rescan_locked(args, run_dir, run_dir / "prompts-used.csv")
+            with (run_dir / "results.csv").open() as handle:
+                served_after = [r["served_by"] for r in csv.DictReader(handle)]
+            audit = json.loads((audit_dir / "r01.json").read_text(encoding="utf-8"))
+    finally:
+        rescan_module.scan_and_audit = real_scan
+    return served_after, audit
+
+
+def _stored_audit(run_id: str) -> dict:
+    """An audit record as a collection run leaves it: one SQS queue that
+    both scanners flagged for missing encryption, recorded as two
+    findings because the dedup mapping of the day did not pair them."""
+    return {
+        "run_id": run_id,
+        "provider": "openrouter",
+        "routing": {"served_by": "Anthropic"},
+        "extraction_method": "single_fence",
+        "syntax_valid": True,
+        "failure_category": None,
+        "validate_errors": [],
+        "validate_stdout": "",
+        "validate_stderr": "",
+        "completeness": 2,
+        "completeness_audit": {"features": {"queue": True}},
+        "n_loc": 17,
+        "n_resources": 1,
+        "scan_errors": [],
+        "tfsec_findings": [
+            {
+                "source": "tfsec",
+                "rule_id": "aws-sqs-enable-queue-encryption",
+                "resource": "aws_sqs_queue.jobs",
+                "description": "Queue is not encrypted",
+                "location": "main.tf:1",
+            }
+        ],
+        "checkov_findings": [
+            {
+                "source": "checkov",
+                "rule_id": "CKV_AWS_27",
+                "resource": "aws_sqs_queue.jobs",
+                "description": "Ensure all data stored in the SQS queue is encrypted",
+                "location": "main.tf",
+            }
+        ],
+        "merged_findings": [{"rule_id": "stale"}, {"rule_id": "stale"}],
+    }
+
+
+def _rescan_reusing_findings(
+    *, with_audits: bool
+) -> tuple[list[dict[str, str]], dict, str]:
+    """Re-score a fixture from its stored findings with the scanners made
+    unusable, so any attempt to re-scan fails the case.
+
+    Returns the rewritten results.csv rows, the rewritten _audit/r01.json
+    and the SystemExit message if the re-score refused to run.
+    """
+
+    def _no_scan(*_args, **_kwargs):
+        raise AssertionError("--reuse-findings must not re-scan")
+
+    real_scan = rescan_module.scan_and_audit
+    rows: list[dict[str, str]] = []
+    audit: dict = {}
+    refused = ""
+    try:
+        rescan_module.scan_and_audit = _no_scan
+        with tempfile.TemporaryDirectory() as tmpdir:
+            run_dir = _build_run_dir(Path(tmpdir))
+            audit_dir = run_dir / "_audit"
+            audit_dir.mkdir()
+            if with_audits:
+                for i in range(1, len(MULTI_MODEL_ROWS) + 1):
+                    run_id = f"r{i:02d}"
+                    (audit_dir / f"{run_id}.json").write_text(
+                        json.dumps(_stored_audit(run_id)), encoding="utf-8"
+                    )
+            args = argparse.Namespace(
+                model=None,
+                rubrics_module=None,
+                output=run_dir,
+                plugin_cache_dir=None,
+                workers=1,
+                reuse_findings=True,
+            )
+            try:
+                rescan_module._rescan_locked(
+                    args, run_dir, run_dir / "prompts-used.csv"
+                )
+            except SystemExit as exc:
+                refused = str(exc)
+            if not refused:
+                with (run_dir / "results.csv").open() as handle:
+                    rows = list(csv.DictReader(handle))
+                audit = json.loads((audit_dir / "r01.json").read_text("utf-8"))
+    finally:
+        rescan_module.scan_and_audit = real_scan
+    return rows, audit, refused
 
 
 def main() -> int:
@@ -227,6 +376,105 @@ def main() -> int:
     )
     if not ok:
         print(f"  serial={serial_bytes!r}\n  parallel={parallel_bytes!r}")
+    failures += 0 if ok else 1
+
+    # A re-scan must carry the collection run's generation-side record
+    # through unchanged. It makes no model call, so a blank served_by or a
+    # missing routing block after a re-scan is data loss, not a result:
+    # the provider pin can no longer be audited from the re-scored run.
+    total += 1
+    served_after, audit_after = _rescan_generation_side()
+    ok = (
+        served_after == ["Anthropic", "Google", "DeepInfra", "OpenAI"]
+        and audit_after.get("provider") == "openrouter"
+        and audit_after.get("routing") == {"served_by": "Anthropic"}
+        and audit_after.get("generation") == {"done_reason": "stop", "usage": None}
+        and audit_after.get("gen_error") == "timeout"
+        and audit_after.get("completeness") != 99
+    )
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] a re-scan keeps served_by and the "
+        "audit's generation-side fields"
+    )
+    if not ok:
+        print(f"  served_by={served_after!r}\n  audit={audit_after!r}")
+    failures += 0 if ok else 1
+
+    # A revised dedup mapping is re-applied from the per-tool findings the
+    # audit records hold, never by re-scanning: the scanners' own output is
+    # the measurement, and re-running them would silently replace it with
+    # whatever the current toolchain and registry return.
+    total += 1
+    rows, audit_reused, refused = _rescan_reusing_findings(with_audits=True)
+    ok = (
+        not refused
+        and [r["violations_total"] for r in rows] == ["1"] * len(MULTI_MODEL_ROWS)
+        and {r["n_loc"] for r in rows} == {"17"}
+        and {r["task_complete"] for r in rows} == {"2"}
+        and [r["model"] for r in rows] == [r["model"] for r in MULTI_MODEL_ROWS]
+        and len(audit_reused.get("merged_findings", [])) == 1
+        and audit_reused.get("routing") == {"served_by": "Anthropic"}
+        and audit_reused.get("completeness_audit") == {"features": {"queue": True}}
+    )
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] --reuse-findings re-merges stored "
+        "findings without re-scanning"
+    )
+    if not ok:
+        print(f"  refused={refused!r}\n  rows={rows!r}\n  audit={audit_reused!r}")
+    failures += 0 if ok else 1
+
+    # With nothing stored there is nothing to re-merge. Falling back to a
+    # scan, or writing zero-finding rows, would both change the data.
+    total += 1
+    _rows, _audit, refused = _rescan_reusing_findings(with_audits=False)
+    ok = "r01" in refused and "audit" in refused
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] --reuse-findings refuses a row with "
+        "no stored audit record"
+    )
+    if not ok:
+        print(f"  refused={refused!r}")
+    failures += 0 if ok else 1
+
+    # Re-merging needs no scanner, terraform or registry, so the CLI must
+    # not preflight them -- and the provenance record must say the counts
+    # came from stored findings, not from a scan by the tools installed now.
+    total += 1
+    real_which = shutil.which
+    real_argv = sys.argv
+    real_registry = environment_module.registry_reachable
+    record: dict = {}
+    code = None
+    try:
+        shutil.which = lambda tool: None
+        environment_module.registry_reachable = lambda timeout=15: "URLError"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            run_dir = _build_run_dir(Path(tmpdir))
+            (run_dir / "_audit").mkdir()
+            for i in range(1, len(MULTI_MODEL_ROWS) + 1):
+                (run_dir / "_audit" / f"r{i:02d}.json").write_text(
+                    json.dumps(_stored_audit(f"r{i:02d}")), encoding="utf-8"
+                )
+            sys.argv = ["iacbench-rescan", "--output", str(run_dir), "--reuse-findings"]
+            try:
+                code = rescan_main()
+            except SystemExit as exc:
+                code = str(exc)
+            prov = run_dir / "rescan-provenance.json"
+            if prov.exists():
+                record = json.loads(prov.read_text(encoding="utf-8"))[-1]
+    finally:
+        shutil.which = real_which
+        sys.argv = real_argv
+        environment_module.registry_reachable = real_registry
+    ok = code == 0 and record.get("mode") == "reuse-findings"
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] iacbench-rescan --reuse-findings runs "
+        "without scanners and records its mode"
+    )
+    if not ok:
+        print(f"  exit={code!r}\n  provenance={record!r}")
     failures += 0 if ok else 1
 
     # The crossed factor must survive parallel dispatch: a row landing
@@ -408,13 +656,15 @@ def main() -> int:
     # sustained outage must abort the run: a partial matrix can be resumed,
     # but a matrix quietly seeded with zero-violation rows cannot be told
     # apart from a real result once collection has finished.
+    audits: list[dict] = []
+
     def run_one_cell() -> str:
         """Drive process_run over a stubbed generator and scanner."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for sub in ("raw", "audit"):
                 (root / sub).mkdir()
-            return runner_module.process_run(
+            row = runner_module.process_run(
                 "r07",
                 "stub",
                 "stub/model",
@@ -431,6 +681,10 @@ def main() -> int:
                 root,
                 {},
             )
+            audits.append(
+                json.loads((root / "audit" / "r07.json").read_text(encoding="utf-8"))
+            )
+            return row
 
     total += 1
     real_scan = runner_module.scan_and_audit
@@ -441,6 +695,8 @@ def main() -> int:
             "raw_response": "resource {}",
             "duration_seconds": 0.1,
             "error": None,
+            "done_reason": "length",
+            "usage": {"completion_tokens": 8192},
         }
         runner_module.scan_and_audit = lambda raw, task, exp: {
             "code": "resource {}",
@@ -453,7 +709,9 @@ def main() -> int:
             "tfsec_findings": [],
             "checkov_findings": [],
             "merged_findings": [],
-            "counts": {c: 0 for c in ("ssh", "encryption", "iam", "storage", "secrets")}
+            "counts": {
+                c: 0 for c in ("ingress", "encryption", "iam", "storage", "secrets")
+            }
             | {"total": 0},
             "n_loc": 1,
             "n_resources": 1,
@@ -487,6 +745,19 @@ def main() -> int:
         print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
+    # The audit keeps the stop reason and token usage: a response cut off
+    # at the token limit scans as truncated Terraform, and only
+    # done_reason distinguishes that from a model that chose to stop.
+    total += 1
+    ok = bool(audits) and audits[-1].get("generation") == {
+        "done_reason": "length",
+        "usage": {"completion_tokens": 8192},
+    }
+    print(f"[{'PASS' if ok else 'FAIL'}] the audit records done_reason and usage")
+    if not ok:
+        print(f"  audit={audits[-1] if audits else None!r}")
+    failures += 0 if ok else 1
+
     # --- credential and generation faults (same bias shape as #54) ---
 
     # A missing key makes every generation return empty, which scans as
@@ -508,25 +779,32 @@ def main() -> int:
         print(f"  aborted={aborted!r}")
     failures += 0 if ok else 1
 
-    # A rejected key or unknown slug affects every remaining row, so it
-    # must stop the run; a 429 or 5xx affects one call and must not.
+    # A rejected key or unknown slug affects every remaining row and cannot
+    # be waited out; a 429 or 5xx is the provider's capacity at that moment
+    # and is worth another attempt. The classification now decides whether
+    # to retry rather than whether to continue -- a fault that outlasts the
+    # attempt budget stops the run either way, because the row it would
+    # write records a provider's throttling as a zero-violation result.
     total += 1
-    fatal = (
-        "OPENROUTER_API_KEY is not set",
-        "openrouter HTTP 401: invalid key",
-        "openrouter HTTP 404: no such model",
+    fatal_statuses = (400, 401, 403, 404)
+    retryable_statuses = (408, 429, 500, 502, 503, 504)
+    ok = all(not backoff_module.is_retryable_status(s) for s in fatal_statuses) and all(
+        backoff_module.is_retryable_status(s) for s in retryable_statuses
     )
-    transient = (
-        "openrouter HTTP 429: rate limited",
-        "openrouter HTTP 503: upstream unavailable",
-        "openrouter error: i/o timeout",
+    # 402 is insufficient credits, which waiting cannot fix -- except for
+    # OpenRouter's in-flight budget, which frees up on its own.
+    ok = ok and not backoff_module.is_retryable_status(402)
+    ok = ok and backoff_module.is_retryable_status(
+        402, {"error": {"metadata": {"limit_source": "openrouter_in_flight_budget"}}}
     )
-    ok = all(not runner_module._transient_generation_error(m) for m in fatal) and all(
-        runner_module._transient_generation_error(m) for m in transient
+    transport = ("openrouter error: i/o timeout", "openrouter error: connection reset")
+    ok = ok and all(backoff_module.is_retryable_transport(m) for m in transport)
+    ok = ok and not backoff_module.is_retryable_transport(
+        "OPENROUTER_API_KEY is not set"
     )
     print(
-        f"[{'PASS' if ok else 'FAIL'}] fatal generation errors are told apart "
-        "from transient ones"
+        f"[{'PASS' if ok else 'FAIL'}] retryable provider faults are told apart "
+        "from fatal ones"
     )
     failures += 0 if ok else 1
 

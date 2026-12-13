@@ -1,0 +1,223 @@
+{
+  "run_id": "r176",
+  "task_id": "T06",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": false,
+      "VPC configuration": false,
+      "X-Ray tracing enabled": false,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 53,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 3,
+    "checkov": 6,
+    "merged": 7
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "resource": "aws_iam_policy.lambda_policy",
+      "location": "/tmp/iacbench_tfsec_kvkybo25/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "resource": "aws_iam_policy.lambda_policy",
+      "location": "/tmp/iacbench_tfsec_kvkybo25/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "description": "Function does not have tracing enabled.",
+      "resource": "aws_lambda_function.example",
+      "location": "/tmp/iacbench_tfsec_kvkybo25/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_50",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "X-Ray tracing is enabled for Lambda",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_363",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Lambda Runtime is not deprecated",
+      "resource": "aws_lambda_function.example",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_policy.lambda_policy",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogGroup' on wildcarded resource 'arn:aws:logs:*:*:*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "resource": "aws_lambda_function.example",
+      "description": "Function does not have tracing enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_50"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.example",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.example",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.example",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.example",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_363",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.example",
+      "description": "Ensure Lambda Runtime is not deprecated",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

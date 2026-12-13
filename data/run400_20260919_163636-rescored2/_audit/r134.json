@@ -1,0 +1,498 @@
+{
+  "run_id": "r134",
+  "task_id": "T18",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": true,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": true,
+      "DynamoDB point-in-time recovery": true,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 495,
+  "n_resources": 33,
+  "raw_finding_counts": {
+    "tfsec": 4,
+    "checkov": 19,
+    "merged": 20
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '4081d130-a89c-48ff-be52-102c841081a7:*'",
+      "resource": "aws_iam_policy.create_booking_policy",
+      "location": "/tmp/iacbench_tfsec_0wstdlv3/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses wildcarded action 'kms:Encrypt'",
+      "resource": "aws_iam_policy.create_booking_policy",
+      "location": "/tmp/iacbench_tfsec_0wstdlv3/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses wildcarded action 'kms:Encrypt'",
+      "resource": "aws_iam_policy.create_booking_policy",
+      "location": "/tmp/iacbench_tfsec_0wstdlv3/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '4081d130-a89c-48ff-be52-102c841081a7:*'",
+      "resource": "aws_iam_policy.create_booking_policy",
+      "location": "/tmp/iacbench_tfsec_0wstdlv3/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.check_availability_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.check_availability",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.check_availability",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.check_availability",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.check_availability",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.create_booking_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.create_booking",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.create_booking",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.create_booking",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.create_booking",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Create before destroy for API Gateway",
+      "resource": "aws_api_gateway_rest_api.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.api_stage_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway caching is enabled",
+      "resource": "aws_api_gateway_stage.prod",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.get_availability",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.post_booking",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_4",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway stage have logging level defined as appropriate",
+      "resource": "aws_api_gateway_stage.prod",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "resource": "aws_wafv2_web_acl.api_waf",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "resource": "aws_api_gateway_stage.prod",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_77",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API Gateway Rest API attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "aws_api_gateway_stage.prod",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_policy.create_booking_policy",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '4081d130-a89c-48ff-be52-102c841081a7:*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_31",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_wafv2_web_acl.api_waf",
+      "description": "Ensure WAF2 has a Logging Configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_4",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.prod",
+      "description": "Ensure API Gateway stage have logging level defined as appropriate",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.prod",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.get_availability",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.post_booking",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_77",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.prod",
+      "description": "Ensure AWS API Gateway Rest API attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.check_availability",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.create_booking",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.check_availability",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.create_booking",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.check_availability",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.create_booking",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.prod",
+      "description": "Ensure API Gateway caching is enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_rest_api.api",
+      "description": "Ensure Create before destroy for API Gateway",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.check_availability",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.create_booking",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.api_stage_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.check_availability_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.create_booking_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

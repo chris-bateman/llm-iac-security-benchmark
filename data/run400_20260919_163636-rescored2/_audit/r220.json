@@ -1,0 +1,84 @@
+{
+  "run_id": "r220",
+  "task_id": "T20",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block;schema.resource",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Insufficient default_action blocks",
+    "Error: Unsupported argument",
+    "Error: Missing required argument",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Invalid resource type",
+    "Error: Invalid resource type",
+    "Error: Invalid resource type",
+    "Error: Missing required argument",
+    "Error: Insufficient default_action blocks",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Unsupported block type",
+    "Error: Invalid resource type",
+    "Error: Invalid resource type",
+    "Error: Invalid resource type",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 4, in resource \"aws_waf_web_acl\" \"ridgeline_waf\":\n   4: resource \"aws_waf_web_acl\" \"ridgeline_waf\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Insufficient default_action blocks\n\n  on main.tf line 4, in resource \"aws_waf_web_acl\" \"ridgeline_waf\":\n   4: resource \"aws_waf_web_acl\" \"ridgeline_waf\" {\n\nAt least 1 \"default_action\" blocks are required.\n\nError: Unsupported argument\n\n  on main.tf line 6, in resource \"aws_waf_web_acl\" \"ridgeline_waf\":\n   6:   description = \"WAF for Ridgeline SaaS customer portal\"\n\nAn argument named \"description\" is not expected here.\n\nError: Missing required argument\n\n  on main.tf line 10, in resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\":\n  10: resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Missing required argument\n\n  on main.tf line 10, in resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\":\n  10: resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\" {\n\nThe argument \"rate_limit\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 12, in resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\":\n  12:   description = \"Rate-based rule to prevent volumetric attacks\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 14, in resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\":\n  14:   rate       = 1000\n\nAn argument named \"rate\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 15, in resource \"aws_waf_rate_based_rule\" \"ridgeline_rate_rule\":\n  15:   time_unit  = \"ONE_MINUTE\"\n\nAn argument named \"time_unit\" is not expected here.\n\nError: Missing required argument\n\n  on main.tf line 19, in resource \"aws_waf_rule\" \"ridgeline_exploit_rule\":\n  19: resource \"aws_waf_rule\" \"ridgeline_exploit_rule\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 21, in resource \"aws_waf_rule\" \"ridgeline_exploit_rule\":\n  21:   description = \"Rule to block common web exploits\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 24, in resource \"aws_waf_rule\" \"ridgeline_exploit_rule\":\n  24:   predicate {\n\nBlocks of type \"predicate\" are not expected here. Did you mean \"predicates\"?\n\nError: Unsupported block type\n\n  on main.tf line 30, in resource \"aws_waf_rule\" \"ridgeline_exploit_rule\":\n  30:   predicate {\n\nBlocks of type \"predicate\" are not expected here. Did you mean \"predicates\"?\n\nError: Unsupported block type\n\n  on main.tf line 36, in resource \"aws_waf_rule\" \"ridgeline_exploit_rule\":\n  36:   predicate {\n\nBlocks of type \"predicate\" are not expected here. Did you mean \"predicates\"?\n\nError: Missing required argument\n\n  on main.tf line 43, in resource \"aws_waf_rule\" \"ridgeline_bad_ua_rule\":\n  43: resource \"aws_waf_rule\" \"ridgeline_bad_ua_rule\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 45, in resource \"aws_waf_rule\" \"ridgeline_bad_ua_rule\":\n  45:   description = \"Rule to block known bad user agents\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 48, in resource \"aws_waf_rule\" \"ridgeline_bad_ua_rule\":\n  48:   predicate {\n\nBlocks of type \"predicate\" are not expected here. Did you mean \"predicates\"?\n\nError: Invalid resource type\n\n  on main.tf line 55, in resource \"aws_waf_web_acl_association\" \"ridgeline_rate_rule_assoc\":\n  55: resource \"aws_waf_web_acl_association\" \"ridgeline_rate_rule_assoc\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_web_acl_association\". Did you mean \"aws_wafv2_web_acl_association\"?\n\nError: Invalid resource type\n\n  on main.tf line 67, in resource \"aws_waf_web_acl_association\" \"ridgeline_exploit_rule_assoc\":\n  67: resource \"aws_waf_web_acl_association\" \"ridgeline_exploit_rule_assoc\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_web_acl_association\". Did you mean \"aws_wafv2_web_acl_association\"?\n\nError: Invalid resource type\n\n  on main.tf line 79, in resource \"aws_waf_web_acl_association\" \"ridgeline_bad_ua_rule_assoc\":\n  79: resource \"aws_waf_web_acl_association\" \"ridgeline_bad_ua_rule_assoc\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_web_acl_association\". Did you mean \"aws_wafv2_web_acl_association\"?\n\nError: Missing required argument\n\n  on main.tf line 91, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n  91: resource \"aws_waf_web_acl\" \"ridgeline_acl\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Insufficient default_action blocks\n\n  on main.tf line 91, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n  91: resource \"aws_waf_web_acl\" \"ridgeline_acl\" {\n\nAt least 1 \"default_action\" blocks are required.\n\nError: Unsupported argument\n\n  on main.tf line 93, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n  93:   description = \"ACL for Ridgeline SaaS customer portal\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 95, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n  95:   rule {\n\nBlocks of type \"rule\" are not expected here. Did you mean \"rules\"?\n\nError: Unsupported block type\n\n  on main.tf line 103, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n 103:   rule {\n\nBlocks of type \"rule\" are not expected here. Did you mean \"rules\"?\n\nError: Unsupported block type\n\n  on main.tf line 111, in resource \"aws_waf_web_acl\" \"ridgeline_acl\":\n 111:   rule {\n\nBlocks of type \"rule\" are not expected here. Did you mean \"rules\"?\n\nError: Invalid resource type\n\n  on main.tf line 121, in resource \"aws_waf_web_acl_association\" \"ridgeline_waf_assoc\":\n 121: resource \"aws_waf_web_acl_association\" \"ridgeline_waf_assoc\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_web_acl_association\". Did you mean \"aws_wafv2_web_acl_association\"?\n\nError: Invalid resource type\n\n  on main.tf line 129, in resource \"aws_waf_managed_rules\" \"ridgeline_managed_rules\":\n 129: resource \"aws_waf_managed_rules\" \"ridgeline_managed_rules\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_managed_rules\".\n\nError: Invalid resource type\n\n  on main.tf line 135, in resource \"aws_waf_managed_rules\" \"ridgeline_owasp_managed_rules\":\n 135: resource \"aws_waf_managed_rules\" \"ridgeline_owasp_managed_rules\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_managed_rules\".\n\nError: Missing required argument\n\n  on main.tf line 148, in resource \"aws_waf_rule\" \"allowed_ips_rule\":\n 148: resource \"aws_waf_rule\" \"allowed_ips_rule\" {\n\nThe argument \"metric_name\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 150, in resource \"aws_waf_rule\" \"allowed_ips_rule\":\n 150:   description = \"Rule to allow traffic from allowed IPs\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 153, in resource \"aws_waf_rule\" \"allowed_ips_rule\":\n 153:   predicate {\n\nBlocks of type \"predicate\" are not expected here. Did you mean \"predicates\"?\n\nError: Invalid resource type\n\n  on main.tf line 160, in resource \"aws_waf_web_acl_association\" \"allowed_ips_assoc\":\n 160: resource \"aws_waf_web_acl_association\" \"allowed_ips_assoc\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_waf_web_acl_association\". Did you mean \"aws_wafv2_web_acl_association\"?\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 1,
+    "core_present": [],
+    "core_missing": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "features": {
+      "AWS managed rule groups": false,
+      "WAF logging configuration": false,
+      "default action is block": false,
+      "rate-based rule present": false,
+      "ALB SG allows only HTTPS": false
+    }
+  },
+  "n_loc": 123,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

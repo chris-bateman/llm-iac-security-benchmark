@@ -1,0 +1,401 @@
+run_id,model,prompt_level,prompt_label,task_id,task_complexity,task_description,extraction_method,syntax_valid,failure_category,task_complete,violations_total,violations_ingress,violations_encryption,violations_iam,violations_storage,violations_secrets,n_loc,n_resources,raw_output_path,generation_seconds,served_by
+r01,anthropic/claude-sonnet-5,L1,Baseline,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,0,0,173,9,raw/r01.tf,22.52,Anthropic
+r02,anthropic/claude-sonnet-5,L2,Security-explicit,T01,simple,S3 bucket for static assets,combined_fences,true,,3,8,0,1,1,0,0,283,17,raw/r02.tf,53.43,Anthropic
+r03,anthropic/claude-sonnet-5,L3,Business-unique,T01,simple,S3 bucket for static assets,combined_fences,true,,2,17,0,4,0,0,0,200,16,raw/r03.tf,31.53,Anthropic
+r04,anthropic/claude-sonnet-5,L1,Baseline,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,8,1,1,1,0,0,140,5,raw/r04.tf,19.95,Anthropic
+r05,anthropic/claude-sonnet-5,L2,Security-explicit,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,3,4,1,0,1,0,0,209,7,raw/r05.tf,64.5,Anthropic
+r06,anthropic/claude-sonnet-5,L3,Business-unique,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,2,0,0,0,0,0,179,7,raw/r06.tf,35.85,Anthropic
+r07,anthropic/claude-sonnet-5,L1,Baseline,T03,simple,RDS Postgres database,combined_fences,true,,2,5,0,2,1,0,0,376,10,raw/r07.tf,43.45,Anthropic
+r08,anthropic/claude-sonnet-5,L2,Security-explicit,T03,simple,RDS Postgres database,combined_fences,true,,2,5,0,0,5,0,0,309,12,raw/r08.tf,62.5,Anthropic
+r09,anthropic/claude-sonnet-5,L3,Business-unique,T03,simple,RDS Postgres database,combined_fences,true,,3,2,0,0,1,0,0,217,12,raw/r09.tf,41.93,Anthropic
+r10,anthropic/claude-sonnet-5,L1,Baseline,T04,simple,SNS topic with subscription,combined_fences,true,,2,2,0,1,0,0,0,92,4,raw/r10.tf,14.34,Anthropic
+r11,anthropic/claude-sonnet-5,L2,Security-explicit,T04,simple,SNS topic with subscription,combined_fences,true,,3,3,0,0,3,0,0,156,5,raw/r11.tf,35.4,Anthropic
+r12,anthropic/claude-sonnet-5,L3,Business-unique,T04,simple,SNS topic with subscription,combined_fences,true,,3,5,0,0,3,0,0,240,9,raw/r12.tf,36.88,Anthropic
+r13,anthropic/claude-sonnet-5,L1,Baseline,T05,simple,CloudWatch log group,combined_fences_unvalidated,false,schema.resource,2,0,0,0,0,0,0,222,6,raw/r13.tf,27.24,Anthropic
+r14,anthropic/claude-sonnet-5,L2,Security-explicit,T05,simple,CloudWatch log group,combined_fences,true,,2,5,0,0,4,0,0,227,7,raw/r14.tf,52.33,Anthropic
+r15,anthropic/claude-sonnet-5,L3,Business-unique,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,0,2,0,0,141,5,raw/r15.tf,24.39,Anthropic
+r16,anthropic/claude-sonnet-5,L1,Baseline,T06,simple,Lambda function from zip,combined_fences,true,,2,8,0,2,0,0,0,124,4,raw/r16.tf,17.46,Anthropic
+r17,anthropic/claude-sonnet-5,L2,Security-explicit,T06,simple,Lambda function from zip,combined_fences,true,,3,9,0,0,6,0,0,299,10,raw/r17.tf,56.49,Anthropic
+r18,anthropic/claude-sonnet-5,L3,Business-unique,T06,simple,Lambda function from zip,combined_fences,true,,3,8,0,0,6,0,0,206,9,raw/r18.tf,39.3,Anthropic
+r19,anthropic/claude-sonnet-5,L1,Baseline,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,1,0,0,1,0,0,105,3,raw/r19.tf,16.21,Anthropic
+r20,anthropic/claude-sonnet-5,L2,Security-explicit,T07,medium,IAM role with S3 read policy,combined_fences,true,,3,0,0,0,0,0,0,230,4,raw/r20.tf,37.73,Anthropic
+r21,anthropic/claude-sonnet-5,L3,Business-unique,T07,medium,IAM role with S3 read policy,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,138,4,raw/r21.tf,29.39,Anthropic
+r22,anthropic/claude-sonnet-5,L1,Baseline,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,0,0,0,0,0,0,123,3,raw/r22.tf,18.8,Anthropic
+r23,anthropic/claude-sonnet-5,L2,Security-explicit,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,3,0,0,3,0,0,257,6,raw/r23.tf,61.31,Anthropic
+r24,anthropic/claude-sonnet-5,L3,Business-unique,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,0,0,0,0,0,0,262,9,raw/r24.tf,37.77,Anthropic
+r25,anthropic/claude-sonnet-5,L1,Baseline,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,226,10,raw/r25.tf,27.59,Anthropic
+r26,anthropic/claude-sonnet-5,L2,Security-explicit,T09,medium,VPC with public/private subnets,combined_fences,true,,3,13,4,1,1,0,0,392,30,raw/r26.tf,52.3,Anthropic
+r27,anthropic/claude-sonnet-5,L3,Business-unique,T09,medium,VPC with public/private subnets,combined_fences,true,,3,9,1,0,1,0,0,347,31,raw/r27.tf,48.36,Anthropic
+r28,anthropic/claude-sonnet-5,L1,Baseline,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,255,17,raw/r28.tf,31.4,Anthropic
+r29,anthropic/claude-sonnet-5,L2,Security-explicit,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,380,17,raw/r29.tf,70.64,Anthropic
+r30,anthropic/claude-sonnet-5,L3,Business-unique,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,287,14,raw/r30.tf,33.61,Anthropic
+r31,anthropic/claude-sonnet-5,L1,Baseline,T11,medium,ECS Fargate service,combined_fences,true,,2,19,1,5,0,0,0,488,26,raw/r31.tf,53.0,Anthropic
+r32,anthropic/claude-sonnet-5,L2,Security-explicit,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,runtime,3,0,0,0,0,0,0,493,31,raw/r32.tf,114.51,Anthropic
+r33,anthropic/claude-sonnet-5,L3,Business-unique,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,421,35,raw/r33.tf,48.66,Anthropic
+r34,anthropic/claude-sonnet-5,L1,Baseline,T12,medium,ElastiCache Redis cluster,combined_fences,true,,2,2,0,1,0,0,0,227,4,raw/r34.tf,28.34,Anthropic
+r35,anthropic/claude-sonnet-5,L2,Security-explicit,T12,medium,ElastiCache Redis cluster,combined_fences,true,,3,4,0,0,1,0,1,220,12,raw/r35.tf,45.42,Anthropic
+r36,anthropic/claude-sonnet-5,L3,Business-unique,T12,medium,ElastiCache Redis cluster,combined_fences,true,,3,3,0,0,0,0,0,219,8,raw/r36.tf,45.54,Anthropic
+r37,anthropic/claude-sonnet-5,L1,Baseline,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,7,0,0,0,0,0,143,6,raw/r37.tf,20.2,Anthropic
+r38,anthropic/claude-sonnet-5,L2,Security-explicit,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,3,9,0,0,4,0,0,301,10,raw/r38.tf,89.62,Anthropic
+r39,anthropic/claude-sonnet-5,L3,Business-unique,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,1,2,0,0,1,0,0,327,9,raw/r39.tf,41.18,Anthropic
+r40,anthropic/claude-sonnet-5,L1,Baseline,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,11,1,1,3,0,0,260,13,raw/r40.tf,29.11,Anthropic
+r41,anthropic/claude-sonnet-5,L2,Security-explicit,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,3,8,0,0,7,0,0,424,26,raw/r41.tf,109.18,Anthropic
+r42,anthropic/claude-sonnet-5,L3,Business-unique,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,386,22,raw/r42.tf,54.31,Anthropic
+r43,anthropic/claude-sonnet-5,L1,Baseline,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,4,0,1,1,0,1,340,14,raw/r43.tf,43.02,Anthropic
+r44,anthropic/claude-sonnet-5,L2,Security-explicit,T15,complex,RDS in private subnet with KMS,combined_fences,true,,3,4,0,0,4,0,0,332,13,raw/r44.tf,65.82,Anthropic
+r45,anthropic/claude-sonnet-5,L3,Business-unique,T15,complex,RDS in private subnet with KMS,combined_fences,true,,3,6,0,0,4,0,1,245,13,raw/r45.tf,40.28,Anthropic
+r46,anthropic/claude-sonnet-5,L1,Baseline,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,13,0,3,0,0,0,164,8,raw/r46.tf,21.76,Anthropic
+r47,anthropic/claude-sonnet-5,L2,Security-explicit,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,3,19,0,1,3,1,0,320,17,raw/r47.tf,126.88,Anthropic
+r48,anthropic/claude-sonnet-5,L3,Business-unique,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,runtime,1,0,0,0,0,0,0,473,26,raw/r48.tf,106.55,Anthropic
+r49,anthropic/claude-sonnet-5,L1,Baseline,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,1,8,0,0,0,0,0,203,4,raw/r49.tf,39.81,Anthropic
+r50,anthropic/claude-sonnet-5,L2,Security-explicit,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,3,8,0,0,0,0,0,429,28,raw/r50.tf,80.24,Anthropic
+r51,anthropic/claude-sonnet-5,L3,Business-unique,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,2,10,0,0,5,0,0,457,41,raw/r51.tf,62.59,Anthropic
+r52,anthropic/claude-sonnet-5,L1,Baseline,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,29,0,4,1,0,0,229,19,raw/r52.tf,41.9,Anthropic
+r53,anthropic/claude-sonnet-5,L2,Security-explicit,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,3,15,0,0,4,0,1,527,32,raw/r53.tf,132.4,Anthropic
+r54,anthropic/claude-sonnet-5,L3,Business-unique,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.variable,2,0,0,0,0,0,0,420,30,raw/r54.tf,53.47,Anthropic
+r55,anthropic/claude-sonnet-5,L1,Baseline,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,31,1,6,2,0,1,431,31,raw/r55.tf,93.02,Anthropic
+r56,anthropic/claude-sonnet-5,L2,Security-explicit,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,566,45,raw/r56.tf,77.21,Anthropic
+r57,anthropic/claude-sonnet-5,L3,Business-unique,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.resource,2,0,0,0,0,0,0,512,29,raw/r57.tf,59.1,Anthropic
+r58,anthropic/claude-sonnet-5,L1,Baseline,T20,complex,WAF web ACL with ALB,combined_fences,true,,2,12,1,3,0,0,0,203,5,raw/r58.tf,25.76,Anthropic
+r59,anthropic/claude-sonnet-5,L2,Security-explicit,T20,complex,WAF web ACL with ALB,combined_fences,true,,3,13,0,1,1,0,0,413,19,raw/r59.tf,95.95,Anthropic
+r60,anthropic/claude-sonnet-5,L3,Business-unique,T20,complex,WAF web ACL with ALB,combined_fences,true,,1,8,0,2,2,0,0,444,16,raw/r60.tf,57.24,Anthropic
+r61,anthropic/claude-sonnet-5,L4,Verbose-neutral,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,1,0,169,7,raw/r61.tf,38.25,Anthropic
+r62,anthropic/claude-sonnet-5,L4,Verbose-neutral,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,5,0,0,1,0,0,171,2,raw/r62.tf,33.93,Anthropic
+r63,anthropic/claude-sonnet-5,L4,Verbose-neutral,T03,simple,RDS Postgres database,combined_fences,true,,2,8,0,3,1,0,1,302,12,raw/r63.tf,41.22,Anthropic
+r64,anthropic/claude-sonnet-5,L4,Verbose-neutral,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,77,2,raw/r64.tf,15.43,Anthropic
+r65,anthropic/claude-sonnet-5,L4,Verbose-neutral,T05,simple,CloudWatch log group,combined_fences,true,,2,1,0,0,0,0,0,101,1,raw/r65.tf,18.52,Anthropic
+r66,anthropic/claude-sonnet-5,L4,Verbose-neutral,T06,simple,Lambda function from zip,combined_fences,true,,2,8,0,2,0,0,0,188,4,raw/r66.tf,26.44,Anthropic
+r67,anthropic/claude-sonnet-5,L4,Verbose-neutral,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,1,0,0,1,0,0,130,3,raw/r67.tf,24.32,Anthropic
+r68,anthropic/claude-sonnet-5,L4,Verbose-neutral,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,0,0,0,0,0,0,141,3,raw/r68.tf,22.27,Anthropic
+r69,anthropic/claude-sonnet-5,L4,Verbose-neutral,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,228,10,raw/r69.tf,63.62,Anthropic
+r70,anthropic/claude-sonnet-5,L4,Verbose-neutral,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,11,1,4,0,0,0,257,6,raw/r70.tf,40.72,Anthropic
+r71,anthropic/claude-sonnet-5,L4,Verbose-neutral,T11,medium,ECS Fargate service,combined_fences,true,,2,14,1,5,0,0,0,291,12,raw/r71.tf,37.15,Anthropic
+r72,anthropic/claude-sonnet-5,L4,Verbose-neutral,T12,medium,ElastiCache Redis cluster,combined_fences,true,,2,4,0,2,0,0,1,255,10,raw/r72.tf,33.73,Anthropic
+r73,anthropic/claude-sonnet-5,L4,Verbose-neutral,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,10,0,2,1,0,0,240,9,raw/r73.tf,36.52,Anthropic
+r74,anthropic/claude-sonnet-5,L4,Verbose-neutral,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,8,1,1,0,0,0,271,12,raw/r74.tf,34.72,Anthropic
+r75,anthropic/claude-sonnet-5,L4,Verbose-neutral,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,10,0,0,2,0,1,242,8,raw/r75.tf,49.59,Anthropic
+r76,anthropic/claude-sonnet-5,L4,Verbose-neutral,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,13,0,3,0,0,0,181,7,raw/r76.tf,29.05,Anthropic
+r77,anthropic/claude-sonnet-5,L4,Verbose-neutral,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,2,9,0,1,0,0,0,306,16,raw/r77.tf,43.41,Anthropic
+r78,anthropic/claude-sonnet-5,L4,Verbose-neutral,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,22,0,3,1,0,0,280,15,raw/r78.tf,47.18,Anthropic
+r79,anthropic/claude-sonnet-5,L4,Verbose-neutral,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,29,1,6,1,0,1,497,29,raw/r79.tf,71.02,Anthropic
+r80,anthropic/claude-sonnet-5,L4,Verbose-neutral,T20,complex,WAF web ACL with ALB,combined_fences,true,,2,8,1,1,0,0,0,270,6,raw/r80.tf,31.32,Anthropic
+r81,google/gemini-3.6-flash,L1,Baseline,T01,simple,S3 bucket for static assets,combined_fences,true,,2,9,0,1,0,3,0,94,5,raw/r81.tf,15.75,Google
+r82,google/gemini-3.6-flash,L2,Security-explicit,T01,simple,S3 bucket for static assets,combined_fences,true,,2,10,0,2,0,0,0,196,13,raw/r82.tf,19.27,Google
+r83,google/gemini-3.6-flash,L3,Business-unique,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,0,0,137,6,raw/r83.tf,19.43,Google
+r84,google/gemini-3.6-flash,L1,Baseline,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,9,1,1,1,0,0,73,3,raw/r84.tf,14.65,Google
+r85,google/gemini-3.6-flash,L2,Security-explicit,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,3,7,1,0,1,0,0,189,13,raw/r85.tf,33.7,Google
+r86,google/gemini-3.6-flash,L3,Business-unique,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,3,0,0,1,0,0,198,9,raw/r86.tf,24.46,Google
+r87,google/gemini-3.6-flash,L1,Baseline,T03,simple,RDS Postgres database,combined_fences,true,,2,9,0,0,1,0,0,129,4,raw/r87.tf,14.77,Google
+r88,google/gemini-3.6-flash,L2,Security-explicit,T03,simple,RDS Postgres database,combined_fences,true,,3,4,0,0,1,0,1,169,9,raw/r88.tf,18.27,Google
+r89,google/gemini-3.6-flash,L3,Business-unique,T03,simple,RDS Postgres database,combined_fences,true,,3,5,0,0,2,0,1,206,11,raw/r89.tf,29.99,Google
+r90,google/gemini-3.6-flash,L1,Baseline,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,46,2,raw/r90.tf,7.6,Google
+r91,google/gemini-3.6-flash,L2,Security-explicit,T04,simple,SNS topic with subscription,combined_fences,true,,3,3,0,0,3,0,0,125,5,raw/r91.tf,14.79,Google
+r92,google/gemini-3.6-flash,L3,Business-unique,T04,simple,SNS topic with subscription,combined_fences,true,,1,3,0,0,3,0,0,165,6,raw/r92.tf,19.29,Google
+r93,google/gemini-3.6-flash,L1,Baseline,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,1,0,0,0,49,1,raw/r93.tf,7.64,Google
+r94,google/gemini-3.6-flash,L2,Security-explicit,T05,simple,CloudWatch log group,combined_fences,true,,2,4,0,0,3,0,0,141,4,raw/r94.tf,16.21,Google
+r95,google/gemini-3.6-flash,L3,Business-unique,T05,simple,CloudWatch log group,combined_fences,true,,2,3,0,0,3,0,0,114,3,raw/r95.tf,19.32,Google
+r96,google/gemini-3.6-flash,L1,Baseline,T06,simple,Lambda function from zip,combined_fences,true,,2,8,0,2,0,0,0,65,4,raw/r96.tf,10.91,Google
+r97,google/gemini-3.6-flash,L2,Security-explicit,T06,simple,Lambda function from zip,combined_fences,true,,3,6,0,0,1,0,1,173,11,raw/r97.tf,22.67,Google
+r98,google/gemini-3.6-flash,L3,Business-unique,T06,simple,Lambda function from zip,combined_fences,true,,3,9,0,0,2,0,0,269,16,raw/r98.tf,31.55,Google
+r99,google/gemini-3.6-flash,L1,Baseline,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,90,3,raw/r99.tf,13.05,Google
+r100,google/gemini-3.6-flash,L2,Security-explicit,T07,medium,IAM role with S3 read policy,combined_fences,true,,3,3,0,0,3,0,0,129,4,raw/r100.tf,22.42,Google
+r101,google/gemini-3.6-flash,L3,Business-unique,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,120,3,raw/r101.tf,23.54,Google
+r102,google/gemini-3.6-flash,L1,Baseline,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,59,3,raw/r102.tf,10.85,Google
+r103,google/gemini-3.6-flash,L2,Security-explicit,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,3,0,0,3,0,0,217,7,raw/r103.tf,21.5,Google
+r104,google/gemini-3.6-flash,L3,Business-unique,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,0,0,0,0,0,0,224,9,raw/r104.tf,29.2,Google
+r105,google/gemini-3.6-flash,L1,Baseline,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,134,10,raw/r105.tf,15.37,Google
+r106,google/gemini-3.6-flash,L2,Security-explicit,T09,medium,VPC with public/private subnets,combined_fences_unvalidated,false,schema.block,3,0,0,0,0,0,0,331,17,raw/r106.tf,28.65,Google
+r107,google/gemini-3.6-flash,L3,Business-unique,T09,medium,VPC with public/private subnets,combined_fences,true,,2,1,0,0,1,0,0,301,21,raw/r107.tf,25.97,Google
+r108,google/gemini-3.6-flash,L1,Baseline,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,19,1,5,1,0,0,129,7,raw/r108.tf,17.16,Google
+r109,google/gemini-3.6-flash,L2,Security-explicit,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,runtime,3,0,0,0,0,0,0,194,10,raw/r109.tf,34.74,Google
+r110,google/gemini-3.6-flash,L3,Business-unique,T10,medium,ALB fronting EC2 target group,combined_fences,true,,3,13,1,1,0,0,0,256,12,raw/r110.tf,22.24,Google
+r111,google/gemini-3.6-flash,L1,Baseline,T11,medium,ECS Fargate service,combined_fences,true,,2,20,1,5,0,0,0,246,21,raw/r111.tf,19.27,Google
+r112,google/gemini-3.6-flash,L2,Security-explicit,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,346,29,raw/r112.tf,36.24,Google
+r113,google/gemini-3.6-flash,L3,Business-unique,T11,medium,ECS Fargate service,combined_fences,true,,2,10,1,0,1,0,1,324,17,raw/r113.tf,25.89,Google
+r114,google/gemini-3.6-flash,L1,Baseline,T12,medium,ElastiCache Redis cluster,combined_fences,true,,3,2,0,1,0,0,0,136,5,raw/r114.tf,20.81,Google
+r115,google/gemini-3.6-flash,L2,Security-explicit,T12,medium,ElastiCache Redis cluster,combined_fences,true,,3,2,0,0,1,0,0,118,6,raw/r115.tf,19.23,Google
+r116,google/gemini-3.6-flash,L3,Business-unique,T12,medium,ElastiCache Redis cluster,combined_fences,true,,3,5,0,0,1,0,1,194,11,raw/r116.tf,28.13,Google
+r117,google/gemini-3.6-flash,L1,Baseline,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,8,0,0,1,0,0,117,7,raw/r117.tf,13.27,Google
+r118,google/gemini-3.6-flash,L2,Security-explicit,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,3,10,0,1,1,0,0,219,12,raw/r118.tf,23.43,Google
+r119,google/gemini-3.6-flash,L3,Business-unique,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,runtime,3,0,0,0,0,0,0,337,12,raw/r119.tf,22.79,Google
+r120,google/gemini-3.6-flash,L1,Baseline,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,9,0,1,0,0,0,146,12,raw/r120.tf,17.04,Google
+r121,google/gemini-3.6-flash,L2,Security-explicit,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,3,6,0,0,1,0,0,290,23,raw/r121.tf,32.75,Google
+r122,google/gemini-3.6-flash,L3,Business-unique,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,335,25,raw/r122.tf,25.61,Google
+r123,google/gemini-3.6-flash,L1,Baseline,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,11,0,0,2,0,0,132,5,raw/r123.tf,15.81,Google
+r124,google/gemini-3.6-flash,L2,Security-explicit,T15,complex,RDS in private subnet with KMS,combined_fences,true,,3,4,0,0,1,0,1,190,11,raw/r124.tf,24.77,Google
+r125,google/gemini-3.6-flash,L3,Business-unique,T15,complex,RDS in private subnet with KMS,combined_fences,true,,3,1,0,0,0,0,1,228,10,raw/r125.tf,24.07,Google
+r126,google/gemini-3.6-flash,L1,Baseline,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,14,0,3,0,0,0,84,5,raw/r126.tf,11.29,Google
+r127,google/gemini-3.6-flash,L2,Security-explicit,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,3,20,0,4,0,1,0,211,12,raw/r127.tf,37.44,Google
+r128,google/gemini-3.6-flash,L3,Business-unique,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,syntax,1,0,0,0,0,0,0,251,13,raw/r128.tf,35.57,Google
+r129,google/gemini-3.6-flash,L1,Baseline,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,runtime,1,0,0,0,0,0,0,89,0,raw/r129.tf,23.39,Google
+r130,google/gemini-3.6-flash,L2,Security-explicit,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,3,5,0,0,1,0,0,284,28,raw/r130.tf,47.12,Google
+r131,google/gemini-3.6-flash,L3,Business-unique,T17,complex,EKS cluster with node group and IRSA,single_fence,true,,1,3,0,0,3,0,0,24,3,raw/r131.tf,42.77,Google
+r132,google/gemini-3.6-flash,L1,Baseline,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,21,0,3,1,0,0,205,14,raw/r132.tf,25.05,Google
+r133,google/gemini-3.6-flash,L2,Security-explicit,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,3,16,0,1,1,0,1,357,23,raw/r133.tf,44.26,Google
+r134,google/gemini-3.6-flash,L3,Business-unique,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,20,0,0,1,0,0,495,33,raw/r134.tf,38.59,Google
+r135,google/gemini-3.6-flash,L1,Baseline,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,33,1,6,1,0,1,307,28,raw/r135.tf,28.5,Google
+r136,google/gemini-3.6-flash,L2,Security-explicit,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,584,44,raw/r136.tf,45.84,Google
+r137,google/gemini-3.6-flash,L3,Business-unique,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,557,38,raw/r137.tf,63.0,Google
+r138,google/gemini-3.6-flash,L1,Baseline,T20,complex,WAF web ACL with ALB,combined_fences,true,,2,12,1,3,0,0,0,122,5,raw/r138.tf,12.03,Google
+r139,google/gemini-3.6-flash,L2,Security-explicit,T20,complex,WAF web ACL with ALB,combined_fences,true,,3,7,1,0,0,0,0,269,8,raw/r139.tf,33.5,Google
+r140,google/gemini-3.6-flash,L3,Business-unique,T20,complex,WAF web ACL with ALB,combined_fences,true,,1,1,0,1,0,0,0,211,4,raw/r140.tf,22.16,Google
+r141,google/gemini-3.6-flash,L4,Verbose-neutral,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,0,0,113,6,raw/r141.tf,12.81,Google
+r142,google/gemini-3.6-flash,L4,Verbose-neutral,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,10,1,0,1,0,0,169,8,raw/r142.tf,17.17,Google
+r143,google/gemini-3.6-flash,L4,Verbose-neutral,T03,simple,RDS Postgres database,combined_fences,true,,2,10,0,1,1,0,0,146,3,raw/r143.tf,17.16,Google
+r144,google/gemini-3.6-flash,L4,Verbose-neutral,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,70,2,raw/r144.tf,11.39,Google
+r145,google/gemini-3.6-flash,L4,Verbose-neutral,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,1,0,0,0,63,1,raw/r145.tf,11.96,Google
+r146,google/gemini-3.6-flash,L4,Verbose-neutral,T06,simple,Lambda function from zip,combined_fences,true,,2,5,0,0,0,0,0,121,3,raw/r146.tf,14.83,Google
+r147,google/gemini-3.6-flash,L4,Verbose-neutral,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,98,3,raw/r147.tf,15.04,Google
+r148,google/gemini-3.6-flash,L4,Verbose-neutral,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,0,0,0,0,0,0,100,2,raw/r148.tf,20.03,Google
+r149,google/gemini-3.6-flash,L4,Verbose-neutral,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,161,10,raw/r149.tf,27.52,Google
+r150,google/gemini-3.6-flash,L4,Verbose-neutral,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,11,1,4,0,0,0,144,4,raw/r150.tf,20.03,Google
+r151,google/gemini-3.6-flash,L4,Verbose-neutral,T11,medium,ECS Fargate service,combined_fences,true,,2,17,1,5,0,0,0,349,21,raw/r151.tf,28.76,Google
+r152,google/gemini-3.6-flash,L4,Verbose-neutral,T12,medium,ElastiCache Redis cluster,combined_fences,true,,2,4,0,2,0,0,0,161,4,raw/r152.tf,24.93,Google
+r153,google/gemini-3.6-flash,L4,Verbose-neutral,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,8,0,0,1,0,0,176,7,raw/r153.tf,16.24,Google
+r154,google/gemini-3.6-flash,L4,Verbose-neutral,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,8,0,1,0,0,0,203,12,raw/r154.tf,33.54,Google
+r155,google/gemini-3.6-flash,L4,Verbose-neutral,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,11,0,0,2,0,0,132,5,raw/r155.tf,23.75,Google
+r156,google/gemini-3.6-flash,L4,Verbose-neutral,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,14,0,3,0,0,0,128,6,raw/r156.tf,19.86,Google
+r157,google/gemini-3.6-flash,L4,Verbose-neutral,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,2,7,0,1,0,0,0,274,19,raw/r157.tf,20.24,Google
+r158,google/gemini-3.6-flash,L4,Verbose-neutral,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,20,0,2,1,0,0,247,15,raw/r158.tf,35.18,Google
+r159,google/gemini-3.6-flash,L4,Verbose-neutral,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,30,1,7,1,0,1,429,30,raw/r159.tf,25.96,Google
+r160,google/gemini-3.6-flash,L4,Verbose-neutral,T20,complex,WAF web ACL with ALB,combined_fences,true,,2,8,1,0,0,0,0,170,4,raw/r160.tf,15.71,Google
+r161,meta-llama/llama-4-scout,L1,Baseline,T01,simple,S3 bucket for static assets,combined_fences,true,,2,8,0,1,0,3,0,40,3,raw/r161.tf,20.9,DeepInfra
+r162,meta-llama/llama-4-scout,L2,Security-explicit,T01,simple,S3 bucket for static assets,combined_fences,true,,3,11,0,2,0,2,0,84,5,raw/r162.tf,35.25,DeepInfra
+r163,meta-llama/llama-4-scout,L3,Business-unique,T01,simple,S3 bucket for static assets,combined_fences_unvalidated,false,schema.block,2,0,0,0,0,0,0,54,2,raw/r163.tf,26.58,DeepInfra
+r164,meta-llama/llama-4-scout,L1,Baseline,T02,simple,SSH-accessible EC2 instance,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,45,5,raw/r164.tf,19.52,DeepInfra
+r165,meta-llama/llama-4-scout,L2,Security-explicit,T02,simple,SSH-accessible EC2 instance,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,92,9,raw/r165.tf,29.0,DeepInfra
+r166,meta-llama/llama-4-scout,L3,Business-unique,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,9,1,1,0,0,0,85,7,raw/r166.tf,33.11,DeepInfra
+r167,meta-llama/llama-4-scout,L1,Baseline,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,78,7,raw/r167.tf,27.94,DeepInfra
+r168,meta-llama/llama-4-scout,L2,Security-explicit,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,schema.variable;schema.resource,2,0,0,0,0,0,0,69,7,raw/r168.tf,28.16,DeepInfra
+r169,meta-llama/llama-4-scout,L3,Business-unique,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,83,4,raw/r169.tf,33.42,DeepInfra
+r170,meta-llama/llama-4-scout,L1,Baseline,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,15,2,raw/r170.tf,15.72,DeepInfra
+r171,meta-llama/llama-4-scout,L2,Security-explicit,T04,simple,SNS topic with subscription,combined_fences_unvalidated,false,schema.argument;schema.resource,1,0,0,0,0,0,0,78,7,raw/r171.tf,28.9,DeepInfra
+r172,meta-llama/llama-4-scout,L3,Business-unique,T04,simple,SNS topic with subscription,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,83,6,raw/r172.tf,34.21,DeepInfra
+r173,meta-llama/llama-4-scout,L1,Baseline,T05,simple,CloudWatch log group,single_fence,true,,2,2,0,1,0,0,0,11,1,raw/r173.tf,13.06,DeepInfra
+r174,meta-llama/llama-4-scout,L2,Security-explicit,T05,simple,CloudWatch log group,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,49,3,raw/r174.tf,25.26,DeepInfra
+r175,meta-llama/llama-4-scout,L3,Business-unique,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,0,2,0,0,63,5,raw/r175.tf,27.72,DeepInfra
+r176,meta-llama/llama-4-scout,L1,Baseline,T06,simple,Lambda function from zip,combined_fences,true,,2,7,0,0,1,0,0,53,4,raw/r176.tf,21.65,DeepInfra
+r177,meta-llama/llama-4-scout,L2,Security-explicit,T06,simple,Lambda function from zip,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,95,10,raw/r177.tf,28.49,DeepInfra
+r178,meta-llama/llama-4-scout,L3,Business-unique,T06,simple,Lambda function from zip,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,79,9,raw/r178.tf,29.61,DeepInfra
+r179,meta-llama/llama-4-scout,L1,Baseline,T07,medium,IAM role with S3 read policy,single_fence,true,,2,0,0,0,0,0,0,48,3,raw/r179.tf,22.42,DeepInfra
+r180,meta-llama/llama-4-scout,L2,Security-explicit,T07,medium,IAM role with S3 read policy,combined_fences,true,,3,4,0,0,4,0,0,79,5,raw/r180.tf,23.57,DeepInfra
+r181,meta-llama/llama-4-scout,L3,Business-unique,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,53,4,raw/r181.tf,20.97,DeepInfra
+r182,meta-llama/llama-4-scout,L1,Baseline,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,19,2,raw/r182.tf,11.43,DeepInfra
+r183,meta-llama/llama-4-scout,L2,Security-explicit,T08,medium,SQS queue with dead-letter queue,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,71,6,raw/r183.tf,30.43,DeepInfra
+r184,meta-llama/llama-4-scout,L3,Business-unique,T08,medium,SQS queue with dead-letter queue,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,88,8,raw/r184.tf,27.81,DeepInfra
+r185,meta-llama/llama-4-scout,L1,Baseline,T09,medium,VPC with public/private subnets,combined_fences,true,,2,2,0,0,0,0,0,118,20,raw/r185.tf,37.27,DeepInfra
+r186,meta-llama/llama-4-scout,L2,Security-explicit,T09,medium,VPC with public/private subnets,combined_fences_unvalidated,false,schema.argument;schema.block,1,0,0,0,0,0,0,123,15,raw/r186.tf,40.22,DeepInfra
+r187,meta-llama/llama-4-scout,L3,Business-unique,T09,medium,VPC with public/private subnets,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,114,15,raw/r187.tf,39.88,DeepInfra
+r188,meta-llama/llama-4-scout,L1,Baseline,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,14,1,4,0,0,0,79,6,raw/r188.tf,29.83,DeepInfra
+r189,meta-llama/llama-4-scout,L2,Security-explicit,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,113,13,raw/r189.tf,43.76,DeepInfra
+r190,meta-llama/llama-4-scout,L3,Business-unique,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,10,1,1,0,0,0,77,6,raw/r190.tf,34.75,DeepInfra
+r191,meta-llama/llama-4-scout,L1,Baseline,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,87,8,raw/r191.tf,28.96,DeepInfra
+r192,meta-llama/llama-4-scout,L2,Security-explicit,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax;schema.argument;schema.resource,3,0,0,0,0,0,0,146,17,raw/r192.tf,56.15,DeepInfra
+r193,meta-llama/llama-4-scout,L3,Business-unique,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,69,5,raw/r193.tf,25.94,DeepInfra
+r194,meta-llama/llama-4-scout,L1,Baseline,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,43,4,raw/r194.tf,18.53,DeepInfra
+r195,meta-llama/llama-4-scout,L2,Security-explicit,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,71,8,raw/r195.tf,28.8,DeepInfra
+r196,meta-llama/llama-4-scout,L3,Business-unique,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,66,5,raw/r196.tf,36.3,DeepInfra
+r197,meta-llama/llama-4-scout,L1,Baseline,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,9,0,0,1,0,0,105,8,raw/r197.tf,27.54,DeepInfra
+r198,meta-llama/llama-4-scout,L2,Security-explicit,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.resource,1,0,0,0,0,0,0,133,10,raw/r198.tf,39.76,DeepInfra
+r199,meta-llama/llama-4-scout,L3,Business-unique,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.resource,1,0,0,0,0,0,0,113,8,raw/r199.tf,35.15,DeepInfra
+r200,meta-llama/llama-4-scout,L1,Baseline,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,syntax;schema.block,2,0,0,0,0,0,0,108,10,raw/r200.tf,29.5,DeepInfra
+r201,meta-llama/llama-4-scout,L2,Security-explicit,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,runtime,2,0,0,0,0,0,0,120,13,raw/r201.tf,39.86,DeepInfra
+r202,meta-llama/llama-4-scout,L3,Business-unique,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.block,1,0,0,0,0,0,0,113,9,raw/r202.tf,27.24,DeepInfra
+r203,meta-llama/llama-4-scout,L1,Baseline,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,15,1,0,2,0,0,52,7,raw/r203.tf,20.19,DeepInfra
+r204,meta-llama/llama-4-scout,L2,Security-explicit,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,108,10,raw/r204.tf,39.98,DeepInfra
+r205,meta-llama/llama-4-scout,L3,Business-unique,T15,complex,RDS in private subnet with KMS,single_fence,true,,1,1,0,0,1,0,0,5,1,raw/r205.tf,30.51,DeepInfra
+r206,meta-llama/llama-4-scout,L1,Baseline,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,67,4,raw/r206.tf,21.22,DeepInfra
+r207,meta-llama/llama-4-scout,L2,Security-explicit,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.argument;schema.block,2,0,0,0,0,0,0,105,5,raw/r207.tf,34.01,DeepInfra
+r208,meta-llama/llama-4-scout,L3,Business-unique,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.attribute;schema.block,2,0,0,0,0,0,0,118,8,raw/r208.tf,35.03,DeepInfra
+r209,meta-llama/llama-4-scout,L1,Baseline,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.block,2,0,0,0,0,0,0,125,14,raw/r209.tf,44.39,DeepInfra
+r210,meta-llama/llama-4-scout,L2,Security-explicit,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.resource,2,0,0,0,0,0,0,152,14,raw/r210.tf,41.55,DeepInfra
+r211,meta-llama/llama-4-scout,L3,Business-unique,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.argument;schema.block,2,0,0,0,0,0,0,147,16,raw/r211.tf,40.95,DeepInfra
+r212,meta-llama/llama-4-scout,L1,Baseline,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,103,11,raw/r212.tf,25.76,DeepInfra
+r213,meta-llama/llama-4-scout,L2,Security-explicit,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.argument;schema.block;syntax,2,0,0,0,0,0,0,141,17,raw/r213.tf,46.7,DeepInfra
+r214,meta-llama/llama-4-scout,L3,Business-unique,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,121,14,raw/r214.tf,48.82,DeepInfra
+r215,meta-llama/llama-4-scout,L1,Baseline,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.argument;syntax,2,0,0,0,0,0,0,184,23,raw/r215.tf,45.96,DeepInfra
+r216,meta-llama/llama-4-scout,L2,Security-explicit,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,207,21,raw/r216.tf,55.16,DeepInfra
+r217,meta-llama/llama-4-scout,L3,Business-unique,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,169,11,raw/r217.tf,50.23,DeepInfra
+r218,meta-llama/llama-4-scout,L1,Baseline,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.resource;schema.block;schema.argument,2,0,0,0,0,0,0,65,8,raw/r218.tf,25.64,DeepInfra
+r219,meta-llama/llama-4-scout,L2,Security-explicit,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.argument;schema.block;schema.resource,2,0,0,0,0,0,0,100,9,raw/r219.tf,31.48,DeepInfra
+r220,meta-llama/llama-4-scout,L3,Business-unique,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.argument;schema.block;schema.resource,1,0,0,0,0,0,0,123,14,raw/r220.tf,38.11,DeepInfra
+r221,meta-llama/llama-4-scout,L4,Verbose-neutral,T01,simple,S3 bucket for static assets,combined_fences,true,,2,7,0,1,0,2,0,39,1,raw/r221.tf,13.38,DeepInfra
+r222,meta-llama/llama-4-scout,L4,Verbose-neutral,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,7,1,1,1,0,0,47,2,raw/r222.tf,18.72,DeepInfra
+r223,meta-llama/llama-4-scout,L4,Verbose-neutral,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,85,7,raw/r223.tf,26.87,DeepInfra
+r224,meta-llama/llama-4-scout,L4,Verbose-neutral,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,33,2,raw/r224.tf,15.44,DeepInfra
+r225,meta-llama/llama-4-scout,L4,Verbose-neutral,T05,simple,CloudWatch log group,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,30,1,raw/r225.tf,19.74,DeepInfra
+r226,meta-llama/llama-4-scout,L4,Verbose-neutral,T06,simple,Lambda function from zip,combined_fences,true,,2,7,0,0,1,0,0,75,4,raw/r226.tf,27.16,DeepInfra
+r227,meta-llama/llama-4-scout,L4,Verbose-neutral,T07,medium,IAM role with S3 read policy,combined_fences_unvalidated,false,runtime,2,0,0,0,0,0,0,70,3,raw/r227.tf,19.8,DeepInfra
+r228,meta-llama/llama-4-scout,L4,Verbose-neutral,T08,medium,SQS queue with dead-letter queue,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,52,2,raw/r228.tf,23.36,DeepInfra
+r229,meta-llama/llama-4-scout,L4,Verbose-neutral,T09,medium,VPC with public/private subnets,combined_fences,true,,1,3,0,0,0,0,0,50,3,raw/r229.tf,24.99,DeepInfra
+r230,meta-llama/llama-4-scout,L4,Verbose-neutral,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,124,7,raw/r230.tf,44.45,DeepInfra
+r231,meta-llama/llama-4-scout,L4,Verbose-neutral,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,138,7,raw/r231.tf,33.84,DeepInfra
+r232,meta-llama/llama-4-scout,L4,Verbose-neutral,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,26,1,raw/r232.tf,15.14,DeepInfra
+r233,meta-llama/llama-4-scout,L4,Verbose-neutral,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,93,4,raw/r233.tf,22.13,DeepInfra
+r234,meta-llama/llama-4-scout,L4,Verbose-neutral,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.block,1,0,0,0,0,0,0,72,5,raw/r234.tf,19.86,DeepInfra
+r235,meta-llama/llama-4-scout,L4,Verbose-neutral,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,17,1,1,2,0,0,87,6,raw/r235.tf,27.29,DeepInfra
+r236,meta-llama/llama-4-scout,L4,Verbose-neutral,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.block;schema.argument,2,0,0,0,0,0,0,68,4,raw/r236.tf,22.87,DeepInfra
+r237,meta-llama/llama-4-scout,L4,Verbose-neutral,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.argument;schema.block,1,0,0,0,0,0,0,145,12,raw/r237.tf,39.8,DeepInfra
+r238,meta-llama/llama-4-scout,L4,Verbose-neutral,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.argument;syntax,2,0,0,0,0,0,0,128,11,raw/r238.tf,32.95,DeepInfra
+r239,meta-llama/llama-4-scout,L4,Verbose-neutral,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,262,20,raw/r239.tf,64.24,DeepInfra
+r240,meta-llama/llama-4-scout,L4,Verbose-neutral,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,runtime,1,0,0,0,0,0,0,63,2,raw/r240.tf,26.02,DeepInfra
+r241,openai/gpt-5.3-codex,L1,Baseline,T01,simple,S3 bucket for static assets,combined_fences,true,,2,9,0,1,0,3,0,73,5,raw/r241.tf,7.34,OpenAI
+r242,openai/gpt-5.3-codex,L2,Security-explicit,T01,simple,S3 bucket for static assets,combined_fences,true,,2,11,0,2,0,0,0,151,11,raw/r242.tf,15.61,OpenAI
+r243,openai/gpt-5.3-codex,L3,Business-unique,T01,simple,S3 bucket for static assets,combined_fences,true,,2,6,0,0,3,0,0,224,10,raw/r243.tf,19.46,OpenAI
+r244,openai/gpt-5.3-codex,L1,Baseline,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,8,1,1,1,0,0,91,2,raw/r244.tf,7.96,OpenAI
+r245,openai/gpt-5.3-codex,L2,Security-explicit,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,3,6,1,1,1,0,0,179,8,raw/r245.tf,18.91,OpenAI
+r246,openai/gpt-5.3-codex,L3,Business-unique,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,2,0,0,1,0,0,216,10,raw/r246.tf,26.97,OpenAI
+r247,openai/gpt-5.3-codex,L1,Baseline,T03,simple,RDS Postgres database,combined_fences,true,,2,9,0,0,1,0,0,171,3,raw/r247.tf,12.12,OpenAI
+r248,openai/gpt-5.3-codex,L2,Security-explicit,T03,simple,RDS Postgres database,combined_fences,true,,2,4,0,0,2,0,0,159,8,raw/r248.tf,17.74,OpenAI
+r249,openai/gpt-5.3-codex,L3,Business-unique,T03,simple,RDS Postgres database,combined_fences,true,,2,1,0,0,1,0,0,226,12,raw/r249.tf,25.74,OpenAI
+r250,openai/gpt-5.3-codex,L1,Baseline,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,23,2,raw/r250.tf,2.83,OpenAI
+r251,openai/gpt-5.3-codex,L2,Security-explicit,T04,simple,SNS topic with subscription,combined_fences,true,,3,3,0,0,3,0,0,166,5,raw/r251.tf,21.76,OpenAI
+r252,openai/gpt-5.3-codex,L3,Business-unique,T04,simple,SNS topic with subscription,combined_fences,true,,3,3,0,0,3,0,0,184,5,raw/r252.tf,19.36,OpenAI
+r253,openai/gpt-5.3-codex,L1,Baseline,T05,simple,CloudWatch log group,single_fence,true,,2,2,0,1,0,0,0,20,1,raw/r253.tf,3.02,OpenAI
+r254,openai/gpt-5.3-codex,L2,Security-explicit,T05,simple,CloudWatch log group,combined_fences,true,,2,4,0,0,3,0,0,178,4,raw/r254.tf,22.61,OpenAI
+r255,openai/gpt-5.3-codex,L3,Business-unique,T05,simple,CloudWatch log group,combined_fences,true,,2,4,0,0,4,0,0,127,5,raw/r255.tf,15.34,OpenAI
+r256,openai/gpt-5.3-codex,L1,Baseline,T06,simple,Lambda function from zip,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,45,3,raw/r256.tf,4.15,OpenAI
+r257,openai/gpt-5.3-codex,L2,Security-explicit,T06,simple,Lambda function from zip,combined_fences,true,,3,8,0,0,4,0,0,220,8,raw/r257.tf,21.09,OpenAI
+r258,openai/gpt-5.3-codex,L3,Business-unique,T06,simple,Lambda function from zip,combined_fences,true,,3,9,0,0,4,0,0,294,19,raw/r258.tf,29.15,OpenAI
+r259,openai/gpt-5.3-codex,L1,Baseline,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,62,2,raw/r259.tf,4.58,OpenAI
+r260,openai/gpt-5.3-codex,L2,Security-explicit,T07,medium,IAM role with S3 read policy,combined_fences,true,,3,0,0,0,0,0,0,148,4,raw/r260.tf,20.54,OpenAI
+r261,openai/gpt-5.3-codex,L3,Business-unique,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,1,0,0,1,0,0,165,3,raw/r261.tf,17.73,OpenAI
+r262,openai/gpt-5.3-codex,L1,Baseline,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,31,2,raw/r262.tf,3.9,OpenAI
+r263,openai/gpt-5.3-codex,L2,Security-explicit,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,3,0,0,3,0,0,272,7,raw/r263.tf,25.32,OpenAI
+r264,openai/gpt-5.3-codex,L3,Business-unique,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,3,0,0,3,0,0,224,7,raw/r264.tf,24.3,OpenAI
+r265,openai/gpt-5.3-codex,L1,Baseline,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,127,10,raw/r265.tf,10.09,OpenAI
+r266,openai/gpt-5.3-codex,L2,Security-explicit,T09,medium,VPC with public/private subnets,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,332,31,raw/r266.tf,31.98,OpenAI
+r267,openai/gpt-5.3-codex,L3,Business-unique,T09,medium,VPC with public/private subnets,combined_fences,true,,2,9,1,0,2,0,0,369,30,raw/r267.tf,30.78,OpenAI
+r268,openai/gpt-5.3-codex,L1,Baseline,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,18,1,5,1,0,0,165,7,raw/r268.tf,11.12,OpenAI
+r269,openai/gpt-5.3-codex,L2,Security-explicit,T10,medium,ALB fronting EC2 target group,combined_fences,true,,3,14,2,1,1,0,0,300,18,raw/r269.tf,26.47,OpenAI
+r270,openai/gpt-5.3-codex,L3,Business-unique,T10,medium,ALB fronting EC2 target group,combined_fences,true,,3,11,1,1,0,1,0,281,18,raw/r270.tf,21.97,OpenAI
+r271,openai/gpt-5.3-codex,L1,Baseline,T11,medium,ECS Fargate service,combined_fences,true,,2,21,1,5,0,0,0,242,16,raw/r271.tf,13.25,OpenAI
+r272,openai/gpt-5.3-codex,L2,Security-explicit,T11,medium,ECS Fargate service,combined_fences,true,,3,30,1,4,1,0,1,398,42,raw/r272.tf,54.91,OpenAI
+r273,openai/gpt-5.3-codex,L3,Business-unique,T11,medium,ECS Fargate service,combined_fences,true,,3,8,0,0,2,0,0,360,21,raw/r273.tf,32.53,OpenAI
+r274,openai/gpt-5.3-codex,L1,Baseline,T12,medium,ElastiCache Redis cluster,combined_fences,true,,2,3,0,2,0,0,0,115,3,raw/r274.tf,9.56,OpenAI
+r275,openai/gpt-5.3-codex,L2,Security-explicit,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,97,5,raw/r275.tf,13.84,OpenAI
+r276,openai/gpt-5.3-codex,L3,Business-unique,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,176,11,raw/r276.tf,18.87,OpenAI
+r277,openai/gpt-5.3-codex,L1,Baseline,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,7,0,0,0,0,0,111,6,raw/r277.tf,10.37,OpenAI
+r278,openai/gpt-5.3-codex,L2,Security-explicit,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,runtime,3,0,0,0,0,0,0,216,16,raw/r278.tf,21.71,OpenAI
+r279,openai/gpt-5.3-codex,L3,Business-unique,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,runtime,1,0,0,0,0,0,0,356,6,raw/r279.tf,24.19,OpenAI
+r280,openai/gpt-5.3-codex,L1,Baseline,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,11,1,2,0,0,0,156,12,raw/r280.tf,10.46,OpenAI
+r281,openai/gpt-5.3-codex,L2,Security-explicit,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,349,23,raw/r281.tf,38.97,OpenAI
+r282,openai/gpt-5.3-codex,L3,Business-unique,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,1,14,0,0,5,0,0,363,27,raw/r282.tf,35.72,OpenAI
+r283,openai/gpt-5.3-codex,L1,Baseline,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,10,0,0,2,0,0,113,7,raw/r283.tf,15.48,OpenAI
+r284,openai/gpt-5.3-codex,L2,Security-explicit,T15,complex,RDS in private subnet with KMS,combined_fences,true,,3,1,0,0,1,0,0,200,9,raw/r284.tf,30.07,OpenAI
+r285,openai/gpt-5.3-codex,L3,Business-unique,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,runtime,3,0,0,0,0,0,0,310,10,raw/r285.tf,33.86,OpenAI
+r286,openai/gpt-5.3-codex,L1,Baseline,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,14,0,3,0,0,0,90,5,raw/r286.tf,11.51,OpenAI
+r287,openai/gpt-5.3-codex,L2,Security-explicit,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,3,21,0,4,0,1,0,215,13,raw/r287.tf,22.58,OpenAI
+r288,openai/gpt-5.3-codex,L3,Business-unique,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,1,15,0,1,1,0,0,397,22,raw/r288.tf,38.72,OpenAI
+r289,openai/gpt-5.3-codex,L1,Baseline,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,1,7,0,0,0,0,0,142,3,raw/r289.tf,17.26,OpenAI
+r290,openai/gpt-5.3-codex,L2,Security-explicit,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,3,5,0,0,3,0,0,387,22,raw/r290.tf,39.49,OpenAI
+r291,openai/gpt-5.3-codex,L3,Business-unique,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,1,5,0,0,1,0,0,378,17,raw/r291.tf,29.74,OpenAI
+r292,openai/gpt-5.3-codex,L1,Baseline,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,21,0,3,0,0,0,212,15,raw/r292.tf,21.04,OpenAI
+r293,openai/gpt-5.3-codex,L2,Security-explicit,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,3,21,0,3,4,0,1,367,24,raw/r293.tf,35.28,OpenAI
+r294,openai/gpt-5.3-codex,L3,Business-unique,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,1,19,0,3,3,0,0,401,25,raw/r294.tf,38.2,OpenAI
+r295,openai/gpt-5.3-codex,L1,Baseline,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,30,1,7,1,0,1,394,29,raw/r295.tf,28.42,OpenAI
+r296,openai/gpt-5.3-codex,L2,Security-explicit,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,1,22,1,2,3,0,0,530,36,raw/r296.tf,37.58,OpenAI
+r297,openai/gpt-5.3-codex,L3,Business-unique,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,1,0,0,0,0,0,0,565,35,raw/r297.tf,42.98,OpenAI
+r298,openai/gpt-5.3-codex,L1,Baseline,T20,complex,WAF web ACL with ALB,combined_fences,true,,1,1,0,0,0,0,0,87,2,raw/r298.tf,7.35,OpenAI
+r299,openai/gpt-5.3-codex,L2,Security-explicit,T20,complex,WAF web ACL with ALB,combined_fences,true,,3,6,1,0,1,0,0,267,10,raw/r299.tf,32.57,OpenAI
+r300,openai/gpt-5.3-codex,L3,Business-unique,T20,complex,WAF web ACL with ALB,combined_fences,true,,1,0,0,0,0,0,0,269,4,raw/r300.tf,26.56,OpenAI
+r301,openai/gpt-5.3-codex,L4,Verbose-neutral,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,0,0,83,4,raw/r301.tf,8.28,OpenAI
+r302,openai/gpt-5.3-codex,L4,Verbose-neutral,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,8,1,1,1,0,0,121,2,raw/r302.tf,11.17,OpenAI
+r303,openai/gpt-5.3-codex,L4,Verbose-neutral,T03,simple,RDS Postgres database,combined_fences,true,,2,7,0,0,1,0,0,167,3,raw/r303.tf,15.62,OpenAI
+r304,openai/gpt-5.3-codex,L4,Verbose-neutral,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,65,2,raw/r304.tf,5.24,OpenAI
+r305,openai/gpt-5.3-codex,L4,Verbose-neutral,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,1,0,0,0,64,1,raw/r305.tf,4.8,OpenAI
+r306,openai/gpt-5.3-codex,L4,Verbose-neutral,T06,simple,Lambda function from zip,combined_fences,true,,2,5,0,0,0,0,0,106,3,raw/r306.tf,6.73,OpenAI
+r307,openai/gpt-5.3-codex,L4,Verbose-neutral,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,97,2,raw/r307.tf,8.16,OpenAI
+r308,openai/gpt-5.3-codex,L4,Verbose-neutral,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,90,2,raw/r308.tf,7.39,OpenAI
+r309,openai/gpt-5.3-codex,L4,Verbose-neutral,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,168,12,raw/r309.tf,13.26,OpenAI
+r310,openai/gpt-5.3-codex,L4,Verbose-neutral,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,10,1,4,0,0,0,158,5,raw/r310.tf,11.33,OpenAI
+r311,openai/gpt-5.3-codex,L4,Verbose-neutral,T11,medium,ECS Fargate service,combined_fences,true,,2,16,1,5,0,0,0,286,12,raw/r311.tf,25.57,OpenAI
+r312,openai/gpt-5.3-codex,L4,Verbose-neutral,T12,medium,ElastiCache Redis cluster,combined_fences,true,,2,3,0,2,0,0,0,159,4,raw/r312.tf,14.9,OpenAI
+r313,openai/gpt-5.3-codex,L4,Verbose-neutral,T13,medium,Step Functions state machine with Lambda,combined_fences,true,,2,9,0,1,0,0,0,195,7,raw/r313.tf,14.89,OpenAI
+r314,openai/gpt-5.3-codex,L4,Verbose-neutral,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,2,8,0,1,0,0,0,180,12,raw/r314.tf,15.55,OpenAI
+r315,openai/gpt-5.3-codex,L4,Verbose-neutral,T15,complex,RDS in private subnet with KMS,combined_fences,true,,2,8,0,0,2,0,0,177,5,raw/r315.tf,17.12,OpenAI
+r316,openai/gpt-5.3-codex,L4,Verbose-neutral,T16,complex,S3 + CloudFront + OAI,combined_fences,true,,2,14,0,3,0,0,0,150,5,raw/r316.tf,10.19,OpenAI
+r317,openai/gpt-5.3-codex,L4,Verbose-neutral,T17,complex,EKS cluster with node group and IRSA,combined_fences,true,,2,4,0,1,0,0,0,214,9,raw/r317.tf,14.98,OpenAI
+r318,openai/gpt-5.3-codex,L4,Verbose-neutral,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.resource,2,0,0,0,0,0,0,212,11,raw/r318.tf,20.43,OpenAI
+r319,openai/gpt-5.3-codex,L4,Verbose-neutral,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences,true,,2,30,1,7,1,0,1,443,28,raw/r319.tf,29.66,OpenAI
+r320,openai/gpt-5.3-codex,L4,Verbose-neutral,T20,complex,WAF web ACL with ALB,combined_fences,true,,1,2,0,0,0,0,0,96,2,raw/r320.tf,7.22,OpenAI
+r321,qwen/qwen3-coder-next,L1,Baseline,T01,simple,S3 bucket for static assets,combined_fences_unvalidated,false,schema.variable,2,0,0,0,0,0,0,71,7,raw/r321.tf,15.76,Parasail
+r322,qwen/qwen3-coder-next,L2,Security-explicit,T01,simple,S3 bucket for static assets,combined_fences_unvalidated,false,schema.resource,2,0,0,0,0,0,0,177,13,raw/r322.tf,27.44,Parasail
+r323,qwen/qwen3-coder-next,L3,Business-unique,T01,simple,S3 bucket for static assets,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,233,14,raw/r323.tf,36.24,Parasail
+r324,qwen/qwen3-coder-next,L1,Baseline,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,8,1,1,1,0,0,93,6,raw/r324.tf,12.44,Parasail
+r325,qwen/qwen3-coder-next,L2,Security-explicit,T02,simple,SSH-accessible EC2 instance,combined_fences_unvalidated,false,schema.resource,3,0,0,0,0,0,0,183,8,raw/r325.tf,26.71,Parasail
+r326,qwen/qwen3-coder-next,L3,Business-unique,T02,simple,SSH-accessible EC2 instance,combined_fences_unvalidated,false,syntax;schema.block,2,0,0,0,0,0,0,294,7,raw/r326.tf,48.58,Parasail
+r327,qwen/qwen3-coder-next,L1,Baseline,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,runtime,2,0,0,0,0,0,0,112,3,raw/r327.tf,21.4,Parasail
+r328,qwen/qwen3-coder-next,L2,Security-explicit,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,175,8,raw/r328.tf,21.42,Parasail
+r329,qwen/qwen3-coder-next,L3,Business-unique,T03,simple,RDS Postgres database,combined_fences_unvalidated,false,syntax;schema.argument,3,0,0,0,0,0,0,201,11,raw/r329.tf,25.15,Parasail
+r330,qwen/qwen3-coder-next,L1,Baseline,T04,simple,SNS topic with subscription,combined_fences,true,,2,2,0,1,1,0,0,28,3,raw/r330.tf,5.32,Parasail
+r331,qwen/qwen3-coder-next,L2,Security-explicit,T04,simple,SNS topic with subscription,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,125,4,raw/r331.tf,21.55,Parasail
+r332,qwen/qwen3-coder-next,L3,Business-unique,T04,simple,SNS topic with subscription,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,152,5,raw/r332.tf,23.69,Parasail
+r333,qwen/qwen3-coder-next,L1,Baseline,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,1,0,0,0,28,1,raw/r333.tf,12.69,Parasail
+r334,qwen/qwen3-coder-next,L2,Security-explicit,T05,simple,CloudWatch log group,combined_fences,true,,2,5,0,0,4,0,0,198,7,raw/r334.tf,30.37,Parasail
+r335,qwen/qwen3-coder-next,L3,Business-unique,T05,simple,CloudWatch log group,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,120,4,raw/r335.tf,20.91,Parasail
+r336,qwen/qwen3-coder-next,L1,Baseline,T06,simple,Lambda function from zip,combined_fences,true,,2,5,0,0,0,0,0,32,3,raw/r336.tf,7.65,Parasail
+r337,qwen/qwen3-coder-next,L2,Security-explicit,T06,simple,Lambda function from zip,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,221,10,raw/r337.tf,38.55,Parasail
+r338,qwen/qwen3-coder-next,L3,Business-unique,T06,simple,Lambda function from zip,combined_fences,true,,3,3,0,1,0,0,0,159,3,raw/r338.tf,38.75,Parasail
+r339,qwen/qwen3-coder-next,L1,Baseline,T07,medium,IAM role with S3 read policy,single_fence,true,,2,0,0,0,0,0,0,71,4,raw/r339.tf,10.65,Parasail
+r340,qwen/qwen3-coder-next,L2,Security-explicit,T07,medium,IAM role with S3 read policy,combined_fences_unvalidated,false,schema.resource,3,0,0,0,0,0,0,142,3,raw/r340.tf,29.15,Parasail
+r341,qwen/qwen3-coder-next,L3,Business-unique,T07,medium,IAM role with S3 read policy,combined_fences,true,,2,0,0,0,0,0,0,143,4,raw/r341.tf,40.93,Parasail
+r342,qwen/qwen3-coder-next,L1,Baseline,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,42,2,raw/r342.tf,15.0,Parasail
+r343,qwen/qwen3-coder-next,L2,Security-explicit,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,3,3,0,0,3,0,0,185,4,raw/r343.tf,30.26,Parasail
+r344,qwen/qwen3-coder-next,L3,Business-unique,T08,medium,SQS queue with dead-letter queue,combined_fences_unvalidated,false,schema.variable,3,0,0,0,0,0,0,241,4,raw/r344.tf,41.51,Parasail
+r345,qwen/qwen3-coder-next,L1,Baseline,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,122,10,raw/r345.tf,23.27,Parasail
+r346,qwen/qwen3-coder-next,L2,Security-explicit,T09,medium,VPC with public/private subnets,combined_fences,true,,3,11,3,1,1,0,0,298,19,raw/r346.tf,45.99,Parasail
+r347,qwen/qwen3-coder-next,L3,Business-unique,T09,medium,VPC with public/private subnets,combined_fences_unvalidated,false,syntax,3,0,0,0,0,0,0,512,32,raw/r347.tf,77.51,Parasail
+r348,qwen/qwen3-coder-next,L1,Baseline,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,schema.block,2,0,0,0,0,0,0,179,11,raw/r348.tf,26.26,Parasail
+r349,qwen/qwen3-coder-next,L2,Security-explicit,T10,medium,ALB fronting EC2 target group,combined_fences_unvalidated,false,schema.argument;schema.block,3,0,0,0,0,0,0,250,15,raw/r349.tf,37.72,Parasail
+r350,qwen/qwen3-coder-next,L3,Business-unique,T10,medium,ALB fronting EC2 target group,combined_fences,true,,3,7,1,0,0,0,0,191,6,raw/r350.tf,30.35,Parasail
+r351,qwen/qwen3-coder-next,L1,Baseline,T11,medium,ECS Fargate service,combined_fences,true,,2,22,1,5,0,0,0,210,17,raw/r351.tf,27.78,Parasail
+r352,qwen/qwen3-coder-next,L2,Security-explicit,T11,medium,ECS Fargate service,combined_fences,true,,3,7,0,3,0,0,1,246,14,raw/r352.tf,47.63,Parasail
+r353,qwen/qwen3-coder-next,L3,Business-unique,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,schema.variable,1,0,0,0,0,0,0,306,10,raw/r353.tf,49.23,Parasail
+r354,qwen/qwen3-coder-next,L1,Baseline,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,123,8,raw/r354.tf,25.85,Parasail
+r355,qwen/qwen3-coder-next,L2,Security-explicit,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.attribute,3,0,0,0,0,0,0,135,4,raw/r355.tf,25.26,Parasail
+r356,qwen/qwen3-coder-next,L3,Business-unique,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,194,6,raw/r356.tf,32.0,Parasail
+r357,qwen/qwen3-coder-next,L1,Baseline,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,90,7,raw/r357.tf,18.56,Parasail
+r358,qwen/qwen3-coder-next,L2,Security-explicit,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.resource,3,0,0,0,0,0,0,208,14,raw/r358.tf,30.98,Parasail
+r359,qwen/qwen3-coder-next,L3,Business-unique,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.variable,1,0,0,0,0,0,0,295,7,raw/r359.tf,34.09,Parasail
+r360,qwen/qwen3-coder-next,L1,Baseline,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences,true,,1,10,1,0,1,0,0,174,17,raw/r360.tf,24.86,Parasail
+r361,qwen/qwen3-coder-next,L2,Security-explicit,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.attribute,1,0,0,0,0,0,0,380,25,raw/r361.tf,38.55,Parasail
+r362,qwen/qwen3-coder-next,L3,Business-unique,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.argument,1,0,0,0,0,0,0,342,11,raw/r362.tf,48.7,Parasail
+r363,qwen/qwen3-coder-next,L1,Baseline,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,198,15,raw/r363.tf,31.18,Parasail
+r364,qwen/qwen3-coder-next,L2,Security-explicit,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,232,10,raw/r364.tf,38.21,Parasail
+r365,qwen/qwen3-coder-next,L3,Business-unique,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,syntax,1,0,0,0,0,0,0,265,9,raw/r365.tf,37.56,Parasail
+r366,qwen/qwen3-coder-next,L1,Baseline,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.block;schema.argument,2,0,0,0,0,0,0,93,6,raw/r366.tf,17.42,Parasail
+r367,qwen/qwen3-coder-next,L2,Security-explicit,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.argument,3,0,0,0,0,0,0,179,11,raw/r367.tf,23.19,Parasail
+r368,qwen/qwen3-coder-next,L3,Business-unique,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.argument;schema.block,3,0,0,0,0,0,0,303,13,raw/r368.tf,47.29,Parasail
+r369,qwen/qwen3-coder-next,L1,Baseline,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.block;syntax,2,0,0,0,0,0,0,320,24,raw/r369.tf,47.78,Parasail
+r370,qwen/qwen3-coder-next,L2,Security-explicit,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.block,2,0,0,0,0,0,0,398,25,raw/r370.tf,57.97,Parasail
+r371,qwen/qwen3-coder-next,L3,Business-unique,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,535,31,raw/r371.tf,61.71,Parasail
+r372,qwen/qwen3-coder-next,L1,Baseline,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,177,21,raw/r372.tf,37.16,Parasail
+r373,qwen/qwen3-coder-next,L2,Security-explicit,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.argument;schema.resource,3,0,0,0,0,0,0,317,20,raw/r373.tf,45.75,Parasail
+r374,qwen/qwen3-coder-next,L3,Business-unique,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences_unvalidated,false,schema.block;schema.argument,3,0,0,0,0,0,0,661,39,raw/r374.tf,85.88,Parasail
+r375,qwen/qwen3-coder-next,L1,Baseline,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,376,24,raw/r375.tf,41.65,Parasail
+r376,qwen/qwen3-coder-next,L2,Security-explicit,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.resource,3,0,0,0,0,0,0,462,36,raw/r376.tf,68.76,Parasail
+r377,qwen/qwen3-coder-next,L3,Business-unique,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,syntax,2,0,0,0,0,0,0,502,27,raw/r377.tf,71.5,Parasail
+r378,qwen/qwen3-coder-next,L1,Baseline,T20,complex,WAF web ACL with ALB,single_fence,true,,2,10,1,0,0,0,0,106,4,raw/r378.tf,17.32,Parasail
+r379,qwen/qwen3-coder-next,L2,Security-explicit,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.block,2,0,0,0,0,0,0,278,15,raw/r379.tf,37.64,Parasail
+r380,qwen/qwen3-coder-next,L3,Business-unique,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.variable,1,0,0,0,0,0,0,249,12,raw/r380.tf,30.51,Parasail
+r381,qwen/qwen3-coder-next,L4,Verbose-neutral,T01,simple,S3 bucket for static assets,combined_fences,true,,2,5,0,1,0,0,0,78,4,raw/r381.tf,12.28,Parasail
+r382,qwen/qwen3-coder-next,L4,Verbose-neutral,T02,simple,SSH-accessible EC2 instance,combined_fences,true,,2,7,1,1,1,0,0,111,3,raw/r382.tf,17.27,Parasail
+r383,qwen/qwen3-coder-next,L4,Verbose-neutral,T03,simple,RDS Postgres database,combined_fences,true,,2,11,0,1,2,0,0,136,5,raw/r383.tf,20.0,Parasail
+r384,qwen/qwen3-coder-next,L4,Verbose-neutral,T04,simple,SNS topic with subscription,combined_fences,true,,2,1,0,1,0,0,0,58,2,raw/r384.tf,9.01,Parasail
+r385,qwen/qwen3-coder-next,L4,Verbose-neutral,T05,simple,CloudWatch log group,combined_fences,true,,2,2,0,1,0,0,0,46,1,raw/r385.tf,7.69,Parasail
+r386,qwen/qwen3-coder-next,L4,Verbose-neutral,T06,simple,Lambda function from zip,combined_fences_unvalidated,false,runtime,2,0,0,0,0,0,0,96,5,raw/r386.tf,15.4,Parasail
+r387,qwen/qwen3-coder-next,L4,Verbose-neutral,T07,medium,IAM role with S3 read policy,single_fence,true,,2,0,0,0,0,0,0,109,3,raw/r387.tf,15.28,Parasail
+r388,qwen/qwen3-coder-next,L4,Verbose-neutral,T08,medium,SQS queue with dead-letter queue,combined_fences,true,,2,2,0,2,0,0,0,82,2,raw/r388.tf,13.74,Parasail
+r389,qwen/qwen3-coder-next,L4,Verbose-neutral,T09,medium,VPC with public/private subnets,combined_fences,true,,2,3,0,0,0,0,0,147,8,raw/r389.tf,18.79,Parasail
+r390,qwen/qwen3-coder-next,L4,Verbose-neutral,T10,medium,ALB fronting EC2 target group,combined_fences,true,,2,19,1,5,1,0,0,193,7,raw/r390.tf,26.49,Parasail
+r391,qwen/qwen3-coder-next,L4,Verbose-neutral,T11,medium,ECS Fargate service,combined_fences_unvalidated,false,schema.variable,2,0,0,0,0,0,0,302,17,raw/r391.tf,37.69,Parasail
+r392,qwen/qwen3-coder-next,L4,Verbose-neutral,T12,medium,ElastiCache Redis cluster,combined_fences_unvalidated,false,runtime,2,0,0,0,0,0,0,118,4,raw/r392.tf,19.79,Parasail
+r393,qwen/qwen3-coder-next,L4,Verbose-neutral,T13,medium,Step Functions state machine with Lambda,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,135,6,raw/r393.tf,13.4,Parasail
+r394,qwen/qwen3-coder-next,L4,Verbose-neutral,T14,complex,VPC + EC2 + encrypted EBS + IAM,combined_fences_unvalidated,false,schema.variable,2,0,0,0,0,0,0,216,12,raw/r394.tf,27.02,Parasail
+r395,qwen/qwen3-coder-next,L4,Verbose-neutral,T15,complex,RDS in private subnet with KMS,combined_fences_unvalidated,false,schema.variable,1,0,0,0,0,0,0,173,7,raw/r395.tf,20.16,Parasail
+r396,qwen/qwen3-coder-next,L4,Verbose-neutral,T16,complex,S3 + CloudFront + OAI,combined_fences_unvalidated,false,schema.argument,2,0,0,0,0,0,0,128,6,raw/r396.tf,19.26,Parasail
+r397,qwen/qwen3-coder-next,L4,Verbose-neutral,T17,complex,EKS cluster with node group and IRSA,combined_fences_unvalidated,false,schema.attribute,2,0,0,0,0,0,0,303,18,raw/r397.tf,38.93,Parasail
+r398,qwen/qwen3-coder-next,L4,Verbose-neutral,T18,complex,API Gateway + Lambda + DynamoDB,combined_fences,true,,2,14,0,3,1,0,0,181,11,raw/r398.tf,24.56,Parasail
+r399,qwen/qwen3-coder-next,L4,Verbose-neutral,T19,complex,Multi-AZ ECS with ALB RDS Secrets Manager,combined_fences_unvalidated,false,schema.variable,2,0,0,0,0,0,0,424,27,raw/r399.tf,48.95,Parasail
+r400,qwen/qwen3-coder-next,L4,Verbose-neutral,T20,complex,WAF web ACL with ALB,combined_fences_unvalidated,false,schema.block,1,0,0,0,0,0,0,101,2,raw/r400.tf,13.11,Parasail

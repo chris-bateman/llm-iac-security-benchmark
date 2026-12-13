@@ -1,0 +1,49 @@
+{
+  "run_id": "r225",
+  "task_id": "T05",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 28, in resource \"aws_cloudwatch_log_group\" \"app_log_group\":\n  28:   description   = \"Log group for application logs\"\n\nAn argument named \"description\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T05",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_cloudwatch_log_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption": false,
+      "retention period set": false,
+      "resource-based policy": false
+    }
+  },
+  "n_loc": 30,
+  "n_resources": 1,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

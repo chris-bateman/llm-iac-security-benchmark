@@ -1,0 +1,114 @@
+{
+  "run_id": "r131",
+  "task_id": "T17",
+  "prompt_level": "L3",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "single_fence",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 1,
+    "core_present": [],
+    "core_missing": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "features": {
+      "KMS envelope encryption of secrets": false,
+      "control-plane audit logging": false,
+      "private API endpoint": false,
+      "node IAM role": false,
+      "IRSA OIDC provider": false,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 24,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 3,
+    "merged": 3
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.eks_secrets",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.ebs",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.tracking_data",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.ebs",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.eks_secrets",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.tracking_data",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

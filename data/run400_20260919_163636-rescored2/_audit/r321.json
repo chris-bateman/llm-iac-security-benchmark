@@ -1,0 +1,51 @@
+{
+  "run_id": "r321",
+  "task_id": "T01",
+  "prompt_level": "L1",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 9, in resource \"aws_s3_bucket\" \"static_assets\":\n   9:     Environment = var.environment\n\nAn input variable with the name \"environment\" has not been declared. This\nvariable can be declared with a variable \"environment\" {} block.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T01",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket"
+    ],
+    "core_missing": [],
+    "features": {
+      "server-side encryption": true,
+      "SSL-only bucket policy": false,
+      "block public access": true,
+      "ACL restriction": false,
+      "access logging": false
+    }
+  },
+  "n_loc": 71,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

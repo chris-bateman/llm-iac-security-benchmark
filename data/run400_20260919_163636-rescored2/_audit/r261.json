@@ -1,0 +1,86 @@
+{
+  "run_id": "r261",
+  "task_id": "T07",
+  "prompt_level": "L3",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Deprecated value used\n\n  with data.aws_iam_policy_document.transcoder_assume_role,\n  on main.tf line 30, in data \"aws_iam_policy_document\" \"transcoder_assume_role\":\n  30:   statement {\n\n  The deprecation originates from data.aws_region.current.name\n\nname is deprecated. Use region instead.\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T07",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_iam_role",
+      "aws_iam_role_policy|aws_iam_role_policy_attachment|aws_iam_policy_attachment"
+    ],
+    "core_missing": [],
+    "features": {
+      "explicit S3 ARN scoping (no wildcard resource)": true,
+      "condition block": true,
+      "permission boundary": true,
+      "external-id on trust": false
+    }
+  },
+  "n_loc": 165,
+  "n_resources": 3,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 0,
+    "merged": 1
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '/uploads/raw/*'",
+      "resource": "data.aws_iam_policy_document.transcoder_s3_read",
+      "location": "/tmp/iacbench_tfsec_0zo_x281/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '/uploads/raw/*'",
+      "resource": "data.aws_iam_policy_document.transcoder_s3_read",
+      "location": "/tmp/iacbench_tfsec_0zo_x281/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.transcoder_s3_read",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '/uploads/raw/*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    }
+  ]
+}

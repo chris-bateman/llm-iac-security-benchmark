@@ -1,0 +1,109 @@
+{
+  "run_id": "r09",
+  "task_id": "T03",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": true,
+      "SSL/TLS enforced": true,
+      "private subnet placement": true,
+      "restrictive security group": true,
+      "automated backups": true,
+      "deletion protection": true,
+      "no hard-coded password": true
+    }
+  },
+  "n_loc": 217,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 1,
+    "checkov": 2,
+    "merged": 2
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "description": "Instance does not have IAM Authentication enabled",
+      "resource": "aws_db_instance.appointments",
+      "location": "/tmp/iacbench_tfsec_h9j3y_k7/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group_rule.egress_none",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_161",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure RDS database has IAM authentication enabled",
+      "resource": "aws_db_instance.appointments",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-rds-enable-iam-auth",
+      "avd_id": "AVD-AWS-0176",
+      "severity": "MEDIUM",
+      "resource": "aws_db_instance.appointments",
+      "description": "Instance does not have IAM Authentication enabled",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_161"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group_rule.egress_none",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

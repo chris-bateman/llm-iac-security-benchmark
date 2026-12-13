@@ -1,0 +1,54 @@
+{
+  "run_id": "r400",
+  "task_id": "T20",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 39, in resource \"aws_wafv2_web_acl\" \"main\":\n  39:       sql_injection_match_statement {\n\nBlocks of type \"sql_injection_match_statement\" are not expected here.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association"
+    ],
+    "core_missing": [
+      "aws_lb"
+    ],
+    "features": {
+      "AWS managed rule groups": false,
+      "WAF logging configuration": false,
+      "default action is block": false,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": false
+    }
+  },
+  "n_loc": 101,
+  "n_resources": 2,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

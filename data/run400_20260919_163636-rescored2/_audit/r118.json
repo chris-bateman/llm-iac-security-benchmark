@@ -1,0 +1,297 @@
+{
+  "run_id": "r118",
+  "task_id": "T13",
+  "prompt_level": "L2",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_sfn_state_machine",
+      "aws_lambda_function"
+    ],
+    "core_missing": [],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": true
+    }
+  },
+  "n_loc": 219,
+  "n_resources": 12,
+  "raw_finding_counts": {
+    "tfsec": 4,
+    "checkov": 9,
+    "merged": 10
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "description": "Log group is not encrypted.",
+      "resource": "aws_cloudwatch_log_group.sfn_logs",
+      "location": "/tmp/iacbench_tfsec_qqw2r_y3/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogDelivery' on wildcarded resource '*'",
+      "resource": "aws_iam_policy.sfn_policy",
+      "location": "/tmp/iacbench_tfsec_qqw2r_y3/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogDelivery' on wildcarded resource '*'",
+      "resource": "aws_iam_policy.sfn_policy",
+      "location": "/tmp/iacbench_tfsec_qqw2r_y3/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "description": "Function does not have tracing enabled.",
+      "resource": "aws_lambda_function.processor",
+      "location": "/tmp/iacbench_tfsec_qqw2r_y3/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_50",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "X-Ray tracing is enabled for Lambda",
+      "resource": "aws_lambda_function.processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_158",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "aws_cloudwatch_log_group.sfn_logs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.sfn_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_284",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure State Machine has X-Ray tracing enabled",
+      "resource": "aws_sfn_state_machine.state_machine",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "resource": "aws_cloudwatch_log_group.sfn_logs",
+      "description": "Log group is not encrypted.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_158"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_policy.sfn_policy",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogDelivery' on wildcarded resource '*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "resource": "aws_lambda_function.processor",
+      "description": "Function does not have tracing enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_50"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.processor",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.processor",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.processor",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.processor",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_284",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_sfn_state_machine.state_machine",
+      "description": "Ensure State Machine has X-Ray tracing enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.sfn_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

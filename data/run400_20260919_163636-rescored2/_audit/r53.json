@@ -1,0 +1,385 @@
+{
+  "run_id": "r53",
+  "task_id": "T18",
+  "prompt_level": "L2",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": true,
+      "request validation": true,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": true,
+      "DynamoDB point-in-time recovery": true,
+      "Secrets Manager for credentials": true
+    }
+  },
+  "n_loc": 527,
+  "n_resources": 32,
+  "raw_finding_counts": {
+    "tfsec": 3,
+    "checkov": 14,
+    "merged": 15
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-cache",
+      "avd_id": "AVD-AWS-0190",
+      "severity": "LOW",
+      "description": "Cache data is not enabled.",
+      "resource": "aws_api_gateway_method_settings.main",
+      "location": "/tmp/iacbench_tfsec_25liha6u/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '0ddb5cae-f5e0-486d-a85e-2a08f8ca6cfb:*'",
+      "resource": "data.aws_iam_policy_document.lambda_policy",
+      "location": "/tmp/iacbench_tfsec_25liha6u/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'dynamodb:GetItem' on wildcarded resource 'de2c971c-a644-423c-8684-2e235dd41d3b'",
+      "resource": "data.aws_iam_policy_document.lambda_policy",
+      "location": "/tmp/iacbench_tfsec_25liha6u/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.lambda",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Create before destroy for API Gateway",
+      "resource": "aws_api_gateway_rest_api.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.api_gw",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway caching is enabled",
+      "resource": "aws_api_gateway_stage.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_225",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway method setting caching is enabled",
+      "resource": "aws_api_gateway_method_settings.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_109",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "resource": "aws_secretsmanager_secret.api_credentials",
+      "location": "/main.tf",
+      "category": "secrets"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "resource": "aws_api_gateway_stage.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_29",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure public API gateway are protected by WAF",
+      "resource": "aws_api_gateway_stage.main",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-cache",
+      "avd_id": "AVD-AWS-0190",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method_settings.main",
+      "description": "Cache data is not enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_225"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.lambda_policy",
+      "description": "IAM policy document uses sensitive action 'dynamodb:GetItem' on wildcarded resource 'de2c971c-a644-423c-8684-2e235dd41d3b'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_29",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.main",
+      "description": "Ensure public API gateway are protected by WAF",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.main",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_57",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_secretsmanager_secret.api_credentials",
+      "description": "Ensure Secrets Manager secrets should have automatic rotation enabled",
+      "category": "secrets",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_109",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "description": "Ensure IAM policies does not allow permissions management / resource exposure without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.main",
+      "description": "Ensure API Gateway caching is enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_rest_api.main",
+      "description": "Ensure Create before destroy for API Gateway",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.api",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.api_gw",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.lambda",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.kms_key_policy",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

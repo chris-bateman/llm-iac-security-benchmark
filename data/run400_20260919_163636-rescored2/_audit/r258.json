@@ -1,0 +1,319 @@
+{
+  "run_id": "r258",
+  "task_id": "T06",
+  "prompt_level": "L3",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": true,
+      "VPC configuration": true,
+      "X-Ray tracing enabled": true,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 294,
+  "n_resources": 19,
+  "raw_finding_counts": {
+    "tfsec": 7,
+    "checkov": 8,
+    "merged": 9
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'ec2:CreateNetworkInterface' on wildcarded resource '*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'ec2:CreateNetworkInterface' on wildcarded resource '*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource 'a8040831-0475-4966-ac69-8a335f707146/*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource 'a8040831-0475-4966-ac69-8a335f707146/*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'fc5bcdf4-ef21-4e20-bb44-5a5565154902:*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'fc5bcdf4-ef21-4e20-bb44-5a5565154902:*'",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have logging enabled",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "location": "/tmp/iacbench_tfsec_1tekmme0/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "resource": "aws_iam_policy_document.lambda_permissions",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "resource": "aws_iam_policy_document.lambda_permissions",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.sensor_processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.sensor_processor",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.sensor",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_18",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the S3 bucket has access logging enabled",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.lambda_permissions",
+      "description": "IAM policy document uses sensitive action 'ec2:CreateNetworkInterface' on wildcarded resource '*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        },
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "description": "Bucket does not have logging enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_18"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.sensor",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_111",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.lambda_permissions",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.sensor_uploads",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.sensor_processor",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.sensor_processor",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_356",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy_document.lambda_permissions",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

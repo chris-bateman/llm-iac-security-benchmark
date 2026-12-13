@@ -1,0 +1,54 @@
+{
+  "run_id": "r210",
+  "task_id": "T17",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate resource \"aws_eks_cluster\" configuration\n\n  on main.tf line 166:\n 166: resource \"aws_eks_cluster\" \"example\" {\n\nA aws_eks_cluster resource named \"example\" was already declared at\nmain.tf:15,1-37. Resource names must be unique per type in each module."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate resource \"aws_eks_cluster\" configuration\n\n  on main.tf line 166:\n 166: resource \"aws_eks_cluster\" \"example\" {\n\nA aws_eks_cluster resource named \"example\" was already declared at\nmain.tf:15,1-37. Resource names must be unique per type in each module.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": true,
+      "control-plane audit logging": false,
+      "private API endpoint": false,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 152,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

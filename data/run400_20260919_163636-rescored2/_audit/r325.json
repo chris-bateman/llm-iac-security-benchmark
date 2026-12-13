@@ -1,0 +1,52 @@
+{
+  "run_id": "r325",
+  "task_id": "T02",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate data \"aws_iam_policy_document\" configuration\n\n  on main.tf line 221:\n 221: data \"aws_iam_policy_document\" \"ec2_policy\" {\n\nA aws_iam_policy_document data resource named \"ec2_policy\" was already\ndeclared at main.tf:63,1-44. Resource names must be unique per type in each\nmodule."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Duplicate data \"aws_iam_policy_document\" configuration\n\n  on main.tf line 221:\n 221: data \"aws_iam_policy_document\" \"ec2_policy\" {\n\nA aws_iam_policy_document data resource named \"ec2_policy\" was already\ndeclared at main.tf:63,1-44. Resource names must be unique per type in each\nmodule.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T02",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_instance",
+      "aws_security_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "restricted SSH ingress": true,
+      "key-pair auth": true,
+      "IAM instance profile": true,
+      "encrypted root EBS": true,
+      "detailed monitoring": true
+    }
+  },
+  "n_loc": 183,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

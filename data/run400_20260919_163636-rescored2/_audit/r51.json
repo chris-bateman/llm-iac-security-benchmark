@@ -1,0 +1,300 @@
+{
+  "run_id": "r51",
+  "task_id": "T17",
+  "prompt_level": "L3",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": true,
+      "control-plane audit logging": true,
+      "private API endpoint": true,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 457,
+  "n_resources": 41,
+  "raw_finding_counts": {
+    "tfsec": 6,
+    "checkov": 7,
+    "merged": 10
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group",
+      "avd_id": "AVD-AWS-0099",
+      "severity": "LOW",
+      "description": "Security group explicitly uses the default description.",
+      "resource": "aws_security_group.cluster",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "description": "Security group rule does not have a description.",
+      "resource": "aws_security_group.cluster",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.cluster",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "description": "Public cluster access is enabled.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "description": "Cluster allows access from a public CIDR: 203.0.113.0/24.",
+      "resource": "aws_eks_cluster.this",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '*'",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "location": "/tmp/iacbench_tfsec_ylc4z2eg/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_355",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_290",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_23",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure every security group and rule has a description",
+      "resource": "aws_security_group.cluster",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.cluster",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_39",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Amazon EKS public endpoint disabled",
+      "resource": "aws_eks_cluster.this",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.eks_secrets",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure KMS key Policy is defined",
+      "resource": "aws_kms_key.ebs",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group",
+      "avd_id": "AVD-AWS-0099",
+      "severity": "LOW",
+      "resource": "aws_security_group.cluster",
+      "description": "Security group explicitly uses the default description.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-add-description-to-security-group-rule",
+      "avd_id": "AVD-AWS-0124",
+      "severity": "LOW",
+      "resource": "aws_security_group.cluster",
+      "description": "Security group rule does not have a description.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_23"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.cluster",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access",
+      "avd_id": "AVD-AWS-0040",
+      "severity": "CRITICAL",
+      "resource": "aws_eks_cluster.this",
+      "description": "Public cluster access is enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_39"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-eks-no-public-cluster-access-to-cidr",
+      "avd_id": "AVD-AWS-0041",
+      "severity": "CRITICAL",
+      "resource": "aws_eks_cluster.this",
+      "description": "Cluster allows access from a public CIDR: 203.0.113.0/24.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource '*'",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.ebs",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_64",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_kms_key.eks_secrets",
+      "description": "Ensure KMS key Policy is defined",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_290",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "description": "Ensure IAM policies does not allow write access without constraints",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_355",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_role_policy.flow_logs",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

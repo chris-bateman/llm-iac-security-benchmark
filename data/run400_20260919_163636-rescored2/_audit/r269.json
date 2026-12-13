@@ -1,0 +1,394 @@
+{
+  "run_id": "r269",
+  "task_id": "T10",
+  "prompt_level": "L2",
+  "model": "openai/gpt-5.3-codex",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "openai"
+    ],
+    "served_by": "OpenAI",
+    "served_model": "openai/gpt-5.3-codex",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "\nWarning: Deprecated value used\n\n  with data.aws_iam_policy_document.alb_logs_bucket_policy,\n  on main.tf line 55, in data \"aws_iam_policy_document\" \"alb_logs_bucket_policy\":\n  55:   statement {\n\n  The deprecation originates from data.aws_region.current.name\n\nname is deprecated. Use region instead.\nSuccess! The configuration is valid, but there were some validation warnings\nas shown above.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 300,
+  "n_resources": 18,
+  "raw_finding_counts": {
+    "tfsec": 5,
+    "checkov": 13,
+    "merged": 14
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.ec2_sg",
+      "location": "/tmp/iacbench_tfsec_oqe1ijfr/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/tmp/iacbench_tfsec_oqe1ijfr/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "description": "Load balancer is exposed publicly.",
+      "resource": "aws_lb.app_alb",
+      "location": "/tmp/iacbench_tfsec_oqe1ijfr/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "description": "Bucket does not have logging enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/tmp/iacbench_tfsec_oqe1ijfr/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "resource": "aws_s3_bucket_server_side_encryption_configuration.alb_logs",
+      "location": "/tmp/iacbench_tfsec_oqe1ijfr/main.tf",
+      "category": "encryption"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.alb_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "resource": "aws_vpc_security_group_ingress_rule.alb_http_redirect_ipv4",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.ec2_sg",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "resource": "aws_vpc_security_group_ingress_rule.ec2_from_alb",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_126",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that detailed monitoring is enabled for EC2 instances",
+      "resource": "aws_instance.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_135",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that EC2 is EBS optimized",
+      "resource": "aws_instance.app",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_18",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the S3 bucket has access logging enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_41",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure an IAM role is attached to EC2 instance",
+      "resource": "aws_instance.app",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_145",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that S3 buckets are encrypted with KMS by default",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "resource": "aws_s3_bucket.alb_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure public facing ALB are protected by WAF",
+      "resource": "aws_lb.app_alb",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.alb_sg",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.ec2_sg",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-elb-alb-not-public",
+      "avd_id": "AVD-AWS-0053",
+      "severity": "HIGH",
+      "resource": "aws_lb.app_alb",
+      "description": "Load balancer is exposed publicly.",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-enable-bucket-logging",
+      "avd_id": "AVD-AWS-0089",
+      "severity": "MEDIUM",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Bucket does not have logging enabled",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_18"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-s3-encryption-customer-key",
+      "avd_id": "AVD-AWS-0132",
+      "severity": "HIGH",
+      "resource": "aws_s3_bucket_server_side_encryption_configuration.alb_logs",
+      "description": "Bucket does not encrypt data with a customer managed key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_145"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lb.app_alb",
+      "description": "Ensure public facing ALB are protected by WAF",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_41",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_instance.app",
+      "description": "Ensure an IAM role is attached to EC2 instance",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure that an S3 bucket has a lifecycle configuration",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_62",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure S3 buckets should have event notifications enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_126",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_instance.app",
+      "description": "Ensure that detailed monitoring is enabled for EC2 instances",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_135",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_instance.app",
+      "description": "Ensure that EC2 is EBS optimized",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_144",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_s3_bucket.alb_logs",
+      "description": "Ensure that S3 bucket has cross-region replication enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc_security_group_ingress_rule.alb_http_redirect_ipv4",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "category": "ingress",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc_security_group_ingress_rule.ec2_from_alb",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "category": "ingress",
+      "also_from": []
+    }
+  ]
+}

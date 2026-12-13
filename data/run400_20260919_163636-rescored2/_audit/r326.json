@@ -1,0 +1,53 @@
+{
+  "run_id": "r326",
+  "task_id": "T02",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax;schema.block",
+  "validate_errors": [
+    "Error: \"name\" isn't a valid log group name (alphanumeric characters, underscores, hyphens, slashes, hash signs and dots are allowed): \"/aws/ssm/Session-*\"",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: \"name\" isn't a valid log group name (alphanumeric characters, underscores, hyphens, slashes, hash signs and dots are allowed): \"/aws/ssm/Session-*\"\n\n  with aws_cloudwatch_log_group.session_logs,\n  on main.tf line 259, in resource \"aws_cloudwatch_log_group\" \"session_logs\":\n 259:   name              = \"/aws/ssm/Session-*\"\n\n\nError: Unsupported block type\n\n  on main.tf line 340, in resource \"aws_instance\" \"developer_workstation\":\n 340:   monitoring {\n\nBlocks of type \"monitoring\" are not expected here. Did you mean to define\nargument \"monitoring\"? If so, use the equals sign to assign it a value.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T02",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_instance",
+      "aws_security_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "restricted SSH ingress": true,
+      "key-pair auth": false,
+      "IAM instance profile": true,
+      "encrypted root EBS": true,
+      "detailed monitoring": true
+    }
+  },
+  "n_loc": 294,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

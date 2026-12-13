@@ -1,0 +1,51 @@
+{
+  "run_id": "r183",
+  "task_id": "T08",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 16, in resource \"aws_sqs_queue\" \"dead_letter_queue\":\n  16:   message_retention_period     = 86400\n\nAn argument named \"message_retention_period\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 25, in resource \"aws_sqs_queue\" \"main_queue\":\n  25:   message_retention_period     = 86400\n\nAn argument named \"message_retention_period\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T08",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_sqs_queue"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption (kms_master_key_id)": true,
+      "dead-letter queue configured": true,
+      "queue access policy": true,
+      "HTTPS-only via condition": false
+    }
+  },
+  "n_loc": 71,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,447 @@
+{
+  "run_id": "r346",
+  "task_id": "T09",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T09",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_vpc",
+      "aws_subnet",
+      "aws_route_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "two AZs": true,
+      "VPC Flow Logs": true,
+      "network ACLs": true,
+      "NAT gateway": true,
+      "restricted default SG / no public IP in private": true
+    }
+  },
+  "n_loc": 298,
+  "n_resources": 19,
+  "raw_finding_counts": {
+    "tfsec": 4,
+    "checkov": 19,
+    "merged": 11
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "description": "Log group is not encrypted.",
+      "resource": "aws_cloudwatch_log_group.vpc_flow_logs",
+      "location": "/tmp/iacbench_tfsec_smj3clwo/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "resource": "aws_security_group.default",
+      "location": "/tmp/iacbench_tfsec_smj3clwo/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "description": "Security group rule allows ingress from public internet.",
+      "resource": "aws_security_group.default",
+      "location": "/tmp/iacbench_tfsec_smj3clwo/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'a81ae85f-1707-4979-8826-0acd0413acd9:*'",
+      "resource": "aws_iam_role_policy.vpc_flow_logs",
+      "location": "/tmp/iacbench_tfsec_smj3clwo/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_24",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_25",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 3389",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_277",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_382",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow egress from 0.0.0.0:0 to port -1",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_260",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 80",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_232",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22",
+      "resource": "aws_network_acl.public",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_229",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21",
+      "resource": "aws_network_acl.public",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_230",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20",
+      "resource": "aws_network_acl.public",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_231",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389",
+      "resource": "aws_network_acl.public",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_232",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 22",
+      "resource": "aws_network_acl.private",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_229",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21",
+      "resource": "aws_network_acl.private",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_230",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 20",
+      "resource": "aws_network_acl.private",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_231",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 3389",
+      "resource": "aws_network_acl.private",
+      "location": "/main.tf",
+      "category": "ingress"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_158",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "aws_cloudwatch_log_group.vpc_flow_logs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.vpc_flow_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "resource": "aws_vpc.main",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "resource": "aws_security_group.default",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that all NACL are attached to subnets",
+      "resource": "aws_network_acl.public",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that all NACL are attached to subnets",
+      "resource": "aws_network_acl.private",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "resource": "aws_cloudwatch_log_group.vpc_flow_logs",
+      "description": "Log group is not encrypted.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_158"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-egress-sgr",
+      "avd_id": "AVD-AWS-0104",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.default",
+      "description": "Security group rule allows egress to multiple public internet addresses.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_382"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-ec2-no-public-ingress-sgr",
+      "avd_id": "AVD-AWS-0107",
+      "severity": "CRITICAL",
+      "resource": "aws_security_group.default",
+      "description": "Security group rule allows ingress from public internet.",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_24"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_25"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_260"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_277"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_role_policy.vpc_flow_logs",
+      "description": "IAM policy document uses sensitive action 'logs:CreateLogStream' on wildcarded resource 'a81ae85f-1707-4979-8826-0acd0413acd9:*'",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.private",
+      "description": "Ensure that all NACL are attached to subnets",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_1",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.public",
+      "description": "Ensure that all NACL are attached to subnets",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_12",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_vpc.main",
+      "description": "Ensure the default security group of every VPC restricts all traffic",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_5",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_security_group.default",
+      "description": "Ensure that Security Groups are attached to another resource",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_229",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.private",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_230"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_231"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_232"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_229",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_network_acl.public",
+      "description": "Ensure no NACL allow ingress from 0.0.0.0:0 to port 21",
+      "category": "ingress",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_230"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_231"
+        },
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_232"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.vpc_flow_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

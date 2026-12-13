@@ -1,0 +1,52 @@
+{
+  "run_id": "r198",
+  "task_id": "T13",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource",
+  "validate_errors": [
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid resource type\n\n  on main.tf line 139, in resource \"aws_stepfunctions_state_machine\" \"example\":\n 139: resource \"aws_stepfunctions_state_machine\" \"example\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_stepfunctions_state_machine\".\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_lambda_function"
+    ],
+    "core_missing": [
+      "aws_sfn_state_machine"
+    ],
+    "features": {
+      "SFN role attached": false,
+      "Lambda role attached": true,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": true
+    }
+  },
+  "n_loc": 133,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

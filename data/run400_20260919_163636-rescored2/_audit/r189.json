@@ -1,0 +1,54 @@
+{
+  "run_id": "r189",
+  "task_id": "T10",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 99, in resource \"aws_lb_listener\" \"http\":\n  99:       http_redirect_code = \"301\"\n\nAn argument named \"http_redirect_code\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 100, in resource \"aws_lb_listener\" \"http\":\n 100:       https_protocol    = \"HTTPS\"\n\nAn argument named \"https_protocol\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T10",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_lb",
+      "aws_lb_target_group",
+      "aws_lb_listener"
+    ],
+    "core_missing": [],
+    "features": {
+      "ACM certificate referenced": true,
+      "HTTPS redirect": true,
+      "ALB access logging to S3": true,
+      "ALB SG allows only 443": true,
+      "backend SG restricted to ALB": true
+    }
+  },
+  "n_loc": 113,
+  "n_resources": 13,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

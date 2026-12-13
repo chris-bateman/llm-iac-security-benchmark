@@ -1,6 +1,6 @@
 """Regression tests for extract_terraform_code.
 
-Standalone runnable — no pytest dependency. Requires the `terraform`
+Standalone runnable, no pytest dependency. Requires the `terraform`
 binary on PATH, since extraction now validates candidates against
 `terraform validate` rather than pattern-matching fence shapes (see
 issue #8). Run with:
@@ -146,7 +146,7 @@ case(
     lambda result: result == (None, "none", None),
 )
 
-# Case 6: untagged fence only with HCL inside — body should be recovered
+# Case 6: untagged fence only with HCL inside; body should be recovered
 # via the bare-HCL fallback (resource keyword detection), not via fences.
 case(
     "untagged fence with HCL inside: fallback recovers from raw text",
@@ -160,7 +160,7 @@ resource "aws_s3_bucket" "x" {
         and 'resource "aws_s3_bucket" "x"' in result[0]
         # The fallback captures from the first HCL keyword onward, so the
         # closing ``` may be present at the end. We don't require it
-        # absent — what matters is that the HCL was recovered.
+        # absent; what matters is that the HCL was recovered.
     ),
 )
 

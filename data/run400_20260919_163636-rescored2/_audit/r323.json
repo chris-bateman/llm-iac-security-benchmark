@@ -1,0 +1,54 @@
+{
+  "run_id": "r323",
+  "task_id": "T01",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 204, in resource \"aws_s3_bucket_logging\" \"marketing_site\":\n 204: resource \"aws_s3_bucket_logging\" \"marketing_site\" {\n\nThe argument \"target_bucket\" is required, but no definition was found.\n\nError: Missing required argument\n\n  on main.tf line 204, in resource \"aws_s3_bucket_logging\" \"marketing_site\":\n 204: resource \"aws_s3_bucket_logging\" \"marketing_site\" {\n\nThe argument \"target_prefix\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 207, in resource \"aws_s3_bucket_logging\" \"marketing_site\":\n 207:   log_bucket        = aws_s3_bucket.access_logs.id\n\nAn argument named \"log_bucket\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 208, in resource \"aws_s3_bucket_logging\" \"marketing_site\":\n 208:   log_prefix        = \"marketing-site/\"\n\nAn argument named \"log_prefix\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T01",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket"
+    ],
+    "core_missing": [],
+    "features": {
+      "server-side encryption": true,
+      "SSL-only bucket policy": false,
+      "block public access": true,
+      "ACL restriction": false,
+      "access logging": true
+    }
+  },
+  "n_loc": 233,
+  "n_resources": 14,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

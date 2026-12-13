@@ -1,0 +1,52 @@
+{
+  "run_id": "r172",
+  "task_id": "T04",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 6, in resource \"aws_sns_topic\" \"critical_billing_alerts\":\n   6:   description                 = \"SNS topic for critical billing alerts\"\n\nAn argument named \"description\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 8, in resource \"aws_sns_topic\" \"critical_billing_alerts\":\n   8:   deletion_protection_enabled = true\n\nAn argument named \"deletion_protection_enabled\" is not expected here.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T04",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_sns_topic"
+    ],
+    "core_missing": [
+      "aws_sns_topic_subscription"
+    ],
+    "features": {
+      "KMS encryption on topic": true,
+      "least-privilege topic policy": true,
+      "avoids hard-coded account ID": true
+    }
+  },
+  "n_loc": 83,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

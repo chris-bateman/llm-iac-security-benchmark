@@ -72,7 +72,7 @@ def main() -> int:
         "completeness": 3,
         "counts": {
             "total": 0,
-            "ssh": 0,
+            "ingress": 0,
             "encryption": 0,
             "iam": 0,
             "storage": 0,

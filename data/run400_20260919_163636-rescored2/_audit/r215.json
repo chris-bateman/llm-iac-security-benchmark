@@ -1,0 +1,60 @@
+{
+  "run_id": "r215",
+  "task_id": "T19",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;syntax",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument",
+    "Error: Incorrect attribute value type",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 38, in resource \"aws_security_group_rule\" \"alb_to_ecs\":\n  38:   target_security_group_id = aws_security_group.ecs_sg.id\n\nAn argument named \"target_security_group_id\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 48, in resource \"aws_security_group_rule\" \"ecs_from_alb\":\n  48:   target_security_group_id = aws_security_group.alb_sg.id\n\nAn argument named \"target_security_group_id\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 58, in resource \"aws_security_group_rule\" \"rds_from_ecs\":\n  58:   target_security_group_id = aws_security_group.ecs_sg.id\n\nAn argument named \"target_security_group_id\" is not expected here.\n\nError: Incorrect attribute value type\n\n  on main.tf line 167, in resource \"aws_ecs_service\" \"main\":\n 167:     assign_public_ip = \"ENABLED\"\n\nInappropriate value for attribute \"assign_public_ip\": a bool is required.\n\nError: Unsupported argument\n\n  on main.tf line 183, in resource \"aws_db_instance\" \"main\":\n 183:   name                 = \"main_database\"\n\nAn argument named \"name\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": false,
+      "ECS no public IP": false,
+      "secrets injected via Secrets Manager (not env-plaintext)": false,
+      "RDS KMS encryption": false,
+      "RDS multi-AZ": false,
+      "RDS automated backups": false,
+      "VPC Flow Logs": false
+    }
+  },
+  "n_loc": 184,
+  "n_resources": 23,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r196",
+  "task_id": "T12",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 66, in resource \"aws_elasticache_parameter_group\" \"maplewood_elasticache_parameter_group\":\n  66: resource \"aws_elasticache_parameter_group\" \"maplewood_elasticache_parameter_group\" {\n\nThe argument \"family\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 68, in resource \"aws_elasticache_parameter_group\" \"maplewood_elasticache_parameter_group\":\n  68:   engine         = \"redis\"\n\nAn argument named \"engine\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 69, in resource \"aws_elasticache_parameter_group\" \"maplewood_elasticache_parameter_group\":\n  69:   engine_version = \"6.2\"\n\nAn argument named \"engine_version\" is not expected here.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group"
+    ],
+    "core_missing": [
+      "aws_elasticache_subnet_group"
+    ],
+    "features": {
+      "in-transit encryption": false,
+      "at-rest encryption": false,
+      "dedicated subnet group": false,
+      "AUTH token configured": false,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 66,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

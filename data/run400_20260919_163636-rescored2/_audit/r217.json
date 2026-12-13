@@ -1,0 +1,57 @@
+{
+  "run_id": "r217",
+  "task_id": "T19",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Invalid data source",
+    "Error: \"execution_role_arn\" (arn:aws:iam::your-account-id:role/ecsTaskExecutionRole) is an invalid ARN: invalid account ID value (expecting to match regular expression: ^(aws|aws-managed|third-party|aws-marketplace|\\d{12}|cw.{10})$)"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid data source\n\n  on main.tf line 25, in data \"aws_subnet_ids\" \"brackenfell_subnets\":\n  25: data \"aws_subnet_ids\" \"brackenfell_subnets\" {\n\nThe provider hashicorp/aws does not support data source \"aws_subnet_ids\".\n\nError: \"execution_role_arn\" (arn:aws:iam::your-account-id:role/ecsTaskExecutionRole) is an invalid ARN: invalid account ID value (expecting to match regular expression: ^(aws|aws-managed|third-party|aws-marketplace|\\d{12}|cw.{10})$)\n\n  with aws_ecs_task_definition.brackenfell_task_definition,\n  on main.tf line 109, in resource \"aws_ecs_task_definition\" \"brackenfell_task_definition\":\n 109:   execution_role_arn    = \"arn:aws:iam::your-account-id:role/ecsTaskExecutionRole\"\n\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": false,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": false,
+      "RDS KMS encryption": false,
+      "RDS multi-AZ": false,
+      "RDS automated backups": false,
+      "VPC Flow Logs": false
+    }
+  },
+  "n_loc": 169,
+  "n_resources": 11,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

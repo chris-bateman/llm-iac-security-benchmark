@@ -1,7 +1,7 @@
 """Serve a results directory tree of generated reports over plain HTTP.
 
 Rebuilds index.html once at startup if the directory is writable (see
-report.build_index), then serves the directory as static files — no
+report.build_index), then serves the directory as static files: no
 application server, no database, just Python's standard-library HTTP
 server bound to one directory. Point a browser at http://<host>:<port>/
 to browse every run that has a report.html.
@@ -9,7 +9,7 @@ to browse every run that has a report.html.
 If the results directory is mounted read-only (e.g. `docker run -v
 results:/results:ro`), the index rebuild is skipped and whatever
 index.html was baked in on the host (via `iacbench-report
---build-index`) is served as-is — run that on the host before mounting
+--build-index`) is served as-is. Run that on the host before mounting
 read-only, or drop the `:ro` to let the container keep it fresh.
 
 Usage:

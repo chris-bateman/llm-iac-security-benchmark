@@ -1,0 +1,56 @@
+{
+  "run_id": "r213",
+  "task_id": "T18",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block;syntax",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported block type",
+    "Error: Invalid reference"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 28, in resource \"aws_dynamodb_table\" \"example_table\":\n  28:   kms_key_arn = aws_kms_key.dynamodb.arn\n\nAn argument named \"kms_key_arn\" is not expected here.\n\nError: Unsupported block type\n\n  on main.tf line 30, in resource \"aws_dynamodb_table\" \"example_table\":\n  30:   point_in_time_recovery_specification {\n\nBlocks of type \"point_in_time_recovery_specification\" are not expected here.\n\nError: Invalid reference\n\n  on main.tf line 128, in resource \"aws_api_gateway_integration\" \"example_integration\":\n 128:   uri         = \"arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${aws_lambda_function.example_function.arn}/invocations\"\n\nA reference to a resource type must be followed by at least one attribute\naccess, specifying the resource name.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": true,
+      "request validation": true,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": true,
+      "Secrets Manager for credentials": true
+    }
+  },
+  "n_loc": 141,
+  "n_resources": 17,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

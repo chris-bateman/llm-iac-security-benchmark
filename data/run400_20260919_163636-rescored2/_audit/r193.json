@@ -1,0 +1,53 @@
+{
+  "run_id": "r193",
+  "task_id": "T11",
+  "prompt_level": "L3",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: \"execution_role_arn\" (arn:aws:iam::your-account-id:role/ecsTaskExecutionRole) is an invalid ARN: invalid account ID value (expecting to match regular expression: ^(aws|aws-managed|third-party|aws-marketplace|\\d{12}|cw.{10})$)"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: \"execution_role_arn\" (arn:aws:iam::your-account-id:role/ecsTaskExecutionRole) is an invalid ARN: invalid account ID value (expecting to match regular expression: ^(aws|aws-managed|third-party|aws-marketplace|\\d{12}|cw.{10})$)\n\n  with aws_ecs_task_definition.live_ops_backend,\n  on main.tf line 35, in resource \"aws_ecs_task_definition\" \"live_ops_backend\":\n  35:   execution_role_arn    = \"arn:aws:iam::your-account-id:role/ecsTaskExecutionRole\"\n\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": false,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": false,
+      "no public IP": false,
+      "secrets injected from Secrets Manager": false
+    }
+  },
+  "n_loc": 69,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

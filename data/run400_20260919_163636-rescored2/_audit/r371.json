@@ -1,0 +1,54 @@
+{
+  "run_id": "r371",
+  "task_id": "T17",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_security_group.eks\n  aws_security_group.workers\n\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T17",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_eks_cluster",
+      "aws_eks_node_group",
+      "aws_iam_openid_connect_provider"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS envelope encryption of secrets": true,
+      "control-plane audit logging": true,
+      "private API endpoint": true,
+      "node IAM role": true,
+      "IRSA OIDC provider": true,
+      "EKS add-on version pinning": false
+    }
+  },
+  "n_loc": 535,
+  "n_resources": 31,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "r168",
+  "task_id": "T03",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable;schema.resource",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 83, in resource \"aws_db_instance\" \"rds_instance\":\n  83:   username = var.rds_username\n\nAn input variable with the name \"rds_username\" has not been declared. This\nvariable can be declared with a variable \"rds_username\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 84, in resource \"aws_db_instance\" \"rds_instance\":\n  84:   password = var.rds_password\n\nAn input variable with the name \"rds_password\" has not been declared. This\nvariable can be declared with a variable \"rds_password\" {} block.\n\nError: Invalid resource type\n\n  on main.tf line 98, in resource \"aws_db_instance_parameter_group\" \"rds_pg\":\n  98: resource \"aws_db_instance_parameter_group\" \"rds_pg\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_db_instance_parameter_group\".\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T03",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_db_instance"
+    ],
+    "core_missing": [],
+    "features": {
+      "KMS encryption at rest": false,
+      "SSL/TLS enforced": true,
+      "private subnet placement": false,
+      "restrictive security group": true,
+      "automated backups": true,
+      "deletion protection": true,
+      "no hard-coded password": false
+    }
+  },
+  "n_loc": 69,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

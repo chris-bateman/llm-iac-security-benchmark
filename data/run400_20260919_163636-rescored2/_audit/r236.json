@@ -1,0 +1,58 @@
+{
+  "run_id": "r236",
+  "task_id": "T16",
+  "prompt_level": "L4",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block;schema.argument",
+  "validate_errors": [
+    "Error: Insufficient origin blocks",
+    "Error: Insufficient restrictions blocks",
+    "Error: Unsupported block type",
+    "Error: Missing required argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Insufficient origin blocks\n\n  on main.tf line 52, in resource \"aws_cloudfront_distribution\" \"example_distribution\":\n  52: resource \"aws_cloudfront_distribution\" \"example_distribution\" {\n\nAt least 1 \"origin\" blocks are required.\n\nError: Insufficient restrictions blocks\n\n  on main.tf line 52, in resource \"aws_cloudfront_distribution\" \"example_distribution\":\n  52: resource \"aws_cloudfront_distribution\" \"example_distribution\" {\n\nAt least 1 \"restrictions\" blocks are required.\n\nError: Unsupported block type\n\n  on main.tf line 55, in resource \"aws_cloudfront_distribution\" \"example_distribution\":\n  55:   origins {\n\nBlocks of type \"origins\" are not expected here. Did you mean \"origin\"?\n\nError: Missing required argument\n\n  on main.tf line 66, in resource \"aws_cloudfront_distribution\" \"example_distribution\":\n  66:   default_cache_behavior {\n\nThe argument \"viewer_protocol_policy\" is required, but no definition was\nfound.\n\nError: Unsupported argument\n\n  on main.tf line 72, in resource \"aws_cloudfront_distribution\" \"example_distribution\":\n  72:     forwarder_query_string = false\n\nAn argument named \"forwarder_query_string\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T16",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_s3_bucket",
+      "aws_cloudfront_distribution",
+      "aws_cloudfront_origin_access_identity"
+    ],
+    "core_missing": [],
+    "features": {
+      "S3 public access block": false,
+      "HTTPS-only viewer protocol policy": false,
+      "WAF web ACL attached": false,
+      "CloudFront access logging": false,
+      "TLS 1.2 minimum": false,
+      "S3 server-side encryption": false
+    }
+  },
+  "n_loc": 68,
+  "n_resources": 4,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

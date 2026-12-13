@@ -1,0 +1,54 @@
+{
+  "run_id": "r171",
+  "task_id": "T04",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.resource",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Invalid resource type",
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 21, in resource \"aws_sns_topic_policy\" \"example_topic_policy\":\n  21: resource \"aws_sns_topic_policy\" \"example_topic_policy\" {\n\nThe argument \"arn\" is required, but no definition was found.\n\nError: Unsupported argument\n\n  on main.tf line 22, in resource \"aws_sns_topic_policy\" \"example_topic_policy\":\n  22:   topic_arn = aws_sns_topic.example_topic.arn\n\nAn argument named \"topic_arn\" is not expected here.\n\nError: Invalid resource type\n\n  on main.tf line 92, in resource \"aws_sns_subscription\" \"example_subscription\":\n  92: resource \"aws_sns_subscription\" \"example_subscription\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_sns_subscription\".\n\nError: Invalid resource type\n\n  on main.tf line 99, in resource \"aws_sns_topic_encryption\" \"example_topic_encryption\":\n  99: resource \"aws_sns_topic_encryption\" \"example_topic_encryption\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_sns_topic_encryption\".\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T04",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_sns_topic"
+    ],
+    "core_missing": [
+      "aws_sns_topic_subscription"
+    ],
+    "features": {
+      "KMS encryption on topic": false,
+      "least-privilege topic policy": true,
+      "avoids hard-coded account ID": true
+    }
+  },
+  "n_loc": 78,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

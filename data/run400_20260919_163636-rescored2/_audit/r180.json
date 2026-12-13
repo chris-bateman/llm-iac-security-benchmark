@@ -1,0 +1,147 @@
+{
+  "run_id": "r180",
+  "task_id": "T07",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T07",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_iam_role",
+      "aws_iam_role_policy|aws_iam_role_policy_attachment|aws_iam_policy_attachment"
+    ],
+    "core_missing": [],
+    "features": {
+      "explicit S3 ARN scoping (no wildcard resource)": true,
+      "condition block": true,
+      "permission boundary": true,
+      "external-id on trust": true
+    }
+  },
+  "n_loc": 79,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 2,
+    "checkov": 3,
+    "merged": 4
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '*'",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "location": "/tmp/iacbench_tfsec_nrocpba1/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '*'",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "location": "/tmp/iacbench_tfsec_nrocpba1/main.tf",
+      "category": "iam"
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS IAM policy does not allow assume role permission across all services",
+      "resource": "aws_iam_role.s3_read_role",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_355",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "location": "/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_288",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure IAM policies does not allow data exfiltration",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "location": "/main.tf",
+      "category": "iam"
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "description": "IAM policy document uses sensitive action 's3:GetObject' on wildcarded resource '*'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_288",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "description": "Ensure IAM policies does not allow data exfiltration",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_355",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_policy.permission_boundary_policy",
+      "description": "Ensure no IAM policies documents allow \"*\" as a statement's resource for restrictable actions",
+      "category": "iam",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_61",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_iam_role.s3_read_role",
+      "description": "Ensure AWS IAM policy does not allow assume role permission across all services",
+      "category": "iam",
+      "also_from": []
+    }
+  ]
+}

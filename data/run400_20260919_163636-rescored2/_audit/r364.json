@@ -1,0 +1,55 @@
+{
+  "run_id": "r364",
+  "task_id": "T15",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported argument\n\n  on main.tf line 235, in resource \"aws_db_instance\" \"secure\":\n 235:   enable_cloudwatch_logs_exports = [\"error\", \"general\", \"slowquery\", \"audit\"]\n\nAn argument named \"enable_cloudwatch_logs_exports\" is not expected here. Did\nyou mean \"enabled_cloudwatch_logs_exports\"?\n\nError: Unsupported argument\n\n  on main.tf line 243, in resource \"aws_db_instance\" \"secure\":\n 243:   skip_destroy = false\n\nAn argument named \"skip_destroy\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 232,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,52 @@
+{
+  "run_id": "r356",
+  "task_id": "T12",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsupported argument\n\n  on main.tf line 240:\n 240:     auth_token = jsondecode(data.aws_secretsmanager_secret_version.redis_token.secret_string)[\"password\"]\n\nAn argument named \"auth_token\" is not expected here."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Unsupported argument\n\n  on main.tf line 240:\n 240:     auth_token = jsondecode(data.aws_secretsmanager_secret_version.redis_token.secret_string)[\"password\"]\n\nAn argument named \"auth_token\" is not expected here.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T12",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_elasticache_cluster|aws_elasticache_replication_group",
+      "aws_elasticache_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "in-transit encryption": true,
+      "at-rest encryption": true,
+      "dedicated subnet group": true,
+      "AUTH token configured": true,
+      "restrictive security group": true
+    }
+  },
+  "n_loc": 194,
+  "n_resources": 6,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

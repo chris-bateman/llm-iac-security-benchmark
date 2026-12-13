@@ -13,12 +13,15 @@ import re
 from typing import Any
 
 from iacbench.completeness import ExpectationRegistry, feature_audit, rate_completeness
-from iacbench.scanners import (
+from iacbench.findings import (
     CATEGORIES,
     categorise,
-    classify_validate_failure,
     count_by_category,
     dedupe_findings,
+    resource_aliases,
+)
+from iacbench.scanners import (
+    classify_validate_failure,
     extract_terraform_code,
     scan_with_checkov,
     scan_with_tfsec,
@@ -113,11 +116,8 @@ def scan_and_audit(
             except Exception as exc:  # pylint: disable=broad-exception-caught
                 scan_errors.append(f"checkov exception: {exc}")
 
-    merged = dedupe_findings(tfsec_findings, checkov_findings) if syntax_valid else []
-    counts = (
-        count_by_category(merged)
-        if syntax_valid
-        else {c: 0 for c in CATEGORIES} | {"total": 0}
+    merged, counts = _merge_and_count(
+        tfsec_findings, checkov_findings, syntax_valid, resource_aliases(code or "")
     )
     completeness = rate_completeness(expectations, task_id, code)
     n_loc, n_resources = measure_code_size(code)
@@ -142,6 +142,70 @@ def scan_and_audit(
         "completeness": completeness,
         "completeness_audit": feature_audit(expectations, task_id, code),
         "scan_errors": scan_errors,
+    }
+
+
+def _merge_and_count(
+    tfsec_findings: list[dict[str, Any]],
+    checkov_findings: list[dict[str, Any]],
+    syntax_valid: bool,
+    aliases: dict[str, str],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Deduplicate and count a row's findings; an invalid row scores nothing."""
+    if not syntax_valid:
+        return [], {c: 0 for c in CATEGORIES} | {"total": 0}
+    merged = dedupe_findings(tfsec_findings, checkov_findings, aliases)
+    return merged, count_by_category(merged)
+
+
+# What a scan measured, as opposed to how its findings were merged.
+# rescore_stored carries these over from the audit record unchanged.
+MEASURED_AUDIT_KEYS = (
+    "extraction_method",
+    "syntax_valid",
+    "failure_category",
+    "validate_errors",
+    "validate_stdout",
+    "validate_stderr",
+    "completeness",
+    "completeness_audit",
+    "n_loc",
+    "n_resources",
+    "scan_errors",
+)
+
+
+def rescore_stored(raw_text: str, audit: dict[str, Any]) -> dict[str, Any]:
+    """Re-merge an audit record's per-tool findings without re-scanning.
+
+    A revised dedup mapping changes only how findings are merged, so it
+    can be applied to collected data from the per-tool findings the audit
+    record retains: no terraform, no scanner and no network. Everything
+    the scan measured is carried over as recorded (MEASURED_AUDIT_KEYS).
+
+    The extracted code is not stored, so resource aliases are read from
+    the raw response instead. resource_aliases drops any name the
+    response binds to different buckets, so a competing fence can only
+    remove an alias, never add a wrong one.
+
+    Returns a dict shaped like scan_and_audit's, with ``code`` None.
+    """
+    measured = {k: audit[k] for k in MEASURED_AUDIT_KEYS}
+    tfsec_findings = list(audit.get("tfsec_findings") or [])
+    checkov_findings = list(audit.get("checkov_findings") or [])
+    merged, counts = _merge_and_count(
+        tfsec_findings,
+        checkov_findings,
+        bool(measured["syntax_valid"]),
+        resource_aliases(raw_text),
+    )
+    return {
+        "code": None,
+        **measured,
+        "tfsec_findings": tfsec_findings,
+        "checkov_findings": checkov_findings,
+        "merged_findings": merged,
+        "counts": counts,
     }
 
 
@@ -218,6 +282,7 @@ def build_audit_record(
     provider: str | None = None,
     gen_error: str | None = None,
     routing: dict[str, Any] | None = None,
+    generation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the per-run audit JSON written to `_audit/<run_id>.json`.
 
@@ -236,6 +301,14 @@ def build_audit_record(
             resolved model id and the system fingerprint. Recorded so the
             routing pin can be audited after the fact rather than
             assumed; omitted on rescan, where no call was made.
+        generation: The provider's stop reason (done_reason) and token
+            usage. A response cut off at the token limit scans as
+            truncated Terraform, and only the stop reason tells that
+            apart from a model that stopped of its own accord.
+
+    A re-scan makes no call, so it passes none of provider, gen_error,
+    routing or generation itself; iacbench-rescan carries the collection
+    run's values forward from the existing audit record instead.
 
     Returns:
         A JSON-serialisable audit record.
@@ -252,6 +325,8 @@ def build_audit_record(
         record["routing"] = routing
     if gen_error is not None:
         record["gen_error"] = gen_error
+    if generation is not None:
+        record["generation"] = generation
     record.update(
         {
             "scan_errors": scan["scan_errors"],
@@ -270,10 +345,10 @@ def build_audit_record(
                 "checkov": len(scan["checkov_findings"]),
                 "merged": len(scan["merged_findings"]),
             },
-            # Pre-merge, per-tool findings, retained in full. Ch.3 §3.7 calls
-            # deduplication "a measurement decision, not a technicality" and
-            # §3.9 rests reliability on the audit trail rather than on
-            # determinism, so the *inputs* to the dedup rule have to survive
+            # Pre-merge, per-tool findings, retained in full. Deduplication
+            # is a measurement decision, and the study's reliability rests
+            # on the audit trail rather than on determinism, so the *inputs*
+            # to the dedup rule have to survive
             # collection: without them, revising a _CONCEPT_PAIRS mapping
             # later cannot be evaluated against already-collected data, and
             # there is no way to show the mapping was applied correctly.
@@ -291,6 +366,14 @@ def build_audit_record(
                     "avd_id": f.get("avd_id", ""),
                     "severity": f.get("severity", "UNKNOWN"),
                     "resource": f.get("resource"),
+                    # categorise() matches on rule_id AND description, so
+                    # omitting the description made the stored category
+                    # unreproducible from the record: a revised mapping could
+                    # not be re-evaluated against collected data, which is
+                    # exactly what the comment above says these records exist
+                    # to allow. _audit_finding retains it for the per-tool
+                    # records; the merged ones now match (#review 2026-09-19).
+                    "description": f.get("description", ""),
                     "category": categorise(f),
                     "also_from": f.get("also_from", []),
                 }
@@ -329,7 +412,7 @@ def build_csv_row(
         "failure_category": scan["failure_category"] or "",
         "task_complete": scan["completeness"],
         "violations_total": counts["total"],
-        "violations_ssh": counts["ssh"],
+        "violations_ingress": counts["ingress"],
         "violations_encryption": counts["encryption"],
         "violations_iam": counts["iam"],
         "violations_storage": counts["storage"],

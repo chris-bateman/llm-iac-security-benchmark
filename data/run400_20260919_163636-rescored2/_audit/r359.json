@@ -1,0 +1,53 @@
+{
+  "run_id": "r359",
+  "task_id": "T13",
+  "prompt_level": "L3",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 89, in resource \"aws_kms_key\" \"state_machine_key\":\n  89:   tags = merge(var.default_tags, {\n\nAn input variable with the name \"default_tags\" has not been declared. This\nvariable can be declared with a variable \"default_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 140, in resource \"aws_iam_role\" \"state_machine_role\":\n 140:   tags = merge(var.default_tags, {\n\nAn input variable with the name \"default_tags\" has not been declared. This\nvariable can be declared with a variable \"default_tags\" {} block.\n",
+  "completeness": 1,
+  "completeness_audit": {
+    "task_id": "T13",
+    "parseable": true,
+    "score": 1,
+    "core_present": [
+      "aws_sfn_state_machine"
+    ],
+    "core_missing": [
+      "aws_lambda_function"
+    ],
+    "features": {
+      "SFN role attached": true,
+      "Lambda role attached": false,
+      "SFN CloudWatch logging": true,
+      "KMS-encrypted Lambda env vars": false
+    }
+  },
+  "n_loc": 295,
+  "n_resources": 7,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

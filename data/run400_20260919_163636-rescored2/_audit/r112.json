@@ -1,0 +1,53 @@
+{
+  "run_id": "r112",
+  "task_id": "T11",
+  "prompt_level": "L2",
+  "model": "google/gemini-3.6-flash",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "google-vertex/global"
+    ],
+    "served_by": "Google",
+    "served_model": "google/gemini-3.6-flash",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Cycle:"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Cycle:\n  aws_security_group.alb\n  aws_security_group.ecs_tasks\n\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": true,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": true,
+      "no public IP": true,
+      "secrets injected from Secrets Manager": true
+    }
+  },
+  "n_loc": 346,
+  "n_resources": 29,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

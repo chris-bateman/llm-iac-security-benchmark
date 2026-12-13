@@ -1,0 +1,53 @@
+{
+  "run_id": "r191",
+  "task_id": "T11",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "syntax",
+  "validate_errors": [
+    "Error: Incorrect attribute value type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Incorrect attribute value type\n\n  on main.tf line 108, in resource \"aws_ecs_service\" \"main\":\n 108:     assign_public_ip = \"ENABLED\"\n\nInappropriate value for attribute \"assign_public_ip\": a bool is required.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": false,
+      "CloudWatch logging configured": false,
+      "private ECR image reference": false,
+      "no public IP": false,
+      "secrets injected from Secrets Manager": false
+    }
+  },
+  "n_loc": 87,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "rescanned_at": "2026-09-25T21:30:36+00:00",
+    "rubrics_module": "rubrics/task_rubrics.py",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": true
+    },
+    "tool_versions": {
+      "terraform": "1.16.1",
+      "tfsec": "v1.28.14",
+      "checkov": "3.3.8"
+    }
+  },
+  {
+    "rescanned_at": "2026-09-26T23:27:15+00:00",
+    "mode": "reuse-findings",
+    "git": {
+      "commit": "de0300b57b08f85539d23a47fb59cdb94b6000e7",
+      "dirty": true
+    }
+  }
+]

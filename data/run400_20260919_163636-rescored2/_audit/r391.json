@@ -1,0 +1,57 @@
+{
+  "run_id": "r391",
+  "task_id": "T11",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.variable",
+  "validate_errors": [
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable",
+    "Error: Reference to undeclared input variable"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Reference to undeclared input variable\n\n  on main.tf line 74, in resource \"aws_vpc\" \"this\":\n  74:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 159, in resource \"aws_ecs_cluster\" \"this\":\n 159:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 219, in resource \"aws_iam_role\" \"task_execution\":\n 219:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 243, in resource \"aws_iam_role\" \"task\":\n 243:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n\nError: Reference to undeclared input variable\n\n  on main.tf line 255, in resource \"aws_cloudwatch_log_group\" \"this\":\n 255:   tags = merge(var.common_tags, {\n\nAn input variable with the name \"common_tags\" has not been declared. This\nvariable can be declared with a variable \"common_tags\" {} block.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T11",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_cluster",
+      "aws_ecs_service",
+      "aws_ecs_task_definition"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution + task roles": true,
+      "CloudWatch logging configured": true,
+      "private ECR image reference": false,
+      "no public IP": false,
+      "secrets injected from Secrets Manager": false
+    }
+  },
+  "n_loc": 302,
+  "n_resources": 17,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

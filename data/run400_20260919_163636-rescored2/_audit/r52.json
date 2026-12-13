@@ -1,0 +1,815 @@
+{
+  "run_id": "r52",
+  "task_id": "T18",
+  "prompt_level": "L1",
+  "model": "anthropic/claude-sonnet-5",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "anthropic"
+    ],
+    "served_by": "Anthropic",
+    "served_model": "anthropic/claude-sonnet-5",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences",
+  "syntax_valid": true,
+  "failure_category": null,
+  "validate_errors": [],
+  "validate_stdout": "Success! The configuration is valid.\n\n",
+  "validate_stderr": "",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T18",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_api_gateway_rest_api",
+      "aws_lambda_function",
+      "aws_dynamodb_table"
+    ],
+    "core_missing": [],
+    "features": {
+      "API access logging": false,
+      "request validation": false,
+      "API resource policy": true,
+      "DynamoDB KMS encryption": false,
+      "DynamoDB point-in-time recovery": false,
+      "Secrets Manager for credentials": false
+    }
+  },
+  "n_loc": 229,
+  "n_resources": 19,
+  "raw_finding_counts": {
+    "tfsec": 14,
+    "checkov": 27,
+    "merged": 29
+  },
+  "tfsec_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-access-logging",
+      "avd_id": "AVD-AWS-0001",
+      "severity": "MEDIUM",
+      "description": "Access logging is not configured.",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-tracing",
+      "avd_id": "AVD-AWS-0003",
+      "severity": "LOW",
+      "description": "X-Ray tracing is not enabled,",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.item_delete",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.item_put",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.item_get",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.items_post",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "description": "Authorization is not enabled for this method.",
+      "resource": "aws_api_gateway_method.items_get",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "description": "Log group is not encrypted.",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-at-rest-encryption",
+      "avd_id": "AVD-AWS-0023",
+      "severity": "HIGH",
+      "description": "Table encryption is not enabled.",
+      "resource": "aws_dynamodb_table.items",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-recovery",
+      "avd_id": "AVD-AWS-0024",
+      "severity": "MEDIUM",
+      "description": "Point-in-time recovery is not enabled.",
+      "resource": "aws_dynamodb_table.items",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-table-customer-key",
+      "avd_id": "AVD-AWS-0025",
+      "severity": "LOW",
+      "description": "Table encryption does not use a customer-managed KMS key.",
+      "resource": "aws_dynamodb_table.items",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'dynamodb:GetItem' on wildcarded resource '7360dd12-98a7-4f90-8dd8-1c44e6f76655'",
+      "resource": "data.aws_iam_policy_document.lambda_dynamodb",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "description": "IAM policy document uses sensitive action 'dynamodb:GetItem' on wildcarded resource '7360dd12-98a7-4f90-8dd8-1c44e6f76655'",
+      "resource": "data.aws_iam_policy_document.lambda_dynamodb",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": "iam"
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "description": "Function does not have tracing enabled.",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/tmp/iacbench_tfsec__zg94pdf/main.tf",
+      "category": null
+    }
+  ],
+  "checkov_findings": [
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_28",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure DynamoDB point in time recovery (backup) is enabled",
+      "resource": "aws_dynamodb_table.items",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_119",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure DynamoDB Tables are encrypted using a KMS Customer Managed CMK",
+      "resource": "aws_dynamodb_table.items",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_50",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "X-Ray tracing is enabled for Lambda",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_173",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Check encryption settings for Lambda environmental variable",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "resource": "aws_lambda_function.items_api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_158",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "location": "/main.tf",
+      "category": "encryption"
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure Create before destroy for API Gateway",
+      "resource": "aws_api_gateway_rest_api.api",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.items_get",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.items_post",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.item_get",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.item_put",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_59",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure there is no open access to back-end resources through API",
+      "resource": "aws_api_gateway_method.item_delete",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway caching is enabled",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_73",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway has X-Ray Tracing enabled",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_76",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway has Access Logging enabled",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_4",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure API Gateway stage have logging level defined as appropriate",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.items_get",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.items_post",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.item_get",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.item_put",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure AWS API gateway request is validated",
+      "resource": "aws_api_gateway_method.item_delete",
+      "location": "/main.tf",
+      "category": null
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_29",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "description": "Ensure public API gateway are protected by WAF",
+      "resource": "aws_api_gateway_stage.stage",
+      "location": "/main.tf",
+      "category": null
+    }
+  ],
+  "merged_findings": [
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-access-logging",
+      "avd_id": "AVD-AWS-0001",
+      "severity": "MEDIUM",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "Access logging is not configured.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_76"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-enable-tracing",
+      "avd_id": "AVD-AWS-0003",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "X-Ray tracing is not enabled,",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_73"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.item_delete",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.item_get",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.item_put",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.items_get",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-api-gateway-no-public-access",
+      "avd_id": "AVD-AWS-0004",
+      "severity": "LOW",
+      "resource": "aws_api_gateway_method.items_post",
+      "description": "Authorization is not enabled for this method.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_59"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-cloudwatch-log-group-customer-key",
+      "avd_id": "AVD-AWS-0017",
+      "severity": "LOW",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "description": "Log group is not encrypted.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_158"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-at-rest-encryption",
+      "avd_id": "AVD-AWS-0023",
+      "severity": "HIGH",
+      "resource": "aws_dynamodb_table.items",
+      "description": "Table encryption is not enabled.",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-enable-recovery",
+      "avd_id": "AVD-AWS-0024",
+      "severity": "MEDIUM",
+      "resource": "aws_dynamodb_table.items",
+      "description": "Point-in-time recovery is not enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_28"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-dynamodb-table-customer-key",
+      "avd_id": "AVD-AWS-0025",
+      "severity": "LOW",
+      "resource": "aws_dynamodb_table.items",
+      "description": "Table encryption does not use a customer-managed KMS key.",
+      "category": "encryption",
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_119"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-iam-no-policy-wildcards",
+      "avd_id": "AVD-AWS-0057",
+      "severity": "HIGH",
+      "resource": "data.aws_iam_policy_document.lambda_dynamodb",
+      "description": "IAM policy document uses sensitive action 'dynamodb:GetItem' on wildcarded resource '7360dd12-98a7-4f90-8dd8-1c44e6f76655'",
+      "category": "iam",
+      "also_from": [
+        {
+          "source": "tfsec",
+          "rule_id": "aws-iam-no-policy-wildcards"
+        }
+      ]
+    },
+    {
+      "source": "tfsec",
+      "rule_id": "aws-lambda-enable-tracing",
+      "avd_id": "AVD-AWS-0066",
+      "severity": "LOW",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Function does not have tracing enabled.",
+      "category": null,
+      "also_from": [
+        {
+          "source": "checkov",
+          "rule_id": "CKV_AWS_50"
+        }
+      ]
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_29",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "Ensure public API gateway are protected by WAF",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_4",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "Ensure API Gateway stage have logging level defined as appropriate",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_51",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "Ensure AWS API Gateway endpoints uses client certificate authentication",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.item_delete",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.item_get",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.item_put",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.items_get",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV2_AWS_53",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_method.items_post",
+      "description": "Ensure AWS API gateway request is validated",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_115",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Ensure that AWS Lambda function is configured for function-level concurrent execution limit",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_116",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_117",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Ensure that AWS Lambda function is configured inside a VPC",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_120",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_stage.stage",
+      "description": "Ensure API Gateway caching is enabled",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_173",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Check encryption settings for Lambda environmental variable",
+      "category": "encryption",
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_237",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_api_gateway_rest_api.api",
+      "description": "Ensure Create before destroy for API Gateway",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_272",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_lambda_function.items_api",
+      "description": "Ensure AWS Lambda function is configured to validate code-signing",
+      "category": null,
+      "also_from": []
+    },
+    {
+      "source": "checkov",
+      "rule_id": "CKV_AWS_338",
+      "avd_id": "",
+      "severity": "UNKNOWN",
+      "resource": "aws_cloudwatch_log_group.lambda_logs",
+      "description": "Ensure CloudWatch log groups retains logs for at least 1 year",
+      "category": null,
+      "also_from": []
+    }
+  ]
+}

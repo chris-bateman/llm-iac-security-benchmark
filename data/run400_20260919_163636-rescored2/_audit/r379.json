@@ -1,0 +1,54 @@
+{
+  "run_id": "r379",
+  "task_id": "T20",
+  "prompt_level": "L2",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.block",
+  "validate_errors": [
+    "Error: Unsupported block type",
+    "Error: Unsupported block type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Unsupported block type\n\n  on main.tf line 39, in resource \"aws_s3_bucket_server_side_encryption_configuration\" \"waf_logs\":\n  39:     apply_server_side_encryption_configuration {\n\nBlocks of type \"apply_server_side_encryption_configuration\" are not expected\nhere.\n\nError: Unsupported block type\n\n  on main.tf line 111, in resource \"aws_wafv2_web_acl\" \"main\":\n 111:   logging_configuration {\n\nBlocks of type \"logging_configuration\" are not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "core_missing": [],
+    "features": {
+      "AWS managed rule groups": true,
+      "WAF logging configuration": false,
+      "default action is block": true,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": true
+    }
+  },
+  "n_loc": 278,
+  "n_resources": 15,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

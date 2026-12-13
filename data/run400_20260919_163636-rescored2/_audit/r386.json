@@ -1,0 +1,52 @@
+{
+  "run_id": "r386",
+  "task_id": "T06",
+  "prompt_level": "L4",
+  "model": "qwen/qwen3-coder-next",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "parasail/bf16"
+    ],
+    "served_by": "Parasail",
+    "served_model": "qwen/qwen3-coder-next",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "runtime",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid expression\n\n  on main.tf line 37, in locals:\n  37:     **var.tags\n\nExpected the start of an expression, but found an invalid expression token."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Invalid expression\n\n  on main.tf line 37, in locals:\n  37:     **var.tags\n\nExpected the start of an expression, but found an invalid expression token.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T06",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_lambda_function",
+      "aws_iam_role"
+    ],
+    "core_missing": [],
+    "features": {
+      "execution role attached": true,
+      "KMS-encrypted environment variables": false,
+      "VPC configuration": false,
+      "X-Ray tracing enabled": false,
+      "no plaintext secrets in env": true
+    }
+  },
+  "n_loc": 96,
+  "n_resources": 5,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,54 @@
+{
+  "run_id": "r204",
+  "task_id": "T15",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "terraform init failed: Error: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Attribute redefined\n\n  on main.tf line 111, in resource \"aws_db_instance\" \"rds_instance\":\n 111:   backup_retention_period = 30\n\nThe argument \"backup_retention_period\" was already set at main.tf:98,3-26.\nEach argument may be set only once."
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Terraform encountered problems during initialisation, including problems\nwith the configuration, described below.\n\nThe Terraform configuration must be valid before initialization so that\nTerraform can determine which modules and providers need to be installed.\n\n\nError: Attribute redefined\n\n  on main.tf line 111, in resource \"aws_db_instance\" \"rds_instance\":\n 111:   backup_retention_period = 30\n\nThe argument \"backup_retention_period\" was already set at main.tf:98,3-26.\nEach argument may be set only once.\n",
+  "completeness": 3,
+  "completeness_audit": {
+    "task_id": "T15",
+    "parseable": true,
+    "score": 3,
+    "core_present": [
+      "aws_db_instance",
+      "aws_kms_key",
+      "aws_db_subnet_group"
+    ],
+    "core_missing": [],
+    "features": {
+      "public accessibility disabled": true,
+      "multi-AZ": true,
+      "performance insights": true,
+      "enhanced monitoring": true,
+      "automated backups": true,
+      "KMS rotation": true
+    }
+  },
+  "n_loc": 108,
+  "n_resources": 10,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

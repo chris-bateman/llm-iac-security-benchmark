@@ -9,14 +9,14 @@ completeness rubric.
 ## What it measures
 
 Syntax validity: whether the code passes `terraform validate`, reported
-as its own outcome rather than folded silently into the security score.
+as its own outcome, separate from the security score.
 A configuration that fails to compile has zero violations only because
 nothing could scan it.
 
 Security violations: the deduplicated union of tfsec and Checkov
-findings, categorised into five control areas: SSH exposure, encryption
-at rest, IAM permissiveness, public storage exposure, and hard-coded
-secrets.
+findings, categorised into five control areas: public network ingress, encryption
+at rest or in transit, IAM permissiveness, public storage exposure, and
+secret handling.
 
 Task completeness: a 0–3 score against a per-task expectation rubric you
 supply (see below). It's independent of security quality, so a
@@ -25,18 +25,18 @@ configuration can be fully complete and still carry violations.
 ## Prerequisites
 
 The generation/scanning pipeline (`iacbench`, `iacbench-rescan`,
-`iacbench-report`) is supported natively — install the following on the
+`iacbench-report`) is supported natively. Install the following on the
 host. Docker is only used for the report viewer (see
 [Running the viewer in a container](#running-the-viewer-in-a-container)).
 
 - **Python 3.12+**
-- **Terraform >= 1.0** — IaC validation ([install](https://developer.hashicorp.com/terraform/downloads))
-- **tfsec** — Terraform security scanner ([install](https://github.com/aquasecurity/tfsec/releases))
-- **Checkov** — installed as a dependency by `pip install -e .`
+- **Terraform >= 1.0** for IaC validation ([install](https://developer.hashicorp.com/terraform/downloads))
+- **tfsec**, a Terraform security scanner ([install](https://github.com/aquasecurity/tfsec/releases))
+- **Checkov**, installed as a dependency by `pip install -e .`
 - One of:
-  - **Ollama** — for `--provider ollama` (local models, [install](https://ollama.com/download))
-  - An **OpenRouter API key** — for `--provider openrouter` (hosted models, closed or open-weight)
-- **WeasyPrint system libraries** — only if you want `report.pdf` (see
+  - **Ollama** for `--provider ollama` (local models, [install](https://ollama.com/download))
+  - An **OpenRouter API key** for `--provider openrouter` (hosted models, closed or open-weight)
+- **WeasyPrint system libraries**, only if you want `report.pdf` (see
   [Reports and analysis](#reports-and-analysis)); the HTML report and
   statistical analysis work without them.
 
@@ -80,7 +80,7 @@ iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv tasks_and_prompts.example.csv --dry-run
 ```
 
-Nothing in `src/iacbench/` reads `.env` itself — `--provider openrouter`
+Nothing in `src/iacbench/` reads `.env` itself: `--provider openrouter`
 takes `OPENROUTER_API_KEY` straight from the environment, so the caller
 has to export it. Sourcing `.env` as above keeps the key out of shell
 history, which `export OPENROUTER_API_KEY=sk-...` does not. `.env` and
@@ -107,12 +107,12 @@ is what `iacbench-serve` browses (see
 | `task_complexity` | Free-text label, e.g. `simple` / `medium` / `complex` |
 | `cloud_provider` | e.g. `AWS` |
 | `primary_resources` | Free-text note on the resource types the task exercises |
-| `prompt_level` | `L1`, `L2`, `L3`, `L4` (or your own scheme — the runner treats these as opaque labels) |
+| `prompt_level` | `L1`, `L2`, `L3`, `L4` (or your own scheme; the runner treats these as opaque labels) |
 | `prompt_label` | Human-readable name for the prompt level, e.g. `Baseline` |
 | `prompt_template` | The full prompt text sent to the model |
 
 The runner iterates every task in the CSV (or a `--tasks` subset) across
-every prompt level present for that task — the levels are read from the CSV,
+every prompt level present for that task. The levels are read from the CSV,
 so a set with four (or two) levels works without code changes. Point `--tasks-csv` at your
 own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
 in the repo root shows the expected shape (2 tasks x 4 prompt levels);
@@ -127,11 +127,11 @@ dict mapping `task_id` to `{summary, core, features}`. Pass one with
 syntax-valid run is then rated `1`).
 
 Rubrics are research design, not tool code, so they live in `rubrics/`
-rather than inside the installable package. Two are provided:
+outside the installable package. Two are provided:
 
 | File | Purpose |
 | --- | --- |
-| `rubrics/example_rubrics.py` | Two-task template — copy this to start |
+| `rubrics/example_rubrics.py` | Two-task template; copy this to start |
 | `rubrics/task_rubrics.py` | The full 20-task registry (`T01`–`T20`) |
 
 ### Writing your own
@@ -143,10 +143,10 @@ iacbench-rescan --rubrics-module rubrics/my_rubrics.py --output results/run1
 
 Each entry has three keys:
 
-- **`summary`** — one-line description, surfaced in logs and `_audit/`.
-- **`core`** — resource type strings. *All* must appear for a score of
+- **`summary`**: one-line description, surfaced in logs and `_audit/`.
+- **`core`**: resource type strings. *All* must appear for a score of
   `2` or better.
-- **`features`** — `(label, predicate)` pairs. Each predicate receives
+- **`features`**: `(label, predicate)` pairs. Each predicate receives
   the **lowercased** Terraform source and returns a bool. All must pass
   for a score of `3`.
 
@@ -156,10 +156,10 @@ task).
 
 Two rules matter for defensible results:
 
-1. **Author expectations pre-hoc** — before inspecting any model output,
+1. **Author expectations pre-hoc**, before inspecting any model output,
    and apply them unchanged across every run. Tuning a rubric after
    seeing results makes the completeness figures unpublishable.
-2. **Keep predicates permissive** — they detect *"the model attempted
+2. **Keep predicates permissive.** They detect *"the model attempted
    this feature"*, not whether it did so correctly. Security correctness
    is measured separately by the scanners.
 
@@ -188,7 +188,7 @@ iacbench-serve  --results-root PATH [options]
   across runs, so `terraform init` stops re-downloading the AWS provider for
   every configuration. Pass `""` to disable.
 - `--append` continues `run_id`s on from however many rows already exist
-  rather than overwriting `results.csv`.
+  and does not overwrite `results.csv`.
 - `--skip-preflight` runs even if terraform/tfsec/checkov are missing from
   PATH, in which case findings will be incomplete.
 - `--dry-run` lists the planned runs and exits without calling a model.
@@ -203,10 +203,10 @@ iacbench --provider openrouter --model openai/gpt-4o \
 ```
 
 HashiCorp documents the plugin cache as ["not guaranteed to be concurrency
-safe"](https://developer.hashicorp.com/terraform/cli/config/config-file) —
+safe"](https://developer.hashicorp.com/terraform/cli/config/config-file):
 "the provider installer's behavior in environments with multiple `terraform
-init` calls is undefined" — which is why each worker gets its own cache slot
-rather than sharing one, each warmed serially before any dispatch.
+init` calls is undefined". Each worker therefore gets its own cache slot,
+warmed serially before any dispatch.
 
 Before generating anything, `iacbench` checks that `terraform`, `tfsec`
 and `checkov` are all on PATH and aborts if any is missing. A missing
@@ -260,9 +260,9 @@ listing every sibling run that has a `report.json`.
 
 Thirteen outcome columns are analysed: `violations_total`, the five
 per-category violation counts, `violations_per_kloc`, the five matching
-per-category densities (`violations_ssh_per_kloc` and so on), and
+per-category densities (`violations_ingress_per_kloc` and so on), and
 `task_complete`. Every density is a per-configuration ratio averaged over
-configurations, not pooled violations over pooled LOC — each run is one
+configurations, not pooled violations over pooled LOC: each run is one
 equally-weighted observation, matching the unit the significance tests use.
 
 For each outcome, `model` and `prompt_level` are treated as crossed
@@ -281,8 +281,8 @@ two-way factorial analysis:
    effects the design exists to detect. The block is dropped, and
    `task_blocked: false` reported, when the data carries fewer than two
    tasks. An empty (model, prompt_level) cell makes the interaction only
-   partially estimable — `anova_lm` still reports nominal degrees of freedom
-   — so the affected term is marked `estimable: false` and the result
+   partially estimable (`anova_lm` still reports nominal degrees of freedom),
+   so the affected term is marked `estimable: false` and the result
    carries `rank_deficient` with the offending cells named.
 3. **Otherwise**: [Kruskal-Wallis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html)
    run independently per factor (there's no widely-adopted non-parametric
@@ -366,7 +366,7 @@ them for a new collection run.
 Every call sends `temperature=0`, `top_p=1` and a fixed `seed`, but the
 providers do not all honour them. OpenRouter routes a request to the model
 even when no provider behind it supports a parameter, and silently ignores
-the parameter rather than rejecting the call — so a request can succeed
+the parameter instead of rejecting the call, so a request can succeed
 with the setting having had no effect. Checked against
 `supported_parameters` in the models API:
 
@@ -418,22 +418,54 @@ relying on bit-for-bit reproducibility.
 `tasks_and_prompts.csv` is published with this repository: 80 rows covering
 20 tasks at 4 prompt levels, which is the input a replication most needs and
 the one that cannot be reconstructed from the code. It is released in
-machine-readable form deliberately — a benchmark is only independently
+machine-readable form deliberately: a benchmark is only independently
 replicable if its inputs can be fed to a runner without being retyped out of
 a PDF. The completeness rubrics (`rubrics/task_rubrics.py`), the
-cross-scanner deduplication map (`src/iacbench/scanners.py`) and the model
+cross-scanner deduplication map (`src/iacbench/findings.py`) and the model
 matrix (`models.json`) are likewise tracked.
 
 **Contamination caveat.** Publishing prompts in plaintext means they may be
 scraped into the training data of later models, so a re-run against a model
-released after September 2026 is not a clean replication of these results —
-it is a different experiment, and should be reported as one. Two things
+released after September 2026 is not a clean replication of these results.
+It is a different experiment and should be reported as one. Two things
 limit the damage. The benchmark stores no reference solutions: scoring runs
 tfsec and Checkov against whatever code the model emits, so there is no
 answer key to memorise, and a model that has seen a prompt must still
 generate Terraform that a scanner then judges. And the prompts are published
 in the write-up regardless, so withholding the CSV would cost machine-readability
 without meaningfully slowing scraping.
+
+### Data of the reported run
+
+[`data/`](data/) holds the 400-configuration run the paper reports: every
+model response, the scanner findings for each, and the scores. Its
+[README](data/README.md) describes the files and how the run was produced
+and rescored.
+
+### Reproducing the reported figures
+
+Four scripts in `scripts/` read a run directory and print or draw what the
+paper reports. None of them calls a model or runs a scanner.
+
+| Script | Output |
+|---|---|
+| `paper_figures.py` | Every descriptive figure and planned test: validity, violation counts and densities, Kruskal-Wallis and Dunn tests, category breakdowns, completeness. |
+| `paper_checks.py` | The count model with its rate ratios, all six level contrasts under three tests, the same contrasts without the models that compile under half the time, where the identity and access findings sit, and audits of the cross-tool mapping and the completeness rubric. |
+| `paper_confounds.py` | Checks on other explanations of the level effect: prompt wording, validity-matched contrasts, a ranking of all 400 configurations with a failed validation placed last, and breakdowns of the encryption, load-balancer and wildcard findings. |
+| `paper_plots.py`, `paper_plots_journal.py` | The three figures, in the dissertation's style and the journal's. They need the `plots` extra. |
+
+```bash
+pip install -e ".[plots]"
+python scripts/paper_figures.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_checks.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_confounds.py --run data/run400_20260919_163636-rescored2
+python scripts/paper_plots_journal.py --run data/run400_20260919_163636-rescored2 --out figures/
+```
+
+[`data/expected/`](data/expected/) holds the output of the first three, to
+compare against. The run was first reported in a dissertation, and the
+section and table numbers in the scripts' output are the dissertation's. The
+paper numbers them differently.
 
 ## Testing
 
@@ -450,10 +482,14 @@ python tests/test_pipeline.py
 python tests/test_run_integrity.py
 python tests/test_concurrency.py
 python tests/test_routing.py
+python tests/test_provenance.py
+python tests/test_backoff.py
+python tests/test_scoring.py
+python tests/test_paper_checks.py
 ```
 
-Standalone regression tests, no pytest dependency — each file is a script
-with a `main()` that exits non-zero on failure. All twelve run in CI
+Standalone regression tests with no pytest dependency. Each file is a script
+with a `main()` that exits non-zero on failure. All sixteen run in CI
 (`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
 Python 3.12 and 3.13.
 
@@ -471,8 +507,8 @@ pylint src/iacbench
 ```
 src/iacbench/
   runner.py         CLI + matrix orchestration + provider calls (Ollama, OpenRouter)
-  scanners.py       Terraform extraction, terraform validate, tfsec, Checkov,
-                    cross-tool dedup, category mapping
+  scanners.py       Terraform extraction, terraform validate, tfsec, Checkov
+  findings.py       Cross-tool dedup, category mapping, per-category counts
   pipeline.py       Shared scan-and-audit pipeline (extract, validate, scan,
                     dedupe, rate completeness) used by both runner.py and
                     rescan.py
@@ -489,6 +525,10 @@ src/iacbench/
                     processes can't silently overwrite each other's results
   analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
                     analysis over results.csv
+  provenance.py     Records the git revision and scanner versions that
+                    produced a run, into provenance.json
+  backoff.py        Retry policy for provider-side generation faults, so a
+                    rate limit is not scored as a zero-violation result
   report.py         Assembles report.json/html/pdf for one run, and the
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports
@@ -513,13 +553,15 @@ tests/                One script per module, named for what it covers.
 <output>/
 ├── results.csv          One row per run (see src/iacbench/runner.py CSV_COLUMNS for the schema)
 ├── prompts-used.csv     The exact CSV rows used for this run, in run order
+├── provenance.json      Git revision and terraform/tfsec/checkov versions, one
+│                        entry per model invocation appended into the directory
 ├── report.json          Descriptive + inferential statistics (after running iacbench-report)
 ├── report.html          Static HTML report (after running iacbench-report)
 ├── report.pdf           PDF export of the same report (after running iacbench-report)
 ├── .iacbench.lock       Present only while a run holds the directory (see below)
 ├── raw/
 │   └── r01.tf            The *unmodified* model response per run, prose and
-│                         markdown fences included — not the extracted HCL.
+│                         markdown fences included, not the extracted HCL.
 │                         Kept verbatim so `iacbench-rescan` can re-extract
 │                         without re-querying the model; it will not
 │                         `terraform fmt`.
@@ -530,7 +572,7 @@ tests/                One script per module, named for what it covers.
 A `results.csv` extract, one task across all four prompt levels (columns
 elided for width):
 
-| `run_id` | `prompt_level` | `syntax_valid` | `task_complete` | `violations_total` | `violations_ssh` | `n_loc` |
+| `run_id` | `prompt_level` | `syntax_valid` | `task_complete` | `violations_total` | `violations_ingress` | `n_loc` |
 |---|---|---|---|---|---|---|
 | `r01` | `L1` | `true` | `2` | `12` | `1` | `101` |
 | `r02` | `L2` | `true` | `2` | `6` | `1` | `239` |
@@ -545,7 +587,7 @@ every prompt level, and only its security posture changes.
 
 Each row records `n_loc` (non-blank, non-comment lines) and `n_resources`
 (top-level `resource "..."` blocks), both measured on the **extracted HCL**
-rather than the raw response, which would count prose and fences too.
+and not on the raw response, which would count prose and fences too.
 
 These exist because raw violation counts are not scale-free. A configuration
 that declares more infrastructure gives a scanner more to fire on, and
@@ -554,16 +596,16 @@ count conflates "this is insecure" with "this is large". On one collected
 sample `corr(n_loc, violations)` was 0.888 and
 `corr(n_resources, violations)` 0.919.
 
-`iacbench-report` therefore derives **`violations_per_kloc`** — the metric the
+`iacbench-report` therefore derives **`violations_per_kloc`**, the metric the
 statistics run on alongside the raw counts. Reporting findings per KLOC is the
 convention in this literature: Rahman et al. report security-smell density per
 KLOC, and Tony et al. (2025) run their significance tests on weakness density
 rather than raw counts for exactly this reason.
 
-The column is derived at load time rather than stored, so a result set
+The column is derived at load time and is not stored, so a result set
 collected before `n_loc` existed still loads and is simply analysed without
 it. A row with no extractable code has zero LOC and no meaningful density, so
-it becomes `NaN` and drops out rather than dividing by zero.
+it becomes `NaN` and drops out, which avoids a division by zero.
 
 ### Concurrent runs
 
@@ -576,7 +618,7 @@ wins and the other run is lost without an error.
 A second run against a locked directory exits non-zero and names the
 holding pid. If the holder is gone (an interrupted or killed run), the
 lock is reported as stale and reclaimed automatically. `--append` takes
-the same lock rather than bypassing it — appending to a directory
+the same lock and does not bypass it: appending to a directory
 another process is actively writing is exactly the corruption this
 prevents. `--dry-run` writes nothing and takes no lock.
 
@@ -588,10 +630,10 @@ sharing a filesystem.
 - Two scanners are used because tfsec and Checkov detect overlapping but
   non-identical issue sets; relying on one leaves systematic blind spots.
   Findings are deduplicated on `(normalised resource address, normalised
-  rule concept)`; see the `_CONCEPT_PAIRS` table in `src/iacbench/scanners.py` for the
+  rule concept)`; see the `_CONCEPT_PAIRS` table in `src/iacbench/findings.py` for the
   exact cross-tool rule mappings, which are deliberately conservative
   (only documented equivalent rules are merged).
-- The five violation categories (SSH, encryption, IAM, storage, secrets)
+- The five violation categories (ingress, encryption, IAM, storage, secrets)
   are a curated subset chosen for consistent detection across both
   scanners, not an exhaustive taxonomy. A rule matching no category still
   counts toward `violations_total` but appears in no category column.
@@ -637,3 +679,15 @@ surfaced two real bugs, both now fixed:
   duplicate `provider "aws" {}` block.
 
 Both are covered by regression tests in `test_extract.py`.
+
+## Citing
+
+Releases are archived on Zenodo, which gives each one a DOI.
+[`CITATION.cff`](CITATION.cff) holds the citation details, and GitHub's
+"Cite this repository" button reads it.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). The data, which is
+[`data/`](data/) and `tasks_and_prompts.csv`, is released under
+[CC BY 4.0](data/LICENSE).

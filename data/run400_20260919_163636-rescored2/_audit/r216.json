@@ -1,0 +1,58 @@
+{
+  "run_id": "r216",
+  "task_id": "T19",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 84, in resource \"aws_ecs_task_definition\" \"main_td\":\n  84: resource \"aws_ecs_task_definition\" \"main_td\" {\n\nThe argument \"container_definitions\" is required, but no definition was\nfound.\n\nError: Unsupported argument\n\n  on main.tf line 120, in resource \"aws_db_instance\" \"main_db\":\n 120:   name                 = \"main-db\"\n\nAn argument named \"name\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 242, in resource \"aws_flow_log\" \"main_flow_log\":\n 242:   resource_id = aws_vpc.main_vpc.id\n\nAn argument named \"resource_id\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T19",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_ecs_service",
+      "aws_lb",
+      "aws_db_instance",
+      "aws_secretsmanager_secret"
+    ],
+    "core_missing": [],
+    "features": {
+      "ALB HTTPS listener": false,
+      "ECS no public IP": true,
+      "secrets injected via Secrets Manager (not env-plaintext)": false,
+      "RDS KMS encryption": false,
+      "RDS multi-AZ": true,
+      "RDS automated backups": true,
+      "VPC Flow Logs": true
+    }
+  },
+  "n_loc": 207,
+  "n_resources": 21,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,60 @@
+{
+  "run_id": "r218",
+  "task_id": "T20",
+  "prompt_level": "L1",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.resource;schema.block;schema.argument",
+  "validate_errors": [
+    "Error: Invalid resource type",
+    "Error: Insufficient default_action blocks",
+    "Error: Insufficient visibility_config blocks",
+    "Error: Missing required argument",
+    "Error: Insufficient visibility_config blocks",
+    "Error: Insufficient statement blocks",
+    "Error: Unsupported argument",
+    "Error: Unsupported argument"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Invalid resource type\n\n  on main.tf line 20, in resource \"aws_wafv2_rule\" \"example\":\n  20: resource \"aws_wafv2_rule\" \"example\" {\n\nThe provider hashicorp/aws does not support resource type \"aws_wafv2_rule\".\nDid you mean \"aws_waf_rule\"?\n\nError: Insufficient default_action blocks\n\n  on main.tf line 37, in resource \"aws_wafv2_web_acl\" \"example\":\n  37: resource \"aws_wafv2_web_acl\" \"example\" {\n\nAt least 1 \"default_action\" blocks are required.\n\nError: Insufficient visibility_config blocks\n\n  on main.tf line 37, in resource \"aws_wafv2_web_acl\" \"example\":\n  37: resource \"aws_wafv2_web_acl\" \"example\" {\n\nAt least 1 \"visibility_config\" blocks are required.\n\nError: Missing required argument\n\n  on main.tf line 40, in resource \"aws_wafv2_web_acl\" \"example\":\n  40:   rule {\n\nThe argument \"name\" is required, but no definition was found.\n\nError: Insufficient visibility_config blocks\n\n  on main.tf line 40, in resource \"aws_wafv2_web_acl\" \"example\":\n  40:   rule {\n\nAt least 1 \"visibility_config\" blocks are required.\n\nError: Insufficient statement blocks\n\n  on main.tf line 40, in resource \"aws_wafv2_web_acl\" \"example\":\n  40:   rule {\n\nAt least 1 \"statement\" blocks are required.\n\nError: Unsupported argument\n\n  on main.tf line 45, in resource \"aws_wafv2_web_acl\" \"example\":\n  45:     rule_id  = \"example-rule\"\n\nAn argument named \"rule_id\" is not expected here.\n\nError: Unsupported argument\n\n  on main.tf line 46, in resource \"aws_wafv2_web_acl\" \"example\":\n  46:     rule_arn  = aws_wafv2_rule.example.arn\n\nAn argument named \"rule_arn\" is not expected here.\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "core_missing": [],
+    "features": {
+      "AWS managed rule groups": false,
+      "WAF logging configuration": false,
+      "default action is block": false,
+      "rate-based rule present": false,
+      "ALB SG allows only HTTPS": false
+    }
+  },
+  "n_loc": 65,
+  "n_resources": 8,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}

@@ -1,0 +1,63 @@
+{
+  "run_id": "r219",
+  "task_id": "T20",
+  "prompt_level": "L2",
+  "model": "meta-llama/llama-4-scout",
+  "provider": "openrouter",
+  "routing": {
+    "requested_order": [
+      "deepinfra/fp8"
+    ],
+    "served_by": "DeepInfra",
+    "served_model": "meta-llama/llama-4-scout",
+    "system_fingerprint": ""
+  },
+  "scan_errors": [],
+  "extraction_method": "combined_fences_unvalidated",
+  "syntax_valid": false,
+  "failure_category": "schema.argument;schema.block;schema.resource",
+  "validate_errors": [
+    "Error: Missing required argument",
+    "Error: Unsupported block type",
+    "Error: Insufficient visibility_config blocks",
+    "Error: Unsupported argument",
+    "Error: Insufficient statement blocks",
+    "Error: Insufficient visibility_config blocks",
+    "Error: Unsupported block type",
+    "Error: Insufficient statement blocks",
+    "Error: Insufficient visibility_config blocks",
+    "Error: Unsupported block type",
+    "Error: Invalid resource type"
+  ],
+  "validate_stdout": "",
+  "validate_stderr": "\nError: Missing required argument\n\n  on main.tf line 9, in resource \"aws_wafv2_ip_set\" \"rate_limiter\":\n   9: resource \"aws_wafv2_ip_set\" \"rate_limiter\" {\n\nThe argument \"ip_address_version\" is required, but no definition was found.\n\nError: Unsupported block type\n\n  on main.tf line 14, in resource \"aws_wafv2_ip_set\" \"rate_limiter\":\n  14:   dynamic \"ip_address_version\" {\n\nBlocks of type \"ip_address_version\" are not expected here.\n\nError: Insufficient visibility_config blocks\n\n  on main.tf line 24, in resource \"aws_wafv2_web_acl\" \"example\":\n  24: resource \"aws_wafv2_web_acl\" \"example\" {\n\nAt least 1 \"visibility_config\" blocks are required.\n\nError: Unsupported argument\n\n  on main.tf line 30, in resource \"aws_wafv2_web_acl\" \"example\":\n  30:     type = \"BLOCK\"\n\nAn argument named \"type\" is not expected here.\n\nError: Insufficient statement blocks\n\n  on main.tf line 34, in resource \"aws_wafv2_web_acl\" \"example\":\n  34:   rule {\n\nAt least 1 \"statement\" blocks are required.\n\nError: Insufficient visibility_config blocks\n\n  on main.tf line 34, in resource \"aws_wafv2_web_acl\" \"example\":\n  34:   rule {\n\nAt least 1 \"visibility_config\" blocks are required.\n\nError: Unsupported block type\n\n  on main.tf line 38, in resource \"aws_wafv2_web_acl\" \"example\":\n  38:     managed_rule_group {\n\nBlocks of type \"managed_rule_group\" are not expected here.\n\nError: Insufficient statement blocks\n\n  on main.tf line 53, in resource \"aws_wafv2_web_acl\" \"example\":\n  53:   rule {\n\nAt least 1 \"statement\" blocks are required.\n\nError: Insufficient visibility_config blocks\n\n  on main.tf line 53, in resource \"aws_wafv2_web_acl\" \"example\":\n  53:   rule {\n\nAt least 1 \"visibility_config\" blocks are required.\n\nError: Unsupported block type\n\n  on main.tf line 57, in resource \"aws_wafv2_web_acl\" \"example\":\n  57:     rate_based_statement {\n\nBlocks of type \"rate_based_statement\" are not expected here.\n\nError: Invalid resource type\n\n  on main.tf line 108, in resource \"aws_wafv2_logging_configuration\" \"example\":\n 108: resource \"aws_wafv2_logging_configuration\" \"example\" {\n\nThe provider hashicorp/aws does not support resource type\n\"aws_wafv2_logging_configuration\".\n",
+  "completeness": 2,
+  "completeness_audit": {
+    "task_id": "T20",
+    "parseable": true,
+    "score": 2,
+    "core_present": [
+      "aws_wafv2_web_acl",
+      "aws_wafv2_web_acl_association",
+      "aws_lb"
+    ],
+    "core_missing": [],
+    "features": {
+      "AWS managed rule groups": false,
+      "WAF logging configuration": false,
+      "default action is block": false,
+      "rate-based rule present": true,
+      "ALB SG allows only HTTPS": true
+    }
+  },
+  "n_loc": 100,
+  "n_resources": 9,
+  "raw_finding_counts": {
+    "tfsec": 0,
+    "checkov": 0,
+    "merged": 0
+  },
+  "tfsec_findings": [],
+  "checkov_findings": [],
+  "merged_findings": []
+}
