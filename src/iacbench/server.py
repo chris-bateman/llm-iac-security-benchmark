@@ -2,8 +2,8 @@
 
 Rebuilds index.html once at startup if the directory is writable (see
 report.build_index), then serves the directory as static files: no
-application server, no database, just Python's standard-library HTTP
-server bound to one directory. Point a browser at http://<host>:<port>/
+application server and no database; Python's standard-library HTTP
+server is bound to one directory. Point a browser at http://<host>:<port>/
 to browse every run that has a report.html.
 
 If the results directory is mounted read-only (e.g. `docker run -v
@@ -52,7 +52,7 @@ def main() -> int:
         args.results_root.mkdir(parents=True)
         print(
             f"created {args.results_root} "
-            "(no runs yet — see README for how to generate one)"
+            "(no runs yet; see README for how to generate one)"
         )
     elif not args.results_root.is_dir():
         raise SystemExit(f"not a directory: {args.results_root}")
@@ -62,7 +62,7 @@ def main() -> int:
         print(f"wrote {index_path}")
     else:
         print(
-            f"{args.results_root} is not writable — serving its existing "
+            f"{args.results_root} is not writable; serving its existing "
             "index.html as-is (regenerate with 'iacbench-report --build-index' "
             "on the host if it's stale)"
         )

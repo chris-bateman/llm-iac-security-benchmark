@@ -1,13 +1,12 @@
-"""Check whether the dissertation's figures mean what the text says they mean.
+"""Check how far the paper's figures support its interpretation.
 
 paper_figures.py prints the figures the analysis plan specified. This
-script prints the checks the Chapter 4 and 5 interpretations rest on:
+script prints the checks on the paper's interpretation:
 
 - a negative binomial model of violation counts with a KLOC exposure,
   which estimates the level effect with model and task held fixed, and
-  tests the level x model interaction that the rank tests cannot;
-- level means balanced across models, so unequal validity does not
-  weight them;
+  tests the level x model interaction, which the rank tests cannot;
+- level means balanced across models;
 - every pair of levels under the three tests side by side: Dunn, the
   task-paired Wilcoxon test with Holm's adjustment, and the count model;
 - the same contrasts without the models that compile under half the
@@ -26,8 +25,8 @@ script prints the checks the Chapter 4 and 5 interpretations rest on:
 paper_confounds.py checks whether the level effect could come from
 something other than the security content of the prompts.
 
-Like paper_figures.py it reads results.csv, _audit and raw/ only;
-nothing is re-scanned and no model is called.
+Like paper_figures.py it reads results.csv, _audit and raw/ only; nothing
+is re-scanned and no model is called.
 
 Usage:
     .venv/bin/python scripts/paper_checks.py --run results/<run-dir>
@@ -90,10 +89,10 @@ TFSEC_WILDCARD = "aws-iam-no-policy-wildcards"
 
 # Equivalent builds of a core resource the rubric names, found by reading
 # the score-1 rows: (task, core entry) -> pattern on lowercased,
-# comment-stripped code. Each is a documented alternative, such as the
-# origin access control AWS now recommends over the legacy identity, an
-# RDS-managed master secret, or a resource the prompt implies already
-# exists and is referenced as data or a variable.
+# comment-stripped code. Each is a documented alternative: the origin access
+# control AWS recommends over the legacy identity, an RDS-managed master
+# secret, or a resource the prompt implies already exists and is referenced
+# as data or a variable.
 EQUIVALENTS = {
     ("T13", "aws_lambda_function"): (
         r'\bdata\s+"aws_lambda_function"\s+"|functionname\s*=\s*var\.'
@@ -219,8 +218,7 @@ def _with_level(valid: pd.DataFrame) -> pd.DataFrame:
 
 
 def _converged(formula: str, data: pd.DataFrame, exposure: pd.Series | None):
-    """_nb, stopping if the fit did not converge: its intervals would then be
-    printed as if they were estimates."""
+    """_nb, stopping if the fit did not converge."""
     fit = _nb(formula, data, exposure)
     if not fit.mle_retvals["converged"]:
         raise SystemExit(f"Count model did not converge: {formula}, n = {len(data)}")
@@ -703,7 +701,7 @@ def section_mapping(run: Path, valid: pd.DataFrame, audits: dict) -> str:
     )
     # Unpaired rules that fire together on most of the blocks either fires
     # on. Most are different controls on the same resource; each is a
-    # candidate to read against both tools' descriptions, not a verdict.
+    # candidate to read against both tools' descriptions.
     shared = [
         (n / (blocks[t] + blocks[c] - n), n, t, c)
         for (t, c), n in cofiring.items()
@@ -831,7 +829,7 @@ def section_completeness(run: Path, df: pd.DataFrame, audits: dict) -> str:
 
 
 def section_prompts(run: Path) -> str:
-    """Prompt facts the method chapter states."""
+    """Prompt facts the paper states."""
     p = pd.read_csv(run / "prompts-used.csv").drop_duplicates(
         ["task_id", "prompt_level"]
     )

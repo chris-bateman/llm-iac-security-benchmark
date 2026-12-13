@@ -1,14 +1,14 @@
 """Factorial matrix runner: N models x P prompt levels x M tasks.
 
 Emits a flat results.csv (schema in CSV_COLUMNS below), plus the raw
-per-run .tf files and the prompts CSV subset actually used.
+per-run .tf files and the subset of the prompts CSV that was used.
 
 Two providers are supported, selected with --provider:
     ollama      local models via a running Ollama server (default;
                 needs no API key, good for development and pilots)
     openrouter  hosted models via OpenRouter's chat completions API
-                (needs OPENROUTER_API_KEY; use for the closed + open-
-                weight model matrix a real study needs)
+                (needs OPENROUTER_API_KEY; used for the closed and
+                open-weight model matrix)
 
 Tasks and prompts are read from a CSV with columns:
     task_id, task_name, task_complexity, cloud_provider,
@@ -16,9 +16,9 @@ Tasks and prompts are read from a CSV with columns:
 See --tasks-csv / README for the format; point it at your own task set.
 
 Completeness scoring needs an expectation registry in the shape defined
-by completeness.py -- pass one with --rubrics-module, a file path
-(rubrics/task_rubrics.py), to a module exposing TASK_EXPECTATIONS. Omit it
-to skip completeness scoring (rated as 1 for every syntax-valid run).
+by completeness.py. Pass --rubrics-module with the path of a file exposing
+TASK_EXPECTATIONS (rubrics/task_rubrics.py). Without it completeness
+scoring is skipped and every syntax-valid run is rated 1.
 
 Run via the installed console script, or directly with the venv:
     iacbench --provider ollama --model qwen2.5-coder:7b \\
@@ -54,13 +54,11 @@ from iacbench.runlock import OutputDirectoryLocked, RunLock
 # src/iacbench/runner.py -> repo root is two levels up.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 # The canonical prompt set is the tracked copy at the repo root; docs/ is
-# gitignored wholesale, so a copy under it is incidental. Defaulting here
-# rather than to docs/prompts kept two divergeable sources of truth for
-# the matrix a run collects (#52).
+# gitignored (#52).
 DEFAULT_TASKS_CSV = REPO_ROOT / "tasks_and_prompts.csv"
 RESULTS_ROOT = REPO_ROOT / "results"
-# Persistent terraform provider cache, reused across runs and machines-local
-# only (never committed). See scanners.set_plugin_cache_dir.
+# Persistent terraform provider cache, reused across runs. Local to the
+# machine and never committed. See scanners.set_plugin_cache_dir.
 DEFAULT_PLUGIN_CACHE_DIR = Path.home() / ".cache" / "iacbench" / "terraform-plugins"
 
 
@@ -70,12 +68,11 @@ def default_run_dir() -> Path:
 
 
 # Marks a row whose run raised inside the harness, so the generated code
-# was never assessed. Deliberately outside scanners.VALIDATE_FAILURE_CATEGORIES
-# (which classify defects in the generated code) so the two can't be
-# conflated when the failure_category distribution is tabulated.
+# was never assessed. Kept outside scanners.VALIDATE_FAILURE_CATEGORIES,
+# which classify defects in the generated code.
 HARNESS_FAILURE_CATEGORY = "harness.error"
 
-# 22 columns in this exact order with these exact names.
+# 22 columns, in this order.
 CSV_COLUMNS = [
     "run_id",
     "model",
@@ -122,7 +119,7 @@ def process_run(
 
     print(
         f"\n[{run_id}] task={row['task_id']} level={row['prompt_level']} "
-        f"({row['task_complexity']}) — generating…",
+        f"({row['task_complexity']}): generating…",
         flush=True,
     )
 
@@ -136,22 +133,15 @@ def process_run(
     if gen_error:
         print(f"  ! {provider} error: {gen_error}", flush=True)
         # A generation failure yields an empty response, which scans as
-        # syntax_valid=false with zero violations -- indistinguishable
-        # from a secure configuration, exactly as an unreachable registry
-        # is (issue #54).
+        # syntax_valid=false with zero violations (issue #54).
         #
-        # Every retryable shape has already been retried with backoff by
-        # the time this is reached, so reaching here at all means the fault
-        # outlasted the attempt budget. That leaves nothing worth falling
-        # through for: a rate limit that survives four backed-off attempts
-        # is a sustained capacity problem, not a blip, and the row it would
-        # write is precisely the artefact -- a provider's throttling
-        # recorded as though the model had produced secure code.
-        # Stop instead, and let the run resume once the provider recovers.
+        # Retryable faults have already been retried with backoff, so the
+        # fault outlasted the attempt budget. The run stops here and can be
+        # resumed once the provider recovers.
         attempts = gen.get("attempts")
         detail = f" after {attempts} attempts" if attempts else ""
         raise SystemExit(
-            f"error: aborting at {run_id} -- {provider} generation "
+            f"error: aborting at {run_id}: {provider} generation "
             f"failed{detail} ({gen_error}). Rows collected from here would "
             "record syntax_valid=false with zero violations, which is "
             "indistinguishable from a secure result. Resolve, then "
@@ -187,20 +177,17 @@ def process_run(
         json.dumps(audit, indent=2), encoding="utf-8"
     )
 
-    # The registry can go down *after* preflight passed. Every affected row
-    # records syntax_valid=false with zero violations, which reads as a more
-    # secure configuration rather than as an error (issue #54), so a silent
-    # outage biases whichever cells it lands on. Re-probe to tell a genuine
-    # outage apart from a one-off blip, and abort the run if it is real:
-    # a partial matrix can be resumed, a quietly-corrupted one cannot be
-    # distinguished from a real result after the fact.
+    # The registry can go down after preflight passed. Every affected row
+    # records syntax_valid=false with zero violations (issue #54). Re-probe
+    # to tell an outage from a one-off failure, and abort the run if it is
+    # an outage. A partial matrix can be resumed.
     env_errors = [e for e in scan["scan_errors"] if e.startswith("environment:")]
     if env_errors:
         print(f"  ! environment fault: {'; '.join(env_errors)}", flush=True)
         still_down = environment.registry_reachable()
         if still_down:
             raise SystemExit(
-                f"error: aborting at {run_id} -- registry.terraform.io is "
+                f"error: aborting at {run_id}: registry.terraform.io is "
                 f"unreachable ({still_down}). Rows collected from here would "
                 "record syntax_valid=false with zero violations, which is "
                 "indistinguishable from a secure result. Re-run to resume."
@@ -248,28 +235,20 @@ def check_required_tools() -> list[str]:
 def preflight(skip: bool, provider: str = "ollama") -> None:
     """Abort before generating if the environment cannot produce valid results.
 
-    Three failures are checked, all of which are silent at run time and
-    all of which corrupt the dataset rather than stopping it.
+    Three failures are checked. None of them stops a run by itself.
 
     A missing scanner: the per-run scan records an entry in scan_errors
-    and continues with the other tool's findings, so a whole matrix can
-    complete with a plausible-looking results.csv that was only ever
-    scanned by one of the two tools. Since the deduplicated union of two
-    scanners is the primary measure, that quietly changes what the
-    numbers mean -- and it is only discoverable after the generation cost
-    has been paid.
+    and continues with the other tool's findings, so a matrix can complete
+    with every configuration scanned by only one of the two tools. The
+    deduplicated union of the two is the primary measure.
 
     An unreachable provider registry: `terraform init` resolves the
     provider constraint over the network even when the plugin is cached,
     so every configuration records syntax_valid=false with zero
-    violations (issue #54). Zero violations reads as a *more secure*
-    configuration, so the fault is not neutral with respect to the
-    independent variable -- it manufactures apparent security. Fail
-    loudly up front instead of discovering it 400 configurations later.
+    violations (issue #54).
 
-    A missing API key: every generation call returns empty, which
-    scans identically to an unreachable registry -- syntax_valid=false
-    with zero violations, across the whole matrix.
+    A missing API key: every generation call returns empty, which scans
+    the same way as an unreachable registry.
     """
     problems: list[str] = []
 
@@ -277,7 +256,7 @@ def preflight(skip: bool, provider: str = "ollama") -> None:
     if missing:
         problems.append(
             f"missing required tool(s) on PATH: {', '.join(missing)}. "
-            "Findings would be incomplete and silently so."
+            "Findings would be incomplete."
         )
 
     registry_error = environment.registry_reachable()
@@ -285,17 +264,15 @@ def preflight(skip: bool, provider: str = "ollama") -> None:
         problems.append(
             f"cannot reach registry.terraform.io ({registry_error}). "
             "Every configuration would record syntax_valid=false with zero "
-            "violations, which reads as a result rather than an error."
+            "violations, which looks like a result."
         )
 
-    # Same failure shape, different cause: with no key every generation
-    # returns empty, and the matrix completes full of zero-violation rows.
+    # With no key every generation returns empty.
     if provider == "openrouter" and not os.environ.get("OPENROUTER_API_KEY"):
         problems.append(
             "OPENROUTER_API_KEY is not set (checked the environment and "
             ".env). Every configuration would record syntax_valid=false "
-            "with zero violations, which reads as a result rather than "
-            "an error."
+            "with zero violations, which looks like a result."
         )
 
     if not problems:
@@ -333,10 +310,9 @@ def load_rows(
 ) -> list[dict[str, str]]:
     """Load and order rows: (task in selection order, or CSV order) x prompt level.
 
-    Prompt levels are read from the CSV in first-appearance order rather than
-    hardcoded, so a task set carrying an extra level (e.g. the L4
-    length-matched control) is not silently dropped from a --tasks-filtered
-    run. The runner treats level labels as opaque throughout.
+    Prompt levels are read from the CSV in first-appearance order, so a task
+    set with an extra level (e.g. the L4 length-matched control) is kept in
+    a --tasks-filtered run. Level labels are opaque to the runner.
     """
     with tasks_csv.open() as f:
         all_rows = list(csv.DictReader(f))
@@ -367,7 +343,7 @@ def _print_dry_run(
 ) -> None:
     """Print the runs a non-dry-run invocation would execute, and exit."""
     print(
-        f"\nDry-run — would execute the following {len(rows)} runs "
+        f"\nDry run: would execute the following {len(rows)} runs "
         f"(provider={provider}, run_id_offset={run_id_offset}, append={append}):"
     )
     for i, r in enumerate(rows, start=1):
@@ -377,7 +353,7 @@ def _print_dry_run(
         print(f"  {rid}  {r['task_id']} {level} {complexity:7s} {name}")
     if expectations:
         print("\nPer-task expectation summaries:")
-        no_rubric = "(no rubric registered — completeness will fall through to default)"
+        no_rubric = "(no rubric registered; completeness falls back to the default)"
         for tid in sorted({r["task_id"] for r in rows}):
             summ = expectation_summary(expectations, tid)
             print(f"  {tid}: {summ or no_rubric}")
@@ -410,11 +386,9 @@ def _write_prompts_used(
 def _degraded_csv_row(run_id: str, model: str, row: dict[str, str]) -> dict[str, Any]:
     """A zero-violation CSV row for a run that raised before process_run returned.
 
-    failure_category is HARNESS_FAILURE_CATEGORY rather than any member of
-    scanners.VALIDATE_FAILURE_CATEGORIES: those all describe a defect in
-    the *generated code*, whereas this row means the pipeline itself
-    raised and the code was never assessed. Filing it under "syntax"
-    would overstate the model's failure rate.
+    failure_category is HARNESS_FAILURE_CATEGORY. The members of
+    scanners.VALIDATE_FAILURE_CATEGORIES describe defects in the generated
+    code, and here the code was never assessed.
     """
     return {
         "run_id": run_id,
@@ -451,13 +425,12 @@ def _execute_in_slot(
 ) -> dict[str, Any]:
     """Bind this thread to a cache slot, then run the job.
 
-    Slot is derived from the dispatch index rather than the thread id, so
-    the same fixed set of directories is reused on every invocation.
+    The slot is the dispatch index, so the same fixed set of directories is
+    reused on every invocation.
     """
     if abort.is_set():
         # An abort already fired in another worker. Every job was submitted
-        # upfront, so a queued one would otherwise still run: raising here
-        # is what makes the abort stop the sweep rather than merely mark it.
+        # upfront, so queued jobs would otherwise still run.
         raise SystemExit("aborted by an earlier generation failure")
     scanners.claim_cache_slot(idx)
     return execute(run_id, row)
@@ -473,18 +446,15 @@ def _run_concurrent(
 ) -> None:
     """Execute *planned* runs concurrently, preserving input row order.
 
-    Each result is slotted back into its planned index, so results.csv is
-    byte-identical to a serial run regardless of completion order. Only
-    the contiguous finished prefix is flushed, so an interrupted sweep
-    leaves a short file rather than one with holes in it.
+    Each result is stored at its planned index, so results.csv is
+    byte-identical to a serial run. Only the contiguous finished prefix is
+    flushed, so an interrupted sweep leaves a file without gaps.
     """
     completed: dict[str, dict[str, Any]] = {}
     results_rows.extend({} for _ in planned)
-    # Set when a worker aborts. Without it the executor's shutdown drains
-    # every already-submitted job, so an abort at r63 of 80 would still run
-    # r64-r80 -- spending tokens on a provider that has just been found
-    # unable to serve the run, and writing more of the very rows the abort
-    # exists to prevent.
+    # Set when a worker aborts. The executor's shutdown otherwise runs every
+    # already-submitted job, so an abort at r63 of 80 would still run
+    # r64-r80.
     abort = threading.Event()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
@@ -500,20 +470,15 @@ def _run_concurrent(
                 completed[run_id] = future.result()
             except SystemExit:
                 # Stop dispatching, then collect what is already in flight
-                # before re-raising. as_completed can hand back the aborting
+                # before re-raising. as_completed can return the aborting
                 # job before its earlier siblings, so flushing immediately
-                # would discard rows that had in fact succeeded -- and a
-                # queued-but-unstarted future must be cancelled, not waited
-                # on, or the abort stops nothing.
+                # would discard rows that succeeded. Queued futures are
+                # cancelled.
                 abort.set()
                 for pending in futures:
                     pending.cancel()
-                # Wait for the jobs still executing, rather than sampling
-                # done() once: at the moment an abort is handled the workers
-                # that started alongside it are still mid-flight, and
-                # discarding them would throw away rows that succeeded. The
-                # wait is bounded because cancel() has already stopped
-                # anything that had not begun.
+                # Wait for the jobs still executing. The wait is bounded
+                # because cancel() has stopped anything that had not begun.
                 for other, (other_idx, other_id) in futures.items():
                     if other is future or other.cancelled():
                         continue
@@ -528,8 +493,8 @@ def _run_concurrent(
                     if rid not in completed:
                         break
                     done += 1
-                # An aborted sweep leaves a short, hole-free file that
-                # --append can resume from, never a file with gaps.
+                # An aborted sweep leaves a short file without gaps, which
+                # --append can resume from.
                 flush_rows(results_rows[: base_row_count + done])
                 raise
             results_rows[base_row_count + idx] = completed[run_id]
@@ -556,15 +521,12 @@ def run_matrix(
     """Run the (selected_tasks x prompt levels) matrix.
 
     Args:
-        append: if True, do NOT clobber existing results.csv /
-            prompts-used.csv / raw / _audit; instead append new rows
-            to the existing artefacts, with run_ids continuing on from
-            however many rows already exist. Existing run_ids are
-            preserved untouched.
+        append: if True, existing results.csv, prompts-used.csv, raw and
+            _audit are kept and new rows are appended, with run_ids
+            continuing from the number of rows already present.
         workers: number of runs to generate concurrently. run_ids and
-            results.csv row order are bound to input order before
-            dispatch, so this changes only execution order, never what
-            is measured. 1 keeps the fully serial path.
+            results.csv row order are fixed to input order before
+            dispatch. 1 runs serially.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     raw_dir = output_dir / "raw"
@@ -589,14 +551,11 @@ def run_matrix(
         _print_dry_run(rows, provider, run_id_offset, append, expectations)
         return
 
-    # Everything below writes into output_dir, so hold the directory for
-    # the rest of the run. --append takes the same lock: appending to a
-    # directory another process is writing is the corruption this guards.
+    # Everything below writes into output_dir, so the directory is locked
+    # for the rest of the run. --append takes the same lock.
     with RunLock(output_dir):
-        # Recorded inside the lock and before any generation: the scanner
-        # rule sets and the code revision are what make a violation count
-        # interpretable, and a run that fails midway should still say
-        # which toolchain produced the rows it did write.
+        # Recorded inside the lock and before any generation, so a run that
+        # fails midway still records the scanner rule sets and code revision.
         provenance.write(
             output_dir,
             provenance.collect(REPO_ROOT, provider=provider, model=model),
@@ -646,9 +605,7 @@ def _run_matrix_locked(
 
     flush_csv()  # write header even if zero rows yet
 
-    # run_id is bound to the row's position here, before any dispatch, so
-    # concurrency changes only the order runs execute in -- never which
-    # run_id, raw/rNN.tf or prompt a row gets.
+    # run_id is bound to the row's position before any dispatch.
     planned = [
         (f"r{i + run_id_offset:02d}", row) for i, row in enumerate(rows, start=1)
     ]
@@ -667,7 +624,7 @@ def _run_matrix_locked(
                 expectations,
             )
         except Exception as exc:  # pylint: disable=broad-exception-caught
-            # Never let one run kill the whole sweep: write a degraded row.
+            # One failed run writes a degraded row and the sweep continues.
             print(f"  !! exception in {run_id}: {exc}", flush=True)
             return _degraded_csv_row(run_id, model, row)
 
@@ -705,9 +662,9 @@ def configure_plugin_cache(cache_dir: Path | None, workers: int) -> None:
     HashiCorp documents the plugin cache as "not guaranteed to be
     concurrency safe ... behavior in environments with multiple
     `terraform init` calls is undefined", so with workers > 1 each thread
-    gets its own cache directory rather than sharing one. Each is warmed
-    serially here, up front: a cold cache raced by N workers would have
-    them all download the provider simultaneously into the same tree.
+    gets its own cache directory. Each is warmed serially up front, since
+    N workers on a cold cache would all download the provider into the
+    same tree.
     """
     if cache_dir is None or str(cache_dir) == "":
         scanners.set_plugin_cache_dir(None)
@@ -787,8 +744,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--append",
         action="store_true",
-        help="Append to existing results.csv / prompts-used.csv rather than "
-        "overwriting, continuing run_ids on from however many rows already exist.",
+        help="Append to the existing results.csv and prompts-used.csv, "
+        "continuing run_ids from the rows already there.",
     )
     p.add_argument(
         "--workers",

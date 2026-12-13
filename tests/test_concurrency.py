@@ -1,16 +1,15 @@
 """Regression tests for concurrent generation preserving measurement order.
 
-Concurrency is a speed optimisation that must not change what is
-measured. These cover the two ways it could: rows landing in
-completion order rather than input order, and an interrupted sweep
-leaving holes in results.csv.
+Concurrency must not change what is measured. The tests cover rows
+landing in completion order instead of input order, and an interrupted
+sweep leaving holes in results.csv.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_concurrency.py
 
-Exits 0 on success, 1 on any failure. Uses a stub executor rather than
-real provider calls, so nothing here touches the network.
+Exits 0 on success, 1 on any failure. Uses a stub executor, so nothing
+touches the network.
 """
 
 from __future__ import annotations
@@ -37,8 +36,7 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures = 0
     total = 0
 
-    # Deliberately jittered durations so completion order differs from
-    # input order -- the whole point of the ordering guarantee.
+    # Jittered durations make completion order differ from input order.
     def jittery(run_id: str, row: dict[str, str]) -> dict[str, Any]:
         time.sleep(random.uniform(0.001, 0.05))
         return {"run_id": run_id, "task_id": row["task_id"]}
@@ -62,15 +60,15 @@ def main() -> int:  # pylint: disable=too-many-statements
         print(f"  got: {[r.get('run_id') for r in rows]}")
     failures += 0 if ok else 1
 
-    # Each row must keep its own task: a row landing under another row's
-    # run_id would silently mislabel every downstream statistic.
+    # Each row must keep its own task: a row under another row's run_id
+    # would mislabel every downstream statistic.
     total += 1
     ok = all(r["task_id"] == f"T{i:02d}" for i, r in enumerate(rows, start=1))
     print(f"[{'PASS' if ok else 'FAIL'}] each run_id keeps its own task payload")
     failures += 0 if ok else 1
 
     # Every intermediate flush must be a prefix with no gaps, so killing a
-    # run mid-sweep truncates results.csv rather than holing it.
+    # run mid-sweep leaves a truncated results.csv.
     total += 1
     ok = True
     for written in flushes:
@@ -84,7 +82,7 @@ def main() -> int:  # pylint: disable=too-many-statements
     print(f"[{'PASS' if ok else 'FAIL'}] every partial flush is a gapless prefix")
     failures += 0 if ok else 1
 
-    # The final flush must hold every row exactly once.
+    # The final flush must hold every row once.
     total += 1
     ok = len(flushes[-1]) == len(planned) and len(
         {r["run_id"] for r in flushes[-1]}
@@ -114,15 +112,12 @@ def main() -> int:  # pylint: disable=too-many-statements
     failures += 0 if ok else 1
 
     # No two live threads may share a terraform plugin cache slot. The
-    # cache is not concurrency safe, and sharing one produced "cached
-    # package ... does not match any of the checksums recorded in the
-    # dependency lock file" -- recorded as syntax_valid=false with zero
-    # violations, i.e. a valid config silently scored as unscannable.
-    #
-    # The previous implementation derived the slot from the dispatch
-    # index (idx % slots). With more rows than workers that is not
-    # sufficient: indices mapping to the same slot run on different
-    # threads at different times, and nothing stopped two overlapping.
+    # cache is not concurrency safe: sharing one gives "cached package ...
+    # does not match any of the checksums recorded in the dependency lock
+    # file", which is recorded as syntax_valid=false with zero violations.
+    # A slot derived from the dispatch index (idx % slots) is not enough:
+    # with more rows than workers, indices that map to the same slot run on
+    # different threads and can overlap.
     total += 1
     with tempfile.TemporaryDirectory() as tmpdir:
         scanners.set_plugin_cache_slots(Path(tmpdir), 6)
@@ -155,13 +150,9 @@ def main() -> int:  # pylint: disable=too-many-statements
         print(f"  {len(collisions)} collisions, e.g. {collisions[:3]}")
     failures += 0 if ok else 1
 
-    # An abort must stop the sweep, not merely mark it. Every job is
-    # submitted upfront, and the executor's shutdown drains what it has
-    # already queued -- so without explicit cancellation an abort at job 3
-    # of 40 still runs the remaining 37. Observed in a live run: a stalled
-    # generation aborted at r63 and r64-r80 generated anyway, spending
-    # tokens on a provider just found unable to serve the run and writing
-    # more of the zero-violation rows the abort exists to prevent.
+    # An abort must stop the sweep. Every job is submitted upfront and the
+    # executor's shutdown drains what it has queued, so without explicit
+    # cancellation an abort at job 3 of 40 still runs the other 37.
     total += 1
     planned3 = [(f"r{i:02d}", {"task_id": f"T{i:02d}"}) for i in range(1, 41)]
     ran: list[str] = []
@@ -171,7 +162,7 @@ def main() -> int:  # pylint: disable=too-many-statements
         with ran_guard:
             ran.append(run_id)
         if run_id == "r03":
-            raise SystemExit(f"error: aborting at {run_id} -- generation failed")
+            raise SystemExit(f"error: aborting at {run_id}: generation failed")
         time.sleep(0.01)
         return {"run_id": run_id}
 
@@ -190,11 +181,11 @@ def main() -> int:  # pylint: disable=too-many-statements
     except SystemExit:
         raised = True
 
-    # Not an exact count: jobs already in flight when the abort fires do
-    # finish. What matters is that dispatch stops well short of all 40.
+    # Jobs already in flight when the abort fires finish, so the count is
+    # a bound: dispatch must stop well short of all 40.
     ok = raised and len(ran) < 15
     # r01 and r02 completed before the abort, so the flush must have kept
-    # them -- an aborted sweep has to leave a resumable prefix, not nothing.
+    # them: an aborted sweep leaves a resumable prefix.
     ok = ok and flushed and max(flushed) >= 2
     print(
         f"[{'PASS' if ok else 'FAIL'}] an abort stops dispatch and keeps the "

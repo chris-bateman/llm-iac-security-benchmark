@@ -57,10 +57,10 @@ def build_report_data(output_dir: Path) -> dict[str, Any]:
 
 def render_html(data: dict[str, Any]) -> str:
     """Render report.html.j2 against the analysis data returned by build_report_data."""
-    # autoescape=True (not select_autoescape) because select_autoescape
-    # sniffs the *template filename* extension, and our templates end in
-    # .j2, not .html -- it would silently disable escaping for CSV-derived
-    # fields (model, task_description, run_directory, ...) rendered below.
+    # autoescape=True because select_autoescape checks the template
+    # filename extension and these templates end in .j2, which would
+    # disable escaping for CSV-derived fields (model, task_description,
+    # run_directory, ...).
     env = Environment(loader=PackageLoader("iacbench"), autoescape=True)
     template = env.get_template("report.html.j2")
     means = [
@@ -80,7 +80,7 @@ def write_report(output_dir: Path, *, make_pdf: bool = True) -> dict[str, Path]:
         make_pdf: Also render report.pdf via WeasyPrint, if installed.
 
     Returns:
-        Dict mapping "json"/"html"/"pdf" to the paths actually written.
+        Dict mapping "json"/"html"/"pdf" to the paths written.
     """
     data = build_report_data(output_dir)
 
@@ -101,7 +101,7 @@ def write_report(output_dir: Path, *, make_pdf: bool = True) -> dict[str, Path]:
             from weasyprint import HTML  # optional "pdf" extra
         except ImportError:
             print(
-                "weasyprint not installed — skipping report.pdf "
+                "weasyprint not installed; skipping report.pdf "
                 "(install with: pip install -e '.[pdf]')",
                 file=sys.stderr,
             )

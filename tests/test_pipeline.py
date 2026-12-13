@@ -1,13 +1,12 @@
-"""Regression tests for pipeline.py (shared scan-and-audit pipeline).
+"""Tests for pipeline.py (shared scan-and-audit pipeline).
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_pipeline.py
 
-Exits 0 on success, 1 on any failure. Scanner-dependent cases (those that
-need a real `terraform`/tfsec/checkov on PATH) are skipped rather than
-failed when the tool isn't available, matching how test_extract.py and
-test_analysis.py avoid depending on that tooling.
+Exits 0 on success, 1 on any failure. Cases that need a real
+`terraform`/tfsec/checkov on PATH are skipped when the tool is not
+available.
 """
 
 from __future__ import annotations
@@ -65,8 +64,7 @@ def main() -> int:
         print(f"  got: {scan!r}")
     failures += 0 if ok else 1
 
-    # Case 2: prose with no HCL keywords also yields an unscanned result,
-    # distinct from case 1 only in how "no code" was reached.
+    # Case 2: prose with no HCL keywords also yields an unscanned result.
     total += 1
     scan = scan_and_audit("I can't help with that.", "T01", {})
     ok = scan["code"] is None and scan["syntax_valid"] is False
@@ -98,9 +96,9 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # Case 3a: the generation block (stop reason and token usage) is kept
-    # when given. A response cut off at the token limit parses as
-    # truncated Terraform, and only done_reason tells that apart from a
-    # model that stopped of its own accord.
+    # when given. A response cut off at the token limit parses as truncated
+    # Terraform; done_reason tells it apart from a model that stopped on its
+    # own.
     total += 1
     generation = {
         "done_reason": "length",
@@ -122,10 +120,9 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # Case 3b: the audit record retains the full pre-merge, per-tool
-    # findings with severity, not just counts (issue #28). Without these,
-    # findings cannot be weighted by seriousness at analysis time and a
-    # revised dedup mapping cannot be evaluated against collected data.
-    # Uses a synthetic scan so the case runs without tfsec/Checkov present.
+    # findings with severity (issue #28), so findings can be weighted by
+    # severity and a revised dedup mapping can be applied to collected data.
+    # Uses a synthetic scan, so tfsec/Checkov are not needed.
     total += 1
     synthetic = dict(scan)
     synthetic["tfsec_findings"] = [
@@ -174,8 +171,8 @@ def main() -> int:
         print(f"  tfsec={tfsec_kept!r}\n  checkov={checkov_kept!r}")
     failures += 0 if ok else 1
 
-    # Case 3c: the retained findings are JSON-serialisable, since they are
-    # written straight to _audit/<run_id>.json.
+    # Case 3c: the retained findings are JSON-serialisable; they are written
+    # to _audit/<run_id>.json.
     total += 1
     try:
         json.dumps(record)
@@ -186,10 +183,9 @@ def main() -> int:
     print(f"[{'PASS' if ok else 'FAIL'}] the audit record is JSON-serialisable")
     failures += 0 if ok else 1
 
-    # Case 3d: a finding missing severity records UNKNOWN rather than
-    # dropping the key -- analysis code can then assume it is always
-    # present. Both scanners already default it, so this guards the
-    # audit layer against a future finding shape that doesn't.
+    # Case 3d: a finding missing severity records UNKNOWN, so the key is
+    # always present. Both scanners already default it; this covers the
+    # audit layer.
     total += 1
     sparse = dict(scan)
     sparse["tfsec_findings"] = [{"rule_id": "x", "source": "tfsec"}]
@@ -206,8 +202,7 @@ def main() -> int:
     # Case 3e: the dedup is given the resource aliases read from the
     # extracted code. tfsec reports the S3 customer-key rule on the
     # encryption-configuration resource and Checkov on the bucket it
-    # configures; only the code links the two. Scanners are stubbed so the
-    # case runs without terraform, tfsec or Checkov.
+    # configures; only the code links the two. Scanners are stubbed.
     total += 1
     sse = "aws_s3_bucket_server_side_encryption_configuration"
     sse_code = (
@@ -256,10 +251,9 @@ def main() -> int:
     failures += 0 if ok else 1
 
     # Case 3f: a revised dedup mapping is applied to collected data from the
-    # per-tool findings the audit record already holds, without re-running
-    # any scanner. Everything the scan measured (validity, size,
-    # completeness, errors) is carried over as recorded; only the merge and
-    # the counts are recomputed.
+    # per-tool findings the audit record holds, without re-running any
+    # scanner. Validity, size, completeness and errors are carried over as
+    # recorded; the merge and the counts are recomputed.
     total += 1
     stored = build_audit_record("r01", "T01", "L1", "m1", scan)
     stored.update(
@@ -311,8 +305,8 @@ def main() -> int:
         print(f"  got: {rescored!r}")
     failures += 0 if ok else 1
 
-    # Case 3g: an invalid stored row stays unscored, whatever findings it
-    # carries, exactly as scan_and_audit treats it.
+    # Case 3g: an invalid stored row stays unscored whatever findings it
+    # carries, as in scan_and_audit.
     total += 1
     rescored_invalid = rescore_stored("", dict(stored, syntax_valid=False))
     ok = (
@@ -324,7 +318,7 @@ def main() -> int:
         print(f"  got: {rescored_invalid['counts']!r}")
     failures += 0 if ok else 1
 
-    # Case 4: build_csv_row shape matches runner.CSV_COLUMNS exactly.
+    # Case 4: build_csv_row keys match runner.CSV_COLUMNS.
     total += 1
     row = build_csv_row(
         "r01",
@@ -344,9 +338,8 @@ def main() -> int:
         print(f"  got keys: {sorted(row.keys())!r}")
     failures += 0 if ok else 1
 
-    # Case 5: a syntax-valid resource with real findings, only if terraform
-    # and checkov are on PATH (tfsec is optional; checkov alone is enough
-    # to exercise the merged/counts path end-to-end).
+    # Case 5: a syntax-valid resource with findings, run only if terraform
+    # and checkov are on PATH (tfsec is optional).
     total += 1
     if shutil.which("terraform") and shutil.which("checkov"):
         scan = scan_and_audit(HCL_WITH_FINDINGS, "T01", {})
@@ -361,10 +354,9 @@ def main() -> int:
         print("[SKIP] valid HCL with real findings (terraform/checkov not on PATH)")
         total -= 1
 
-    # A degraded row (written when a run raises inside the harness) must
-    # populate every CSV_COLUMNS key. csv.DictWriter silently writes ""
-    # for absent keys, so a missing column is invisible in the output --
-    # it has to be asserted on the dict itself.
+    # A degraded row (written when a run raises inside the harness)
+    # populates every CSV_COLUMNS key. csv.DictWriter writes "" for absent
+    # keys, so the check is on the dict itself.
     total += 1
     degraded = _degraded_csv_row(
         "r01",
@@ -386,9 +378,8 @@ def main() -> int:
         print(f"  unexpected: {sorted(set(degraded) - set(CSV_COLUMNS))}")
     failures += 0 if ok else 1
 
-    # A harness crash means the generated code was never assessed, so it
-    # must not be filed under a category that describes a defect in that
-    # code -- otherwise it inflates the model's apparent failure rate.
+    # A harness crash means the generated code was never assessed, so its
+    # category is not one that describes a defect in that code.
     total += 1
     ok = (
         degraded["failure_category"] == HARNESS_FAILURE_CATEGORY

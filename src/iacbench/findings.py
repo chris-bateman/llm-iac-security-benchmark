@@ -5,9 +5,9 @@ assigned to one of five security control categories (public network
 ingress, encryption at rest or in transit, IAM permissiveness, public
 storage exposure, secret handling).
 
-The category set and dedup rules are deliberately generic to Terraform
-security concepts, not tied to any specific task set. See the project
-README for how to point the runner at your own tasks/prompts CSV.
+The category set and dedup rules cover general Terraform security
+concepts. See the project README for how to point the runner at your own
+tasks/prompts CSV.
 """
 
 from __future__ import annotations
@@ -26,15 +26,13 @@ CATEGORIES = ("ingress", "encryption", "iam", "storage", "secrets")
 # Each category is a list of regexes searched case-insensitively in the
 # haystack "<rule_id> <description>". Categories are tried in order and
 # the first match wins, so ordering matters where a rule touches more
-# than one concept (e.g. a Secrets Manager CMK rule is encryption, not
-# secrets). Rule IDs are anchored with \b so that CKV_AWS_24 cannot match
-# CKV_AWS_240.
+# than one concept (e.g. a Secrets Manager CMK rule is encryption). Rule
+# IDs are anchored with \b so that CKV_AWS_24 cannot match CKV_AWS_240.
 #
-# "ingress" and "storage" are explicit rule lists rather than keywords:
-# keyword matching filed Firehose encryption (CKV_AWS_240) under SSH and
-# WAF WebACL, API Gateway and NACL rules under storage ("acl", "public
-# access"). The other three keep keyword recall, with the exclusions
-# below for rules the keywords misfile.
+# "ingress" and "storage" are explicit rule lists because keywords filed
+# Firehose encryption (CKV_AWS_240) under SSH and WAF WebACL, API Gateway
+# and NACL rules under storage ("acl", "public access"). The other three
+# use keywords, with the exclusions below for rules the keywords misfile.
 #
 # Coverage draws on the security-smell literature (Rahman et al., 2021,
 # 2023). Anything not matched is left uncategorised (category=None) and
@@ -119,19 +117,19 @@ _CATEGORY_PATTERNS: list[tuple[str, list[str]]] = [
 # Rules a category's keywords would otherwise claim wrongly. An excluded
 # rule falls through to the later categories.
 _CATEGORY_EXCLUSIONS = {
-    # "KMS key Policy is defined" is a key-policy (access) control, not
-    # encryption; it falls through to iam via "policy".
+    # "KMS key Policy is defined" is a key-policy (access) control; it
+    # falls through to iam via "policy".
     "encryption": {"CKV2_AWS_64"},
     # CloudFront response-headers policy: a browser security-headers
-    # control, not IAM.
+    # control.
     "iam": {"CKV2_AWS_32"},
 }
 
 
 # Rule families whose category is fixed by the rule ID alone. tfsec's
 # IAM rules quote the offending action in the description, and a KMS
-# action ("kms:Decrypt") would otherwise match the encryption keywords,
-# which are tried first.
+# action ("kms:Decrypt") would match the encryption keywords, which are
+# tried first.
 _RULE_FAMILIES: tuple[tuple[str, str], ...] = (("aws-iam-", "iam"),)
 
 
@@ -159,14 +157,13 @@ def categorise(finding: dict[str, Any]) -> str | None:
 # Rule-concept normalisation: pairs of (tfsec_rule_id_or_prefix,
 # checkov_rule_id) that refer to the same underlying security concept.
 # When a tfsec and a checkov finding share a normalised resource address
-# AND a normalised concept, they collapse to a single counted finding.
+# and a normalised concept, they collapse to a single counted finding.
 #
-# Concepts intentionally err on the side of *not* merging: only pairs
-# defensible on the rule docs go in here. Anything else falls back to
-# the raw rule_id, so unrelated rules never merge.
-# IMPORTANT: All patterns below are matched against the FULL rule_id
-# using re.fullmatch. Use explicit alternation, not substrings, to avoid
-# e.g. CKV_AWS_3 silently matching CKV_AWS_355.
+# Only pairs defensible on the rule docs go in here. Any other rule falls
+# back to its raw rule_id and never merges.
+# All patterns below are matched against the full rule_id with
+# re.fullmatch. Use explicit alternation: a substring pattern for
+# CKV_AWS_3 would also match CKV_AWS_355.
 _CONCEPT_PAIRS: list[tuple[str, str, str]] = [
     # (concept_name, tfsec_pattern, checkov_pattern)
     (
@@ -193,8 +190,7 @@ _CONCEPT_PAIRS: list[tuple[str, str, str]] = [
         r"CKV2_AWS_6",
     ),
     # One concept per SG / NACL: tfsec reports public ingress once per
-    # resource, Checkov once per port, so all of them describe the same
-    # open resource.
+    # resource and Checkov once per port.
     (
         "ec2.sg_public_ingress",
         r"aws-(?:ec2|vpc)-no-public-ingress-sgr",
@@ -220,15 +216,13 @@ _CONCEPT_PAIRS: list[tuple[str, str, str]] = [
     ("rds.encryption_at_rest", r"aws-rds-encrypt-instance-storage-data", r"CKV_AWS_16"),
     ("rds.public_access", r"aws-rds-no-public-db-access", r"CKV_AWS_17"),
     ("rds.backup_retention", r"aws-rds-specify-backup-retention", r"CKV_AWS_133"),
-    # Added in Pass 5 (26 Sep 2026). The pairs above were written from the
-    # rule docs and missed controls that both tools report. These were found
-    # by listing every tfsec/Checkov rule pair that fired on the same
-    # resource in the run of record, then keeping a pair only when each
-    # tool's own description (Checkov 3.3.8 --list, tfsec v1.28.14 output)
-    # names the same setting. Cross-checked against the tfsec-Checkov
-    # mapping in Verdet et al. (2025); four pairs came from there
-    # (nacl_all_ports, performance_insights_cmk, ecr.kms_cmk,
-    # elb.tls_policy). Three of their pairings are deliberately not used:
+    # Added in Pass 5 (26 Sep 2026). Found by listing every tfsec/Checkov
+    # rule pair that fired on the same resource in the run of record, and
+    # keeping a pair only when each tool's description (Checkov 3.3.8
+    # --list, tfsec v1.28.14 output) names the same setting. Cross-checked
+    # against the tfsec-Checkov mapping in Verdet et al. (2025); four pairs
+    # came from there (nacl_all_ports, performance_insights_cmk,
+    # ecr.kms_cmk, elb.tls_policy). Three of their pairings are not used:
     # aws-elb-http-not-used with CKV_AWS_131 (that check is header
     # dropping), the Secrets Manager CMK rule with CKV_AWS_337 (SSM
     # parameters) and the API Gateway method rule with CKV2_AWS_51 (stage
@@ -282,9 +276,9 @@ _CONCEPT_PAIRS: list[tuple[str, str, str]] = [
         r"aws-eks-enable-control-plane-logging",
         r"CKV_AWS_37",
     ),
-    # Found by the mapping audit in scripts/paper_checks.py (27 Sep 2026):
-    # the two fired together on one repository only, the Pass 5 listing did
-    # not surface them, and Verdet et al. (2025) do not list the tfsec rule.
+    # Found by the mapping audit in scripts/paper_checks.py (27 Sep 2026).
+    # The two fired together on one repository only, so the Pass 5 listing
+    # missed them, and Verdet et al. (2025) do not list the tfsec rule.
     ("ecr.immutable_tags", r"aws-ecr-enforce-immutable-repository", r"CKV_AWS_51"),
 ]
 
@@ -316,8 +310,7 @@ def _normalise_resource(resource: str) -> str:
 def _normalise_concept(rule_id: str) -> str:
     """Map a tfsec or checkov rule ID to a stable concept string.
 
-    Falls back to ``<source>:<rule_id>`` when no concept pair matches,
-    so unrelated rules never collide.
+    Falls back to ``raw:<rule_id>`` when no concept pair matches.
     """
     rid = (rule_id or "").strip()
     if not rid:
@@ -386,11 +379,11 @@ def dedupe_findings(
     When two findings collide, the tfsec one is kept (encountered first)
     and the duplicate is annotated on it under ``also_from``.
 
-    Each tool's findings are sorted first. Neither scanner emits them in a
-    stable order (tfsec reports one finding per offending statement, and
-    Checkov's graph checks vary run to run), so without the sort the
-    representative kept for a collision -- and therefore its description
-    and category -- could change between scans of identical code.
+    Each tool's findings are sorted first, because neither scanner emits
+    them in a stable order (tfsec reports one finding per offending
+    statement; Checkov's graph checks vary run to run). This fixes the
+    representative kept for a collision, and so its description and
+    category, across scans of identical code.
     """
     out: list[dict[str, Any]] = []
     seen: dict[tuple[str, str], int] = {}

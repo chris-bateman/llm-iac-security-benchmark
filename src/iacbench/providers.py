@@ -42,10 +42,9 @@ def call_ollama_deterministic(
 
     start = time.monotonic()
     try:
-        # The ollama python client takes options as a dict. temperature/seed/top_p
-        # are honoured by Ollama's runtime; at temperature=0 with a fixed seed,
-        # output is near-deterministic but not strictly guaranteed (floating-point
-        # accumulation and thread scheduling on GPU paths can still diverge).
+        # At temperature=0 with a fixed seed, output is near-deterministic but
+        # not guaranteed (floating-point accumulation and thread scheduling on
+        # GPU paths can still diverge).
         client = ollama.Client(timeout=timeout_s)
         resp = client.chat(
             model=model,
@@ -83,14 +82,12 @@ def _urlopen_with_deadline(
 ) -> dict[str, Any]:
     """POST *req* under a true wall-clock deadline, returning parsed JSON.
 
-    urlopen's own ``timeout`` bounds each individual socket operation, not
-    the request as a whole: every byte received resets it, so a response
-    that trickles indefinitely never trips it. OpenRouter makes that the
-    normal case -- it emits SSE comments such as ``: OPENROUTER PROCESSING``
-    specifically to keep connections alive during slow generation
-    (https://openrouter.ai/docs/api-reference/streaming) -- which is
-    exactly the hang this timeout is meant to catch. Run the call on a
-    worker thread and abandon it once the budget is spent.
+    urlopen's ``timeout`` applies to each socket operation and every byte
+    received resets it, so a response that trickles indefinitely never trips
+    it. OpenRouter emits SSE comments such as ``: OPENROUTER PROCESSING`` to
+    keep connections alive during slow generation
+    (https://openrouter.ai/docs/api-reference/streaming). The call runs on
+    a worker thread that is abandoned once the budget is spent.
     """
     result: dict[str, Any] = {}
     failure: list[BaseException] = []
@@ -102,8 +99,8 @@ def _urlopen_with_deadline(
         except BaseException as exc:  # pylint: disable=broad-exception-caught
             failure.append(exc)
 
-    # daemon=True: if the deadline fires we return without joining, and a
-    # lingering socket read must never keep the interpreter alive.
+    # daemon=True: after the deadline the thread is not joined, and a
+    # lingering socket read must not keep the interpreter alive.
     worker = threading.Thread(target=_fetch, daemon=True)
     worker.start()
     worker.join(timeout_s)
@@ -133,15 +130,12 @@ def _call_openrouter_once(
     "meta-llama/llama-3.3-70b-instruct". Requires OPENROUTER_API_KEY in
     the environment.
 
-    Determinism note (per OpenRouter's API docs): seed makes inferencing
-    sample deterministically where the underlying provider supports it,
-    but "determinism is not guaranteed for some models" -- record model
-    + collection date alongside results rather than relying on exact
-    reproducibility.
+    Per OpenRouter's API docs, seed makes sampling deterministic where the
+    underlying provider supports it, but "determinism is not guaranteed for
+    some models". Record the model and collection date with the results.
 
     A failed attempt returns ``http_status``, ``retry_after`` and
-    ``error_body`` alongside ``error`` so the caller can decide whether to
-    retry without re-parsing the message text. Retry policy lives in
+    ``error_body`` alongside ``error``. Retry policy lives in
     backoff.py, which wraps this function under the public name
     call_openrouter_deterministic.
     """
@@ -160,13 +154,9 @@ def _call_openrouter_once(
         "top_p": top_p,
         "seed": seed,
     }
-    # No "tools" key and no "plugins" key, deliberately. Both server-side
-    # tools (including web search) and client-executed function calling
-    # are opt-in on OpenRouter: a request that omits them reaches the
-    # model with no retrieval and no tool access, so every response is
-    # parametric knowledge alone. That is the condition the design
-    # assumes -- what the model knows about IaC security, not what it can
-    # look up mid-task -- so the omission is load-bearing, not incidental.
+    # No "tools" or "plugins" key. Server-side tools (including web search)
+    # and function calling are opt-in on OpenRouter, so the model has no
+    # retrieval or tool access and answers from its own knowledge.
     if routing:
         request_body["provider"] = routing
     body = json.dumps(request_body).encode("utf-8")
@@ -189,11 +179,9 @@ def _call_openrouter_once(
         content = ""
         if choices:
             content = (choices[0].get("message") or {}).get("content", "") or ""
-        # One slug can be served by several upstream providers at
-        # differing quantisation (llama-4-scout: fp8 on DeepInfra, bf16 on
-        # Novita) and context length. Routing is therefore a confound that
-        # moves with neither the model nor the prompt factor, so record
-        # what actually served each call rather than inferring it.
+        # One slug can be served by several upstream providers at differing
+        # quantisation (llama-4-scout: fp8 on DeepInfra, bf16 on Novita) and
+        # context length. Record which one served each call.
         return {
             "raw_response": content,
             "duration_seconds": duration,
@@ -211,8 +199,8 @@ def _call_openrouter_once(
             body = json.loads(detail)
         except (json.JSONDecodeError, ValueError):
             body = None
-        # Retry-After is read here because the exception carries the
-        # headers and nothing downstream sees them.
+        # Retry-After is read here because only the exception carries the
+        # headers.
         return {
             "raw_response": "",
             "duration_seconds": duration,
@@ -224,11 +212,8 @@ def _call_openrouter_once(
             "error_body": body,
         }
     except DeadlineExceeded as exc:
-        # Flagged retryable by type rather than by message text: a stalled
-        # generation is the provider failing to deliver, and its wording
-        # ("no response after 300s") contains none of the words a
-        # transport-fault pattern would look for. Classifying it on the
-        # exception type is what keeps the two from drifting apart.
+        # Flagged retryable by exception type: the message ("no response
+        # after 300s") matches none of the transport-fault patterns.
         duration = time.monotonic() - start
         return {
             "raw_response": "",

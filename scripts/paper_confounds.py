@@ -2,19 +2,18 @@
 the security content of the prompts.
 
 paper_figures.py prints the figures the analysis plan specified and
-paper_checks.py the checks their interpretation rests on. This script
-prints the checks on what else differs between levels:
+paper_checks.py the checks on their interpretation. This script prints the
+checks on what else differs between levels:
 
 - the elaboration contrast without T19 as well as the four tasks
-  paper_checks.py leaves out, since T19's L4 prompt also asks for less;
+  paper_checks.py leaves out (T19's L4 prompt also asks for less);
 - the density contrasts without the eight tasks whose L3 prompt asks for
   less than L1;
 - the density contrasts within each model and task, so that unequal
-  validity cannot change which configurations are compared, and
+  validity does not change which configurations are compared, and
   Friedman tests;
 - every configuration, valid or not, ranked within its model and task
-  with a failed validation last, so that a level is not credited for
-  the configurations it failed to produce;
+  with a failed validation last;
 - the encryption findings by kind (customer-managed key, transport, at
   rest), and how many fall on data the service encrypts by default;
 - the load-balancer front end: the plain-HTTP rule cluster and the
@@ -23,8 +22,8 @@ prints the checks on what else differs between levels:
 - what the tfsec wildcard rule flags, and the IAM tests without the
   findings that show no wildcard.
 
-Like paper_figures.py it reads results.csv, _audit and raw/ only;
-nothing is re-scanned and no model is called.
+Like paper_figures.py it reads results.csv, _audit and raw/ only; nothing
+is re-scanned and no model is called.
 
 Usage:
     .venv/bin/python scripts/paper_confounds.py --run results/<run-dir>
@@ -134,7 +133,8 @@ EKS_SECRETS_RULE = "aws-eks-encrypt-secrets"
 ALB_HTTP_TRIPLE = {"aws-elb-http-not-used", "CKV_AWS_103", "CKV2_AWS_20"}
 ALB_TARGET_HTTP = "CKV_AWS_378"
 ALB_NOT_PUBLIC = "aws-elb-alb-not-public"
-# A load balancer's own security group or rule, not a group that admits traffic from it
+# A load balancer's own security group or rule. A group that admits traffic
+# from it does not match.
 _LB_NAME = re.compile(r"a?lb", re.IGNORECASE)
 
 
@@ -201,8 +201,8 @@ def section_l3_drift(valid: pd.DataFrame) -> str:
 
 
 def section_matched(valid: pd.DataFrame) -> str:
-    """Density compared within each model and task, so that unequal syntax
-    validity cannot change which configurations a contrast compares."""
+    """Density compared within each model and task, so unequal syntax
+    validity does not change which configurations a contrast compares."""
     out = ["## Validity-matched contrasts (model × task pairs)"]
     wide = valid.pivot_table(
         index=["model", "task_id"], columns="prompt_level", values="violations_per_kloc"

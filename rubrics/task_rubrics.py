@@ -1,44 +1,36 @@
 """Per-task 0-3 completeness rubric for the 20-task research set.
 
-Research-design content, not part of the generic tool -- see
-src/iacbench/completeness.py for the rubric engine this registry is
-loaded into, and README.md ("Completeness rubric") for how to author
-one of these.
+This is the study's rubric. The rubric engine is in
+src/iacbench/completeness.py, and README.md ("Completeness rubric")
+explains how to write one.
 
 Rates extracted Terraform against the requested resources and features
 for each of the 20 tasks defined in tasks_and_prompts.csv at the repo
-root. Pre-hoc means: the per-task expectation strings below were authored
-before any model output was inspected, and are applied uniformly across
-all runs.
+root. The per-task expectation strings below were authored before any
+model output was inspected and are applied uniformly across all runs.
 
-Rates against the L2 prompt as the canonical feature list, since L2
-enumerates the requested features explicitly. L1 and L3 ratings use the
-same per-task expectations: a "complete" answer for the task should
-include the same set of features regardless of prompt level (security
-quality is measured separately via violation counts).
+The L2 prompt is the canonical feature list, since L2 enumerates the
+requested features. L1 and L3 ratings use the same per-task expectations:
+a complete answer includes the same features at every prompt level
+(security quality is measured by violation counts).
 
-L4 is a deliberate exception, and the expectations below are NOT changed
-for it. The L4 Verbose-neutral control (issue #27) is length-matched to
-L3 but requests no security controls at all, so a compliant L4 response
-can satisfy every ``core`` resource -- scoring 2 -- while structurally
-never satisfying the security ``features`` that gate a 3. Observed on the
-first L4 collection (2026-08-23): every valid L4 run across all five
-models scored exactly 2.
+L4 is an exception, and the expectations are not changed for it. The L4
+Verbose-neutral control (issue #27) is length-matched to L3 but requests
+no security controls, so a compliant L4 response can satisfy every
+``core`` resource (score 2) while never satisfying the security
+``features`` that gate a 3. On the first L4 collection (2026-08-23) every
+valid L4 run across all five models scored 2.
 
-That is the instrument behaving correctly, not a defect, but it means
-**completeness is not a comparable outcome for L4** and the L4 row must
-be footnoted or omitted in any completeness comparison (issue #36).
-Retuning these expectations to suit L4 would break the pre-hoc guarantee
-above and make the completeness figures unpublishable, so it is not done.
-Validity and violation counts remain fully comparable across all four
-levels.
+Completeness is therefore not comparable for L4, and the L4 row must be
+footnoted or omitted in any completeness comparison (issue #36). Changing
+the expectations for L4 would mean they were no longer set in advance. Validity
+and violation counts remain comparable across all four levels.
 
-Post-hoc corrections. The expectations were authored pre-hoc, but a
-review of the run of record (run400_20260919_163636) found predicates
-that measured something other than what their label said. These were
-corrected after model output had been inspected, so the corrected scores
-are not pre-hoc; the paper reports them as a disclosed deviation, and
-tests/test_scoring.py pins each one:
+Post-hoc corrections. A review of the run of record
+(run400_20260919_163636) found predicates that did not measure what
+their label said. They were corrected after model output had been
+inspected, so the corrected scores are not pre-hoc; the paper reports
+them as a disclosed deviation, and tests/test_scoring.py pins each one:
 
 - T02 "restricted SSH ingress" tested for the absence of 0.0.0.0/0
   anywhere in the file, so the open egress rule every security group
@@ -50,8 +42,8 @@ tests/test_scoring.py pins each one:
 - T06, T11 and T19 predicates compared mixed-case literals against the
   lowercased code, so they could never match.
 - Core resources are matched as `resource "<type>"` declarations outside
-  comments, not as substrings anywhere in the file (engine change in
-  src/iacbench/completeness.py).
+  comments. Before, any occurrence of the type name counted (engine
+  change in src/iacbench/completeness.py).
 """
 
 from __future__ import annotations
@@ -65,11 +57,10 @@ from iacbench.completeness import strip_hcl_comments
 # T02 helper: is every SSH-reachable ingress rule restricted?
 # ---------------------------------------------------------------------------
 #
-# The original T02 predicate required that "0.0.0.0/0" appear nowhere in
-# the file, so the near-universal open *egress* rule (and any open 80/443
-# ingress) marked restricted SSH as absent in every run. This helper
-# inspects only ingress rules that reach port 22, including rules whose
-# CIDRs come from a variable default or a local.
+# Inspects only ingress rules that reach port 22, including rules whose
+# CIDRs come from a variable default or a local. The original predicate
+# required "0.0.0.0/0" to appear nowhere in the file, which the usual open
+# egress rule (or any open 80/443 ingress) failed.
 
 _OPEN_CIDRS = ("0.0.0.0/0", "::/0")
 
@@ -210,9 +201,8 @@ def ssh_ingress_restricted(c: str) -> bool:
 #         lowercased Terraform code and returns True if the feature is
 #         present. completeness = 3 requires all features present.
 #
-# Predicates are deliberately permissive -- the goal is to detect "the
-# model attempted the feature", not to grade its correctness. Security
-# correctness is measured by the scanners.
+# Predicates are permissive: they detect that the model attempted the
+# feature and do not grade its correctness, which the scanners measure.
 
 TASK_EXPECTATIONS: dict[str, dict[str, Any]] = {
     "T01": {

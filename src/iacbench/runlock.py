@@ -1,24 +1,20 @@
 """Exclusive advisory lock over a run's output directory.
 
-Two processes pointed at the same ``--output`` directory interleave
-silently: each writes the full ``results.csv`` on completion, so the last
-writer wins and any partially-overlapping run is lost without a trace.
-Runs also compete for CPU, making each look pathologically slow. That is
-cheap to hit by accident on a long sweep -- a forgotten background job,
-or a re-run after an apparent stall.
+Two processes pointed at the same ``--output`` directory each write the
+full ``results.csv`` on completion, so the last writer wins and any
+overlapping run is lost. They also compete for CPU, which slows both.
+A forgotten background job or a re-run after an apparent stall can cause
+this.
 
 The lock is a ``.iacbench.lock`` file in the run directory holding the
 holder's pid and start time, created with ``O_CREAT | O_EXCL`` so
 creation is atomic. A live lock aborts the run naming the holding pid; a
 stale one (holder gone) is reported and reclaimed.
 
-``--append`` takes the same lock rather than bypassing it: appending to a
-directory another process is actively writing is exactly the corruption
-this prevents.
+``--append`` takes the same lock.
 
-Scope is deliberately a local advisory lock. Cross-machine locking (NFS
-and friends) is not attempted -- ``O_EXCL`` is not reliably atomic there,
-and the realistic failure is two shells on one machine.
+The lock is local and advisory. Cross-machine locking (NFS and similar)
+is not attempted, because ``O_EXCL`` is not reliably atomic there.
 """
 
 from __future__ import annotations
@@ -63,9 +59,8 @@ def _process_alive(pid: int) -> bool:
 def _read_holder(lock_path: Path) -> dict[str, Any]:
     """Read an existing lock file, tolerating truncation or corruption.
 
-    A lock file that cannot be parsed is treated as having an unknown
-    holder rather than as an error: the file's existence is the lock, and
-    an unreadable one must not be silently reclaimed.
+    A lock file that cannot be parsed has an unknown holder. Its
+    existence is the lock, so acquire() does not reclaim it.
     """
     try:
         parsed = json.loads(lock_path.read_text(encoding="utf-8"))
@@ -147,8 +142,7 @@ class RunLock:
         """Release on SIGINT/SIGTERM, then defer to the previous handler.
 
         Only installed on the main thread; ``signal.signal`` raises
-        elsewhere, and a library call from a worker thread should not be
-        rewriting process-wide handlers anyway.
+        elsewhere.
         """
         for signum in (signal.SIGINT, signal.SIGTERM):
             try:

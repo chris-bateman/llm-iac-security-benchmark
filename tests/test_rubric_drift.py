@@ -1,28 +1,24 @@
 """Drift tests tying a rubric registry to its tasks CSV.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_rubric_drift.py
 
 Exits 0 on success, 1 on any failure.
 
-A rubric duplicates data that already exists in its tasks CSV: every
-task's `core` list is a copy of that task's `primary_resources` column.
-The duplication is deliberate -- deriving `core` at runtime would mean
-the grading standard silently changes whenever the CSV is edited, losing
-the pre-hoc guarantee that expectations were authored before any model
-output was inspected. These tests keep the copy honest instead, failing
-loudly on drift.
+A rubric's `core` list for each task is a copy of that task's
+`primary_resources` column in the tasks CSV. The copy is kept so that
+editing the CSV does not change the grading standard, which was fixed
+before any model output was inspected. These tests fail when the two
+drift apart.
 
 Two pairs are checked. The example pair is committed, so it runs
-everywhere including CI and guards the template users are told to copy.
-The research pair is the real 20-task registry. Both of its files are
-committed too; the check is skipped rather than failed if either is
-absent, as in a trimmed copy of the tool.
+everywhere including CI. The research pair is the 20-task registry; the
+check is skipped if either file is absent, as in a trimmed copy of the
+tool.
 
-The `features` half is not derivable from any other artefact and is
-deliberately not checked here: those predicates encode what each prompt
-asked for, which only the rubric records.
+The `features` predicates are not checked: only the rubric records what
+each prompt asked for.
 """
 
 from __future__ import annotations
@@ -35,9 +31,8 @@ from iacbench.runner import load_expectations
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# (label, tasks CSV, rubric module, required). "required" marks a pair
-# whose files are committed, so its absence is a failure rather than a
-# reason to skip.
+# (label, tasks CSV, rubric module, required). A missing file of a
+# required pair is a failure; otherwise the pair is skipped.
 PAIRS = [
     (
         "example",
@@ -60,9 +55,9 @@ def load_primary_resources(
     """Map task_id -> primary_resources, split into a list of resource types.
 
     The CSV has one row per (task, prompt level), so each task_id appears
-    several times with the same primary_resources value. A task whose rows
-    disagree is itself drift, so those task ids are returned alongside the
-    mapping rather than silently taking the last row.
+    several times with the same primary_resources value. Task ids whose
+    rows disagree are returned alongside the mapping; the first row's
+    value is kept in the mapping.
     """
     resources: dict[str, list[str]] = {}
     inconsistent: list[str] = []
@@ -88,8 +83,7 @@ def check_pair(label: str, tasks_csv: Path, rubrics_module: Path) -> tuple[int, 
     expectations = load_expectations(str(rubrics_module))
     primary_resources, inconsistent = load_primary_resources(tasks_csv)
 
-    # Case 1: a task's prompt-level rows must agree on primary_resources,
-    # otherwise there is no single value for the rubric to match against.
+    # Case 1: a task's prompt-level rows agree on primary_resources.
     total += 1
     ok = not inconsistent
     print(
@@ -100,10 +94,8 @@ def check_pair(label: str, tasks_csv: Path, rubrics_module: Path) -> tuple[int, 
         print(f"  task ids with conflicting rows: {inconsistent}")
     failures += 0 if ok else 1
 
-    # Case 2: every task in the CSV has a rubric entry. A task present in
-    # the CSV but missing from TASK_EXPECTATIONS is silently rated 1 by
-    # completeness.py -- never 2 or 3 -- which reads as flat completeness
-    # scores rather than as an error.
+    # Case 2: every task in the CSV has a rubric entry. completeness.py
+    # rates a task missing from TASK_EXPECTATIONS as 1.
     total += 1
     missing = sorted(set(primary_resources) - set(expectations))
     ok = not missing
@@ -115,7 +107,7 @@ def check_pair(label: str, tasks_csv: Path, rubrics_module: Path) -> tuple[int, 
         print(f"  missing from the rubric: {missing}")
     failures += 0 if ok else 1
 
-    # Case 3: no rubric entry refers to a task the CSV doesn't define.
+    # Case 3: no rubric entry refers to a task the CSV does not define.
     total += 1
     extra = sorted(set(expectations) - set(primary_resources))
     ok = not extra
@@ -127,8 +119,7 @@ def check_pair(label: str, tasks_csv: Path, rubrics_module: Path) -> tuple[int, 
         print(f"  not defined in the CSV: {extra}")
     failures += 0 if ok else 1
 
-    # Case 4: the duplicated data itself -- core must equal
-    # primary_resources for every task defined in both.
+    # Case 4: core equals primary_resources for every task defined in both.
     total += 1
     shared = sorted(set(expectations) & set(primary_resources))
     drifted = [

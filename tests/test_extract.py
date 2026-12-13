@@ -1,8 +1,7 @@
-"""Regression tests for extract_terraform_code.
+"""Tests for extract_terraform_code.
 
-Standalone runnable, no pytest dependency. Requires the `terraform`
-binary on PATH, since extraction now validates candidates against
-`terraform validate` rather than pattern-matching fence shapes (see
+Runs on its own, without pytest. Requires the `terraform` binary on PATH,
+since extraction validates candidates with `terraform validate` (see
 issue #8). Run with:
 
     .venv/bin/python test_extract.py
@@ -10,36 +9,28 @@ issue #8). Run with:
 Exits 0 on success, 1 on any failure.
 
 extract_terraform_code returns a (code, extraction_method,
-validate_result) tuple, where validate_result is the terraform validate
-dict for the chosen candidate when one validated and None otherwise
-(issue #53 -- the pipeline consumes it instead of re-validating the same
-bytes). Cases
-1-8 are the original pattern-matching regression set (per plan §3, plus
-two added after a live OpenRouter smoke test surfaced the .tfvars-fence
-bug -- see README "Known limitations"), re-checked against the new
-validate-and-pick extractor so behaviour is a superset, not a
-regression:
+validate_result) tuple. validate_result is the terraform validate dict
+for the chosen candidate when one validated, and None otherwise (issue
+#53). Cases:
     1. mixed shell + HCL fences -> only HCL returned
-    2. HCL-only fence -> HCL returned (regression check)
-    3. multiple HCL fences -> both concatenated (regression check)
+    2. HCL-only fence -> HCL returned
+    3. multiple HCL fences -> both concatenated
     4. no fences, bare HCL prose -> fallback path returns the HCL
     5. no fences, no HCL keywords -> None, method "none"
-    6. untagged fence only with HCL inside -> fallback recovers it via
-       the raw-text HCL keyword scan (the bare fence is no longer
-       captured by the fenced-block path)
+    6. untagged fence with HCL inside -> fallback recovers it from the raw
+       text
     7. main config + trailing terraform.tfvars fence -> the .tfvars fence
        is dropped, only the root-module HCL is returned
     8. main.tf / variables.tf / outputs.tf split across three fences ->
-       all three are combined (the legitimate multi-fence case case 3
-       covers, re-tested with a realistic module split)
+       all three are combined
+    9. two HCL fences that conflict when concatenated (issue #8)
+    10. the model's own aws_caller_identity data source
+    11. a variables-only fence is not accepted as a standalone config
+    12. a validated extraction returns its validation result (issue #53)
 
-Case 9 is new (issue #8): two HCL-tagged fences that each look like a
-plausible complete config alone but conflict when concatenated (same
-resource declared twice, as opposed to a real main.tf/variables.tf
-split). This is modelled on the failure mode issue #8 describes as the
-first one observed (qwen3-coder-30b, pre-fix smoke test) -- the original
-raw response wasn't captured, so this reproduces the *shape* of that
-failure synthetically rather than replaying real captured text.
+Case 9 declares the same resource in two fences. It is a synthetic
+reconstruction of the first failure issue #8 describes (qwen3-coder-30b);
+the original response was not captured.
 """
 
 from __future__ import annotations
@@ -146,8 +137,8 @@ case(
     lambda result: result == (None, "none", None),
 )
 
-# Case 6: untagged fence only with HCL inside; body should be recovered
-# via the bare-HCL fallback (resource keyword detection), not via fences.
+# Case 6: untagged fence with HCL inside; the body is recovered by the
+# bare-HCL fallback (resource keyword detection).
 case(
     "untagged fence with HCL inside: fallback recovers from raw text",
     """```
@@ -159,15 +150,14 @@ resource "aws_s3_bucket" "x" {
         result[0] is not None
         and 'resource "aws_s3_bucket" "x"' in result[0]
         # The fallback captures from the first HCL keyword onward, so the
-        # closing ``` may be present at the end. We don't require it
-        # absent; what matters is that the HCL was recovered.
+        # closing ``` may remain at the end; the check allows it.
     ),
 )
 
 
 # Case 7: main config + a trailing terraform.tfvars example fence, both
-# tagged ```hcl -- reproduces the shape returned live by OpenAI, Gemini,
-# and Claude models via OpenRouter (2026-08-01 smoke test).
+# tagged ```hcl, as returned by OpenAI, Gemini and Claude models via
+# OpenRouter.
 case(
     "main config + terraform.tfvars fence: tfvars fence dropped",
     """```hcl
@@ -194,8 +184,8 @@ aws_region  = "us-east-1"
     ),
 )
 
-# Case 8: a legitimate module split (main.tf / variables.tf / outputs.tf)
-# across three separate ```hcl fences -- must still be combined in full.
+# Case 8: a module split (main.tf / variables.tf / outputs.tf) across three
+# ```hcl fences is combined in full.
 case(
     "main.tf / variables.tf / outputs.tf split is combined in full",
     """```hcl
@@ -226,10 +216,9 @@ output "bucket_arn" {
 )
 
 # Case 9 (issue #8): two HCL-tagged fences that each look like a complete
-# root module alone, but declare the same resource twice -- concatenating
-# them (the old behaviour) produces a duplicate-resource error. The
-# validate-and-pick extractor should fall back to the single fence that
-# validates alone rather than the combined (broken) candidate.
+# root module but declare the same resource, so concatenating them gives a
+# duplicate-resource error. The extractor falls back to the single fence
+# that validates alone.
 case(
     "conflicting complementary fences: falls back to the fence that validates alone",
     """Here's the bucket configuration:
@@ -274,15 +263,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
 
 
 # Case 10: the model declares `data "aws_caller_identity" "current"` itself
-# (routine when building account-scoped ARNs for IAM/KMS policies, which is
-# exactly what the security-explicit prompt levels ask for). The scratch
-# workspace injects the same data source, and Terraform requires resource
-# names to be unique per type per module, so init fails for the whole
-# module. Observed live on 2026-08-01 (openai/gpt-5.3-codex, T01/L2): the
-# combined candidate was rejected and the extractor fell back to a fence
-# holding only variable blocks, so a complete 246-line config was scored as
-# missing its core resource. The template must skip any data block the
-# generated code already declares.
+# (common when building account-scoped ARNs for IAM/KMS policies). The
+# scratch workspace injects the same data source, and Terraform requires
+# names to be unique per type per module, so the template must skip any
+# data block the generated code already declares. Otherwise init fails and
+# the extractor falls back to a fence holding only variable blocks.
 case(
     "model's own aws_caller_identity doesn't collide with the injected one",
     """```hcl
@@ -323,13 +308,10 @@ variable "aws_region" {
 )
 
 
-# Case 11: the main config is genuinely broken (a real model error), and the
-# only other fence holds variables alone. A variables-only fence validates
-# cleanly by itself but provisions nothing, so accepting it as the extracted
-# config yields syntax_valid=true with zero violations -- a config that
-# declares no infrastructure scored as a perfectly secure one. Observed live
-# (openai/gpt-5.3-codex, T15/L2, 2026-08-01). The run must instead be
-# reported as unvalidated, preserving the real failure.
+# Case 11: the main config is broken and the only other fence holds
+# variables alone. A variables-only fence validates but provisions nothing,
+# so accepting it would give syntax_valid=true with zero violations. The
+# run is reported as unvalidated and keeps the real failure.
 case(
     "variables-only fence is not accepted as a standalone config",
     """```hcl
@@ -356,19 +338,16 @@ variable "db_password" {
         result[0] is not None
         and result[1] == "combined_fences_unvalidated"
         and 'resource "aws_db_instance" "main"' in result[0]
-        # An unvalidated path must carry no validation result, so the
-        # pipeline re-validates and records the real failure detail
-        # rather than inheriting a stale pass (issue #53).
+        # An unvalidated path carries no validation result, so the pipeline
+        # re-validates and records the failure detail (issue #53).
         and result[2] is None
     ),
 )
 
 
-# Case 12 (issue #53): a candidate that validates must return the validation
-# result it was selected with, so the pipeline can consume it instead of
-# running an identical second terraform init + validate on the same bytes.
-# The reused dict has to be a genuine passing result -- valid is True -- or
-# the caching change would alter a recorded value.
+# Case 12 (issue #53): a candidate that validates returns the validation
+# result it was selected with, and the pipeline reuses it instead of running
+# a second terraform init + validate. The dict has valid True.
 case(
     "validated extraction returns its validation result for reuse",
     """```hcl

@@ -1,14 +1,13 @@
-"""Regression tests for classify_validate_failure.
+"""Tests for classify_validate_failure.
 
-Standalone runnable, no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_failure_classify.py
 
-Exits 0 on success, 1 on any failure. Cases 1-3, 7 and 9 use real error
-text captured from the 2026-08-01 OpenRouter smoke tests (llama-4-scout,
-gpt-5.3-codex, qwen3-coder-next) run for issue #8; case 5 is real
-Terraform output reproduced locally to confirm exact wording; the rest
-are synthetic to cover categories not observed live.
+Exits 0 on success, 1 on any failure. Cases 1-3, 7 and 9 use error text
+captured from the 2026-08-01 OpenRouter smoke tests (llama-4-scout,
+gpt-5.3-codex, qwen3-coder-next) run for issue #8; case 5 is Terraform
+output reproduced locally; the rest are synthetic.
 """
 
 from __future__ import annotations
@@ -24,10 +23,9 @@ def case(name: str, errors: list[str], expected: str | None):
     CASES.append((name, errors, expected))
 
 
-# Case 1: real capture, llama-4-scout -- duplicate `acl` argument inside
-# one resource block, wrapped in Terraform's generic init-failure prefix.
-# Regression case: the generic "terraform init failed" wrapper text used
-# to shadow this and misclassify it as "runtime".
+# Case 1: real capture, llama-4-scout. Duplicate `acl` argument inside one
+# resource block, wrapped in Terraform's generic init-failure prefix. The
+# wrapper text must not shadow the specific error.
 case(
     "attribute redefined (real capture, wrapped in init-failed prefix)",
     [
@@ -43,7 +41,7 @@ case(
     "schema.argument",
 )
 
-# Case 2: real capture, qwen3-coder-next -- duplicate data source.
+# Case 2: real capture, qwen3-coder-next. Duplicate data source.
 case(
     "duplicate data source (real capture)",
     [
@@ -61,7 +59,7 @@ case(
     "schema.resource",
 )
 
-# Case 3: real capture, qwen3-coder-next -- duplicate resource declaration.
+# Case 3: real capture, qwen3-coder-next. Duplicate resource declaration.
 case(
     "duplicate resource (real capture)",
     [
@@ -79,19 +77,18 @@ case(
     "schema.resource",
 )
 
-# Case 4: synthetic -- unsupported (nonexistent) block type, no init wrapper
-# (as returned directly by `terraform validate`, not `terraform init`).
+# Case 4: synthetic. Unsupported block type, no init wrapper (as returned
+# by `terraform validate`).
 case(
     "unsupported block type (validate-stage, no init wrapper)",
     ["Error: Unsupported block type"],
     "schema.block",
 )
 
-# Case 5: real Terraform output (reproduced locally: a resource referencing
-# an unconfigured provider alias) -- confirms the exact wording Terraform
-# uses for a missing/unavailable provider, not an invented string.
+# Case 5: Terraform output reproduced locally (a resource referencing an
+# unconfigured provider alias): the wording for a missing provider.
 case(
-    "missing required provider is genuinely runtime",
+    "missing required provider is a runtime fault",
     [
         "Error: Missing required provider\n\nThis configuration requires "
         "provider registry.terraform.io/hashicorp/aws, but\nthat provider "
@@ -101,24 +98,14 @@ case(
     "runtime",
 )
 
-# Case 6: empty errors list -- nothing to classify.
+# Case 6: empty errors list.
 case("empty errors list returns None", [], None)
 
 # Case 7 (real capture, qwen3-coder-next, T01/L3): a single failed run
-# reporting 10 distinct errors spanning multiple categories. Regression
-# case: classify_validate_failure used to join all errors into one
-# haystack and return only the first matching category, silently
-# collapsing a multi-category failure down to one label.
-#
-# The trailing entry is "Invalid resource type". It used to take the
-# "syntax" fallback, and this case existed partly to keep that visible:
-# before "Reference to undeclared input variable" moved to schema.variable,
-# both errors classified as "syntax" and deduped into a single entry, which
-# masked the fact that Invalid resource type was never really classified.
-# It now has a dedicated pattern and reads as schema.resource -- an
-# invented resource type is a reference to a schema entry that does not
-# exist, not a grammar violation. The expectation below records that the
-# gap this case was watching is closed.
+# reporting 10 errors across several categories. The result lists each
+# distinct category once, in first-seen order. "Invalid resource type"
+# classifies as schema.resource: an invented resource type refers to a
+# schema entry that does not exist.
 case(
     "multi-category failure reports every distinct category, deduped, in first-seen order",
     [
@@ -144,11 +131,8 @@ case(
 )
 
 # Case 9 (real capture, qwen3-coder-next, T01/L1, results/pilot5_20260801
-# r73): a reference to an input variable the config never declares. Filed
-# under schema.variable rather than the generic "syntax" fallback because
-# it is the same structural defect as "reference to undeclared resource"
-# (case 2/3) -- a reference to something that does not exist -- and the
-# taxonomy already routes that to schema.*.
+# r73): a reference to an input variable the config never declares. It is
+# schema.variable, as for an undeclared resource (cases 2/3).
 case(
     "reference to undeclared input variable is schema.variable, not syntax",
     [
@@ -173,8 +157,8 @@ CASES.append(
         ],
         # Surfaces at init, so without a dedicated pattern it falls to the
         # generic "terraform init failed" wrapper and reads as an
-        # environment fault -- when the model simply referenced a directory
-        # it never wrote.
+        # environment fault, although the model referenced a directory it
+        # never wrote.
         "schema.resource",
     )
 )
@@ -189,12 +173,12 @@ CASES.append(
 
 CASES.append(
     (
-        "a genuine init-stage environment fault still reads as runtime",
+        "an init-stage environment fault still reads as runtime",
         [
             "terraform init failed: could not install provider registry.terraform.io/hashicorp/aws"
         ],
-        # The new module patterns sit above the generic wrapper, so this
-        # guards against them shadowing real runtime faults.
+        # The module patterns sit above the generic wrapper; this checks they
+        # do not shadow runtime faults.
         "runtime",
     )
 )

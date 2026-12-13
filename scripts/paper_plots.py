@@ -1,18 +1,17 @@
-"""Draw the dissertation's figures from one run directory.
+"""Draw the paper's figures from one run directory.
 
-Each figure plots values that a table in Chapter 4 also reports, computed
-the same way as in paper_figures.py, and the script prints every plotted
-value so the figure can be checked against its table. It reads results.csv
-only; nothing is re-scanned and no model is called.
+Each figure plots values that a table in the paper also reports, computed
+as in paper_figures.py. The script prints every plotted value. It reads
+results.csv only; nothing is re-scanned and no model is called.
+
+Prints:
+- density by prompt level
+- the level means under three measures, relative to baseline
+- density by prompt level for each model
 
 Usage:
     .venv/bin/python scripts/paper_plots.py --run results/<run-dir> \\
-        --out <dissertation>/figures
-
-Figure 4.1  density by prompt level (Table 4.3)
-Figure 4.2  the level means under three measures, relative to baseline
-            (Table 4.6)
-Figure 4.3  density by prompt level for each model (Table 4.7)
+        --out <dir>
 """
 
 from __future__ import annotations
@@ -40,13 +39,12 @@ LABELS = {
     "L3": "L3\nBusiness-unique",
     "L4": "L4\nVerbose-neutral",
 }
-# The dissertation's text face, so the figures match the page. Falls back to
-# matplotlib's serif if fonts-texgyre is not installed.
+# The paper's text face. Falls back to matplotlib's serif if fonts-texgyre is
+# not installed.
 TERMES = Path("/usr/share/texmf/fonts/opentype/public/tex-gyre")
 # The text block is 150 mm wide (A4 with 35 mm and 25 mm margins).
 WIDTH_IN = 150 / 25.4
-# Okabe-Ito, which stays distinguishable in greyscale when paired with
-# distinct markers.
+# Okabe-Ito, distinguishable in greyscale when paired with distinct markers.
 PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00"]
 MARKERS = ["o", "s", "^", "D", "v"]
 
@@ -81,7 +79,7 @@ def _measures(valid: pd.DataFrame) -> pd.DataFrame:
 
 
 def figure_density(valid: pd.DataFrame, out: Path) -> list[str]:
-    """Figure 4.1: each configuration's density, with the level's median,
+    """Each configuration's density, with the level's median,
     interquartile range and mean."""
     rng = np.random.default_rng(0)
     fig, ax = plt.subplots(figsize=(WIDTH_IN, 3.4))
@@ -122,13 +120,13 @@ def figure_density(valid: pd.DataFrame, out: Path) -> list[str]:
     ax.set_ylabel("Violations per KLOC")
     ax.set_ylim(bottom=0)
     fig.tight_layout()
-    fig.savefig(out / "fig-4-1-density-by-level.pdf")
+    fig.savefig(out / "fig-1-density-by-level.pdf")
     plt.close(fig)
-    return ["Figure 4.1 (density by level):", *lines]
+    return ["Figure 1 (density by level):", *lines]
 
 
 def figure_measures(valid: pd.DataFrame, out: Path) -> list[str]:
-    """Figure 4.2: each level's mean under the three measures, as a
+    """Each level's mean under the three measures, as a
     percentage of the baseline mean."""
     v = _measures(valid)
     series = [
@@ -138,7 +136,7 @@ def figure_measures(valid: pd.DataFrame, out: Path) -> list[str]:
     ]
     fig, ax = plt.subplots(figsize=(WIDTH_IN, 3.0))
     ax.axhline(100, color="0.75", linewidth=0.8, zorder=0)
-    lines = ["Figure 4.2 (mean as % of L1):"]
+    lines = ["Figure 2 (mean as % of L1):"]
     for (col, label, style, marker), colour in zip(series, PALETTE):
         m = v.groupby("prompt_level")[col].mean()
         rel = [100 * m[lv] / m["L1"] for lv in LEVELS]
@@ -159,16 +157,16 @@ def figure_measures(valid: pd.DataFrame, out: Path) -> list[str]:
     ax.set_ylim(0, 115)
     ax.legend(frameon=False, loc="lower left")
     fig.tight_layout()
-    fig.savefig(out / "fig-4-2-three-measures.pdf")
+    fig.savefig(out / "fig-2-three-measures.pdf")
     plt.close(fig)
     return lines
 
 
 def figure_models(valid: pd.DataFrame, out: Path) -> list[str]:
-    """Figure 4.3: mean density by level for each model, with the pooled
+    """Mean density by level for each model, with the pooled
     mean. Models with a cell of fewer than five configurations are dashed."""
     fig, ax = plt.subplots(figsize=(WIDTH_IN, 4.4))
-    lines = ["Figure 4.3 (mean density by model and level):"]
+    lines = ["Figure 3 (mean density by model and level):"]
     for (model, name), colour, marker in zip(MODELS, PALETTE, MARKERS):
         g = valid[valid.model == model].groupby("prompt_level").violations_per_kloc
         m, n = g.mean(), g.size()
@@ -204,7 +202,7 @@ def figure_models(valid: pd.DataFrame, out: Path) -> list[str]:
         bbox_to_anchor=(0.5, -0.2),
     )
     fig.tight_layout()
-    fig.savefig(out / "fig-4-3-density-by-model.pdf")
+    fig.savefig(out / "fig-3-density-by-model.pdf")
     plt.close(fig)
     return lines
 

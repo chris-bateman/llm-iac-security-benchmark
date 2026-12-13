@@ -1,17 +1,15 @@
 """Tests for the mapping audit and classifiers in scripts/paper_checks.py
 and scripts/paper_confounds.py.
 
-Standalone runnable -- no pytest dependency. Run with:
+Runs on its own, without pytest:
 
     .venv/bin/python tests/test_paper_checks.py
 
 Exits 0 on success, 1 on any failure.
 
-The cross-tool pairs were once written from the rule documentation and
-never checked against the rules that fired, so 30 same-control pairs went
-unmerged. The audit diffs the pair table against a run: which concepts
-never joined a cross-tool pair, and why, and which unpaired rules fired
-on the same blocks.
+The audit diffs the cross-tool pair table against a run: which concepts
+never joined a cross-tool pair, and which unpaired rules fired on the same
+blocks.
 """
 
 from __future__ import annotations

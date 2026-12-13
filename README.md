@@ -9,24 +9,23 @@ completeness rubric.
 ## What it measures
 
 Syntax validity: whether the code passes `terraform validate`, reported
-as its own outcome, separate from the security score.
-A configuration that fails to compile has zero violations only because
-nothing could scan it.
+as its own outcome. A configuration that fails to compile has zero
+violations because nothing could scan it.
 
 Security violations: the deduplicated union of tfsec and Checkov
 findings, categorised into five control areas: public network ingress, encryption
-at rest or in transit, IAM permissiveness, public storage exposure, and
+at rest or in transit, IAM permissiveness, public storage exposure and
 secret handling.
 
 Task completeness: a 0–3 score against a per-task expectation rubric you
-supply (see below). It's independent of security quality, so a
+supply (see below). It is independent of security quality: a
 configuration can be fully complete and still carry violations.
 
 ## Prerequisites
 
-The generation/scanning pipeline (`iacbench`, `iacbench-rescan`,
-`iacbench-report`) is supported natively. Install the following on the
-host. Docker is only used for the report viewer (see
+Install the following on the host to run the generation and scanning
+pipeline (`iacbench`, `iacbench-rescan`, `iacbench-report`). Docker is used
+only for the report viewer (see
 [Running the viewer in a container](#running-the-viewer-in-a-container)).
 
 - **Python 3.12+**
@@ -36,16 +35,16 @@ host. Docker is only used for the report viewer (see
 - One of:
   - **Ollama** for `--provider ollama` (local models, [install](https://ollama.com/download))
   - An **OpenRouter API key** for `--provider openrouter` (hosted models, closed or open-weight)
-- **WeasyPrint system libraries**, only if you want `report.pdf` (see
-  [Reports and analysis](#reports-and-analysis)); the HTML report and
+- **WeasyPrint system libraries**, only for `report.pdf` (see
+  [Reports and analysis](#reports-and-analysis)). The HTML report and
   statistical analysis work without them.
 
 ## Quick Start
 
 Python version is pinned via [pyenv](https://github.com/pyenv/pyenv) in
 `.python-version` (currently 3.12, see [Prerequisites](#prerequisites)).
-With pyenv installed, `cd` into the repo and it picks up the pinned
-version automatically; otherwise ensure `python3` resolves to 3.12+.
+With pyenv installed, `cd` into the repo to pick up the pinned version;
+otherwise make sure `python3` resolves to 3.12+.
 
 ```bash
 git clone <this repo>
@@ -80,20 +79,17 @@ iacbench --provider ollama --model qwen2.5-coder:7b \
     --tasks-csv tasks_and_prompts.example.csv --dry-run
 ```
 
-Nothing in `src/iacbench/` reads `.env` itself: `--provider openrouter`
-takes `OPENROUTER_API_KEY` straight from the environment, so the caller
-has to export it. Sourcing `.env` as above keeps the key out of shell
-history, which `export OPENROUTER_API_KEY=sk-...` does not. `.env` and
-`.env.*` are gitignored (`.env.example` excepted). To check a key is
-loaded without printing it, use `[ -n "$OPENROUTER_API_KEY" ] && echo
-"set (${#OPENROUTER_API_KEY} chars)"` rather than `cat`/`echo` on the
-file.
+Nothing in `src/iacbench/` reads `.env`. `--provider openrouter` takes
+`OPENROUTER_API_KEY` from the environment, so export it first. Sourcing
+`.env` as above keeps the key out of shell history. `.env` and `.env.*` are
+gitignored (`.env.example` excepted). To check a key is loaded without
+printing it, use `[ -n "$OPENROUTER_API_KEY" ] && echo
+"set (${#OPENROUTER_API_KEY} chars)"`.
 
-Results are written incrementally to `results.csv` after every run, so an
-interrupted sweep loses nothing already completed. Omit `--output` and it
-defaults to a fresh timestamped directory under `results/` (e.g.
-`results/run_20260801_143000`); every run directory living under `results/`
-is what `iacbench-serve` browses (see
+Results are written to `results.csv` after every run, so an interrupted
+sweep keeps what it completed. Without `--output`, the default is a new
+timestamped directory under `results/` (e.g. `results/run_20260801_143000`).
+`iacbench-serve` browses the run directories under `results/` (see
 [Reports and analysis](#reports-and-analysis)).
 
 ## Tasks CSV format
@@ -113,10 +109,9 @@ is what `iacbench-serve` browses (see
 
 The runner iterates every task in the CSV (or a `--tasks` subset) across
 every prompt level present for that task. The levels are read from the CSV,
-so a set with four (or two) levels works without code changes. Point `--tasks-csv` at your
-own file; [`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv)
-in the repo root shows the expected shape (2 tasks x 4 prompt levels);
-copy it as a starting point.
+so a set with four or two levels works without code changes.
+[`tasks_and_prompts.example.csv`](tasks_and_prompts.example.csv) in the
+repo root shows the expected shape (2 tasks x 4 prompt levels).
 
 ## Completeness rubric
 
@@ -126,8 +121,8 @@ dict mapping `task_id` to `{summary, core, features}`. Pass one with
 `TASK_EXPECTATIONS`. Omit it to skip completeness scoring (every
 syntax-valid run is then rated `1`).
 
-Rubrics are research design, not tool code, so they live in `rubrics/`
-outside the installable package. Two are provided:
+Rubrics live in `rubrics/`, outside the installable package. Two are
+provided:
 
 | File | Purpose |
 | --- | --- |
@@ -144,7 +139,7 @@ iacbench-rescan --rubrics-module rubrics/my_rubrics.py --output results/run1
 Each entry has three keys:
 
 - **`summary`**: one-line description, surfaced in logs and `_audit/`.
-- **`core`**: resource type strings. *All* must appear for a score of
+- **`core`**: resource type strings. All must appear for a score of
   `2` or better.
 - **`features`**: `(label, predicate)` pairs. Each predicate receives
   the **lowercased** Terraform source and returns a bool. All must pass
@@ -154,23 +149,21 @@ Scores are `0` (no parseable Terraform), `1` (parses, core resource
 missing), `2` (core present, features missing), `3` (fully addresses the
 task).
 
-Two rules matter for defensible results:
+Two rules for defensible results:
 
 1. **Author expectations pre-hoc**, before inspecting any model output,
-   and apply them unchanged across every run. Tuning a rubric after
-   seeing results makes the completeness figures unpublishable.
-2. **Keep predicates permissive.** They detect *"the model attempted
-   this feature"*, not whether it did so correctly. Security correctness
-   is measured separately by the scanners.
+   and apply them unchanged across every run.
+2. **Keep predicates permissive.** They detect that the model attempted
+   the feature. The scanners measure security correctness.
 
 A `task_id` present in your `--tasks-csv` but absent from
-`TASK_EXPECTATIONS` is rated `1`, never `2` or `3`. If completeness
-scores look suspiciously flat, check for a task ID mismatch first.
+`TASK_EXPECTATIONS` is rated `1`. If completeness scores are flat, check
+for a task ID mismatch.
 
 ## CLI reference
 
-Every flag is listed by `--help`; this section covers the ones whose
-behaviour isn't obvious from the name.
+`--help` lists every flag. This section covers the ones whose behaviour
+is not obvious from the name.
 
 ```
 iacbench        --provider {ollama,openrouter} --model MODEL --tasks-csv PATH [options]
@@ -182,20 +175,19 @@ iacbench-serve  --results-root PATH [options]
 `iacbench`:
 
 - `--workers N` generates N runs concurrently. `run_id`s and row order are
-  fixed before dispatch, so this changes execution order only, never what
-  is measured. Each worker gets its own terraform plugin cache slot.
+  fixed before dispatch, so only execution order changes. Each worker gets
+  its own terraform plugin cache slot.
 - `--plugin-cache-dir PATH` is a persistent terraform provider cache reused
-  across runs, so `terraform init` stops re-downloading the AWS provider for
+  across runs, so `terraform init` does not re-download the AWS provider for
   every configuration. Pass `""` to disable.
-- `--append` continues `run_id`s on from however many rows already exist
-  and does not overwrite `results.csv`.
+- `--append` continues `run_id`s from the rows that already exist and does
+  not overwrite `results.csv`.
 - `--skip-preflight` runs even if terraform/tfsec/checkov are missing from
   PATH, in which case findings will be incomplete.
 - `--dry-run` lists the planned runs and exits without calling a model.
 
-A serial run spends roughly as long validating and scanning as it does
-waiting on the model, so `--workers` is the main lever on wall-clock time
-for a large matrix:
+A serial run spends about as long validating and scanning as it does
+waiting on the model, so `--workers` is the main lever on wall-clock time:
 
 ```bash
 iacbench --provider openrouter --model openai/gpt-4o \
@@ -205,34 +197,27 @@ iacbench --provider openrouter --model openai/gpt-4o \
 HashiCorp documents the plugin cache as ["not guaranteed to be concurrency
 safe"](https://developer.hashicorp.com/terraform/cli/config/config-file):
 "the provider installer's behavior in environments with multiple `terraform
-init` calls is undefined". Each worker therefore gets its own cache slot,
-warmed serially before any dispatch.
+init` calls is undefined". Each worker gets its own cache slot, warmed
+serially before any dispatch.
 
 Before generating anything, `iacbench` checks that `terraform`, `tfsec`
-and `checkov` are all on PATH and aborts if any is missing. A missing
-scanner is otherwise silent: the run completes, and `results.csv` looks
-normal, but the findings are the output of one tool rather than the
-deduplicated union of two.
+and `checkov` are on PATH and aborts if any is missing. `iacbench-rescan`
+performs the same check. A re-scan overwrites an existing `results.csv`
+in place, so a pass with one scanner would replace correct numbers with
+lower ones. Both accept `--skip-preflight` to proceed anyway.
 
-`iacbench-rescan` performs the same check, and needs it more: a re-scan
-*overwrites* an existing `results.csv` in place, so a one-tool pass replaces
-correct numbers with plausible-looking lower ones. Both accept
-`--skip-preflight` to proceed anyway.
-
-Note that `checkov` installs into the virtualenv (`.venv/bin/checkov`), not
-onto the system PATH, so activate the venv before running either command.
+`checkov` installs into the virtualenv (`.venv/bin/checkov`), so activate
+the venv before running either command.
 
 `iacbench-rescan` re-scans previously collected raw `.tf` files without
-re-querying the model. Useful after a scanner or dedup fix, to avoid
-paying the generation cost again. It is the command used most often
-during analysis: every rubric change means re-scoring the whole dataset.
+calling the model, for example after a scanner, dedup or rubric change.
 
 Each row keeps the model recorded in the existing `results.csv`, so a
 directory built up with `--append` across several models re-scans
-correctly. `--model` only labels rows that have none. `--workers` and
-`--plugin-cache-dir` behave as above; the cache defaults to
-`~/.cache/iacbench/terraform-plugins`, so point it elsewhere when the home
-directory isn't writable, such as inside a container.
+correctly. `--model` labels only rows that have none. `--workers` and
+`--plugin-cache-dir` behave as above. The cache defaults to
+`~/.cache/iacbench/terraform-plugins`; point it elsewhere when the home
+directory is not writable, such as inside a container.
 
 ## Reports and analysis
 
@@ -245,9 +230,9 @@ iacbench-report --output results/run1
 
 - **`report.json`**: descriptive statistics per (model, prompt level) cell,
   plus the full inferential analysis (below), machine-readable.
-- **`report.html`**: a static, self-contained HTML page: bar charts
-  comparing mean violations by model and prompt level, a descriptive summary
-  table, and the statistical analysis with significant results marked.
+- **`report.html`**: a static, self-contained HTML page with bar charts of
+  mean violations by model and prompt level, a descriptive summary table,
+  and the statistical analysis with significant results marked.
 - **`report.pdf`**: the same report rendered to PDF via
   [WeasyPrint](https://doc.courtbouillon.org/weasyprint/) (needs the `pdf`
   extra and its system libraries, see [Prerequisites](#prerequisites); skip
@@ -262,12 +247,11 @@ Thirteen outcome columns are analysed: `violations_total`, the five
 per-category violation counts, `violations_per_kloc`, the five matching
 per-category densities (`violations_ingress_per_kloc` and so on), and
 `task_complete`. Every density is a per-configuration ratio averaged over
-configurations, not pooled violations over pooled LOC: each run is one
-equally-weighted observation, matching the unit the significance tests use.
+configurations. Each run is one observation.
 
-For each outcome, `model` and `prompt_level` are treated as crossed
-factors, with `task_id` entering as an additive **blocking** term, in a
-two-way factorial analysis:
+For each outcome, `model` and `prompt_level` are crossed factors, with
+`task_id` as an additive **blocking** term, in a two-way factorial
+analysis:
 
 1. **Assumption checks per cell**: Shapiro-Wilk for normality, Levene's
    test for homogeneity of variance across cells.
@@ -276,27 +260,24 @@ two-way factorial analysis:
    fitting `outcome ~ C(model) * C(prompt_level) + C(task_id)` and reporting
    partial η² as the effect size for each term (both main effects and the
    interaction). The same tasks are generated under every (model, prompt)
-   condition, so task-to-task variance is a measured nuisance rather than
-   noise; left in the residual it inflates the error term and suppresses the
-   effects the design exists to detect. The block is dropped, and
-   `task_blocked: false` reported, when the data carries fewer than two
-   tasks. An empty (model, prompt_level) cell makes the interaction only
-   partially estimable (`anova_lm` still reports nominal degrees of freedom),
-   so the affected term is marked `estimable: false` and the result
-   carries `rank_deficient` with the offending cells named.
+   condition, so the task term takes task-to-task variance out of the
+   residual. The block is dropped, and `task_blocked: false` reported, when
+   the data has fewer than two tasks. An empty (model, prompt_level) cell
+   makes the interaction only partially estimable (`anova_lm` still reports
+   nominal degrees of freedom), so the affected term is marked
+   `estimable: false` and the result carries `rank_deficient` with the
+   offending cells named.
 3. **Otherwise**: [Kruskal-Wallis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html)
-   run independently per factor (there's no widely-adopted non-parametric
-   two-way interaction test), with ε² as the effect size.
+   run independently per factor (no widely adopted non-parametric two-way
+   interaction test exists), with ε² as the effect size.
 4. **Post-hoc, only where the omnibus test is significant (p < 0.05)**:
    [Tukey's HSD](https://www.statsmodels.org/stable/generated/statsmodels.stats.multicomp.pairwise_tukeyhsd.html)
    after ANOVA, or [Dunn's test](https://scikit-posthocs.readthedocs.io/en/latest/generated/scikit_posthocs.posthoc_dunn.html)
    (Bonferroni-corrected) after Kruskal-Wallis.
 
-Only `syntax_valid == true` rows are analysed for violation outcomes: a
-run that failed to compile has zero violations because nothing could be
-scanned, not because the code was secure. Outcomes with too little data
-(fewer than 2 levels of a factor, n < 4, or zero variance) are reported as
-explicitly skipped rather than silently omitted or errored.
+Only `syntax_valid == true` rows are analysed for violation outcomes.
+Outcomes with too little data (fewer than 2 levels of a factor, n < 4, or
+zero variance) are reported as skipped.
 
 ### Browsing results
 
@@ -309,13 +290,12 @@ iacbench-serve --results-root results --host 0.0.0.0 --port 9000
 ```
 
 `--host` defaults to `127.0.0.1` and `--port` to `8000`. Binding `0.0.0.0`
-exposes the reports to anything that can reach the machine; there is no
-authentication, so keep the default unless you mean to.
+exposes the reports to anything that can reach the machine, and there is no
+authentication.
 
-It rebuilds `index.html` on startup (skipped if the directory isn't
-writable, see Docker below) and otherwise just serves static files; no
-database, no application server. To rebuild the index without starting a
-server (e.g. right after generating a report):
+The server rebuilds `index.html` on startup (skipped if the directory is not
+writable, see Docker below) and otherwise serves static files. To rebuild
+the index without starting a server:
 
 ```bash
 iacbench-report --output results/run1 --build-index
@@ -329,16 +309,14 @@ docker run --rm -p 8000:8000 -v "$(pwd)/results:/results:ro" iacbench-reports
 ```
 
 Generate reports on the host first (`iacbench-report`), then mount the
-results directory read-only into the container: it only serves files, it
-never needs to write into your results tree. If you'd rather generate
-reports inside the container too, drop `:ro` and it will keep the index
-fresh on every restart.
+results directory read-only. To generate reports inside the container too,
+drop `:ro`; the index is then rebuilt on every restart.
 
 ## Model matrix
 
-[`models.json`](models.json) pins the exact model identifiers for an
-OpenRouter collection run, split closed / open-weight, one model per major
-LLM family. Sample shape:
+[`models.json`](models.json) pins the model identifiers for an OpenRouter
+collection run, split closed / open-weight, one model per major LLM
+family. Sample shape:
 
 ```json
 {
@@ -357,17 +335,16 @@ LLM family. Sample shape:
 }
 ```
 
-Hosted models change without notice, so re-check slugs against the
-[OpenRouter models API](https://openrouter.ai/api/v1/models) before reusing
-them for a new collection run.
+Hosted models change without notice. Re-check slugs against the
+[OpenRouter models API](https://openrouter.ai/api/v1/models) before a new
+collection run.
 
 ## Determinism
 
 Every call sends `temperature=0`, `top_p=1` and a fixed `seed`, but the
 providers do not all honour them. OpenRouter routes a request to the model
-even when no provider behind it supports a parameter, and silently ignores
-the parameter instead of rejecting the call, so a request can succeed
-with the setting having had no effect. Checked against
+even when no provider behind it supports a parameter, and ignores the
+parameter without rejecting the call. Checked against
 `supported_parameters` in the models API:
 
 | Model | `seed` | `temperature` | `top_p` |
@@ -378,62 +355,52 @@ with the setting having had no effect. Checked against
 | `openai/gpt-5.3-codex` | yes | **no** | **no** |
 | `anthropic/claude-sonnet-5` | **no** | **no** | **no** |
 
-So `claude-sonnet-5` samples at its own defaults throughout, and
-`gpt-5.3-codex` accepts only the seed. For those two the source of
-divergence between re-runs is the unaccepted parameter, not the
-GPU-scheduling effect below.
+`claude-sonnet-5` samples at its own defaults throughout, and
+`gpt-5.3-codex` accepts only the seed. For those two, divergence between
+re-runs comes from the unaccepted parameters.
 
-Where the parameters *are* honoured this is near-deterministic, not
-strictly guaranteed: floating-point accumulation and thread scheduling on
-GPU inference paths (Ollama) can produce small divergences between
-identical re-runs, and OpenRouter's own documentation notes that
-determinism is not guaranteed for every underlying model.
+Where the parameters are honoured, output is near-deterministic.
+Floating-point accumulation and thread scheduling on GPU inference paths
+(Ollama) can produce small divergences between identical re-runs, and
+OpenRouter's documentation says determinism is not guaranteed for every
+underlying model.
 
 ### Provider pinning
 
 One OpenRouter slug can be served by several providers at different
-quantisations: fp8 on one, bf16 on another. Left to default routing,
-which of them answers varies with neither the model nor the prompt level,
-so it confounds the very effect the matrix is measuring.
+quantisations (fp8 on one, bf16 on another). Under default routing, which
+provider answers is unrelated to the model and the prompt level, which
+adds noise to the comparison between them.
 
-[`routing.py`](src/iacbench/routing.py) pins an explicit provider `order`
-per model and sets `allow_fallbacks: false`. Both are needed:
-`allow_fallbacks` governs only the backup providers, so on its own it
-leaves default load balancing to pick the primary. With both set, a
-provider outage surfaces as an error rather than as a silent substitution
-at a different precision. The two open-weight models pin a quantised
-endpoint tag explicitly (`deepinfra/fp8`, `parasail/bf16`).
+[`routing.py`](src/iacbench/routing.py) pins a provider `order` per model
+and sets `allow_fallbacks: false`. Both are needed: `allow_fallbacks`
+governs only the backup providers, so on its own default load balancing
+picks the primary. With both set, a provider outage surfaces as an error.
+The two open-weight models pin a quantised endpoint tag
+(`deepinfra/fp8`, `parasail/bf16`).
 
-Every row records `served_by`, what actually served that call: a pin
-that quietly stopped holding is otherwise indistinguishable from one
-that held.
+Every row records `served_by`, the provider that served the call.
 
 Re-check `supported_parameters` before a new collection run, and record
-the exact model identifier, the serving provider (`served_by` in
-`results.csv`) and the collection date alongside results rather than
-relying on bit-for-bit reproducibility.
+the model identifier, the serving provider (`served_by` in `results.csv`)
+and the collection date alongside results.
 
 ## Replication package
 
 `tasks_and_prompts.csv` is published with this repository: 80 rows covering
-20 tasks at 4 prompt levels, which is the input a replication most needs and
-the one that cannot be reconstructed from the code. It is released in
-machine-readable form deliberately: a benchmark is only independently
-replicable if its inputs can be fed to a runner without being retyped out of
-a PDF. The completeness rubrics (`rubrics/task_rubrics.py`), the
-cross-scanner deduplication map (`src/iacbench/findings.py`) and the model
-matrix (`models.json`) are likewise tracked.
+20 tasks at 4 prompt levels. It is the input a replication needs, and it
+cannot be reconstructed from the code. The completeness rubrics
+(`rubrics/task_rubrics.py`), the cross-scanner deduplication map
+(`src/iacbench/findings.py`) and the model matrix (`models.json`) are also
+tracked.
 
-**Contamination caveat.** Publishing prompts in plaintext means they may be
-scraped into the training data of later models, so a re-run against a model
-released after September 2026 is not a clean replication of these results.
-It is a different experiment and should be reported as one. Two things
-limit the damage. The benchmark stores no reference solutions: scoring runs
-tfsec and Checkov against whatever code the model emits, so there is no
-answer key to memorise, and a model that has seen a prompt must still
-generate Terraform that a scanner then judges. And the prompts are published
-in the write-up regardless, so withholding the CSV would cost machine-readability
-without meaningfully slowing scraping.
+**Contamination caveat.** The prompts are published in plaintext and may be
+scraped into the training data of later models. A re-run against a model
+released after September 2026 is a different experiment from this one and
+should be reported as such. The benchmark stores no reference solutions:
+scoring runs tfsec and Checkov on the code the model emits, so there is no
+answer key to memorise. The prompts are also published in the paper, so
+withholding the CSV would not slow scraping.
 
 ### Data of the reported run
 
@@ -452,7 +419,7 @@ paper reports. None of them calls a model or runs a scanner.
 | `paper_figures.py` | Every descriptive figure and planned test: validity, violation counts and densities, Kruskal-Wallis and Dunn tests, category breakdowns, completeness. |
 | `paper_checks.py` | The count model with its rate ratios, all six level contrasts under three tests, the same contrasts without the models that compile under half the time, where the identity and access findings sit, and audits of the cross-tool mapping and the completeness rubric. |
 | `paper_confounds.py` | Checks on other explanations of the level effect: prompt wording, validity-matched contrasts, a ranking of all 400 configurations with a failed validation placed last, and breakdowns of the encryption, load-balancer and wildcard findings. |
-| `paper_plots.py`, `paper_plots_journal.py` | The three figures, in the dissertation's style and the journal's. They need the `plots` extra. |
+| `paper_plots.py`, `paper_plots_journal.py` | The three figures, in two styles: `paper_plots.py` with a serif face, `paper_plots_journal.py` at the journal's text width with a sans-serif face. They need the `plots` extra. |
 
 ```bash
 pip install -e ".[plots]"
@@ -463,9 +430,7 @@ python scripts/paper_plots_journal.py --run data/run400_20260919_163636-rescored
 ```
 
 [`data/expected/`](data/expected/) holds the output of the first three, to
-compare against. The run was first reported in a dissertation, and the
-section and table numbers in the scripts' output are the dissertation's. The
-paper numbers them differently.
+compare against.
 
 ## Testing
 
@@ -488,13 +453,11 @@ python tests/test_scoring.py
 python tests/test_paper_checks.py
 ```
 
-Standalone regression tests with no pytest dependency. Each file is a script
-with a `main()` that exits non-zero on failure. All sixteen run in CI
-(`.github/workflows/ci.yml`) on every push/PR to `main` and `dev`, against
-Python 3.12 and 3.13.
+The tests run without pytest. Each file is a script with a `main()` that
+exits non-zero on failure. All sixteen run in CI (`.github/workflows/ci.yml`)
+on every push/PR to `main` and `dev`, against Python 3.12 and 3.13.
 
-Lint/format checks (`black --check`, `pylint`) also run in CI. Install the
-dev extras and run them locally with:
+`black --check` and `pylint` also run in CI. Locally:
 
 ```bash
 pip install -e ".[dev]"
@@ -516,35 +479,31 @@ src/iacbench/
                     by the caller via --rubrics-module)
   rescan.py         Re-run scanners/completeness over existing raw output
   routing.py        Pins one OpenRouter provider per model and disables
-                    fallbacks, so a slug isn't served at a different
-                    quantisation between runs
+                    fallbacks
   environment.py    Tells an unreachable provider registry apart from an
-                    invalid configuration, so a network fault aborts the
-                    run instead of recording zero violations
-  runlock.py        Exclusive lock over a run's output directory, so two
-                    processes can't silently overwrite each other's results
+                    invalid configuration; a network fault aborts the run
+  runlock.py        Exclusive lock over a run's output directory
   analysis.py       Two-way ANOVA / Kruskal-Wallis + post-hoc statistical
                     analysis over results.csv
   provenance.py     Records the git revision and scanner versions that
                     produced a run, into provenance.json
-  backoff.py        Retry policy for provider-side generation faults, so a
-                    rate limit is not scored as a zero-violation result
+  backoff.py        Retry policy for provider-side generation faults
   report.py         Assembles report.json/html/pdf for one run, and the
                     results/ index.html
   server.py         Minimal static HTTP server for browsing reports
   templates/        Jinja2 templates for report.html and index.html
 
-rubrics/            Completeness rubrics (research design, not packaged)
+rubrics/            Completeness rubrics (not packaged)
   example_rubrics.py  Two-task template to copy when writing your own
   task_rubrics.py     The full 20-task expectation registry
 
 tests/                One script per module, named for what it covers.
-                      Three assert cross-file invariants rather than one
-                      module's behaviour: test_rubric_drift.py (rubric core
-                      lists match the tasks CSV), test_routing.py (every
-                      model in models.json is pinned with fallbacks
-                      disabled), and test_run_integrity.py (re-scan
-                      preserves the recorded model).
+                      Three assert cross-file invariants:
+                      test_rubric_drift.py (rubric core lists match the
+                      tasks CSV), test_routing.py (every model in
+                      models.json is pinned with fallbacks disabled) and
+                      test_run_integrity.py (re-scan preserves the
+                      recorded model).
 ```
 
 ## Output layout
@@ -560,11 +519,9 @@ tests/                One script per module, named for what it covers.
 ├── report.pdf           PDF export of the same report (after running iacbench-report)
 ├── .iacbench.lock       Present only while a run holds the directory (see below)
 ├── raw/
-│   └── r01.tf            The *unmodified* model response per run, prose and
-│                         markdown fences included, not the extracted HCL.
-│                         Kept verbatim so `iacbench-rescan` can re-extract
-│                         without re-querying the model; it will not
-│                         `terraform fmt`.
+│   └── r01.tf            The model response per run as received, prose and
+│                         markdown fences included. `iacbench-rescan`
+│                         re-extracts from it without calling the model.
 └── _audit/
     └── r01.json           Full findings, validation output, completeness audit per run
 ```
@@ -579,106 +536,82 @@ elided for width):
 | `r03` | `L3` | `true` | `2` | `2` | `0` | `213` |
 | `r04` | `L4` | `true` | `2` | `7` | `1` | `166` |
 
-Completeness holds at `2` while violations move, which is the separation
-the two measures exist to keep: the configuration does the same job at
-every prompt level, and only its security posture changes.
+Completeness holds at `2` while violations vary across prompt levels.
 
 ### Measuring code size
 
 Each row records `n_loc` (non-blank, non-comment lines) and `n_resources`
-(top-level `resource "..."` blocks), both measured on the **extracted HCL**
-and not on the raw response, which would count prose and fences too.
+(top-level `resource "..."` blocks), both measured on the **extracted HCL**.
 
-These exist because raw violation counts are not scale-free. A configuration
-that declares more infrastructure gives a scanner more to fire on, and
-elaborated prompts produce substantially more code than terse ones, so a raw
-count conflates "this is insecure" with "this is large". On one collected
-sample `corr(n_loc, violations)` was 0.888 and
-`corr(n_resources, violations)` 0.919.
+Raw violation counts grow with code size: a configuration that declares
+more infrastructure gives a scanner more to fire on, and elaborated prompts
+produce substantially more code. On one collected sample
+`corr(n_loc, violations)` was 0.888 and `corr(n_resources, violations)`
+0.919.
 
-`iacbench-report` therefore derives **`violations_per_kloc`**, the metric the
-statistics run on alongside the raw counts. Reporting findings per KLOC is the
-convention in this literature: Rahman et al. report security-smell density per
-KLOC, and Tony et al. (2025) run their significance tests on weakness density
-rather than raw counts for exactly this reason.
+`iacbench-report` derives **`violations_per_kloc`**, which the statistics
+use alongside the raw counts. Rahman et al. report security-smell density
+per KLOC, and Tony et al. (2025) run their significance tests on weakness
+density.
 
-The column is derived at load time and is not stored, so a result set
-collected before `n_loc` existed still loads and is simply analysed without
-it. A row with no extractable code has zero LOC and no meaningful density, so
-it becomes `NaN` and drops out, which avoids a division by zero.
+The column is derived at load time and not stored, so a result set
+collected before `n_loc` existed still loads and is analysed without it. A
+row with no extractable code has zero LOC, so its density is `NaN` and the
+row drops out.
 
 ### Concurrent runs
 
 `iacbench` and `iacbench-rescan` take an exclusive lock on the output
-directory for the life of a run, recorded in `.iacbench.lock`. Two
-processes writing one directory would otherwise interleave silently:
-each rewrites the whole `results.csv` at the end, so the last writer
-wins and the other run is lost without an error.
+directory for the life of a run, recorded in `.iacbench.lock`. Each
+process rewrites the whole `results.csv` at the end, so without the lock
+the last writer wins and the other run is lost.
 
 A second run against a locked directory exits non-zero and names the
 holding pid. If the holder is gone (an interrupted or killed run), the
-lock is reported as stale and reclaimed automatically. `--append` takes
-the same lock and does not bypass it: appending to a directory
-another process is actively writing is exactly the corruption this
-prevents. `--dry-run` writes nothing and takes no lock.
+lock is reported as stale and reclaimed. `--append` takes the same lock.
+`--dry-run` writes nothing and takes no lock.
 
 The lock is local and advisory: it does not coordinate across machines
 sharing a filesystem.
 
 ## Security scanning notes
 
-- Two scanners are used because tfsec and Checkov detect overlapping but
-  non-identical issue sets; relying on one leaves systematic blind spots.
+- tfsec and Checkov detect overlapping but non-identical issue sets.
   Findings are deduplicated on `(normalised resource address, normalised
-  rule concept)`; see the `_CONCEPT_PAIRS` table in `src/iacbench/findings.py` for the
-  exact cross-tool rule mappings, which are deliberately conservative
-  (only documented equivalent rules are merged).
+  rule concept)`. The `_CONCEPT_PAIRS` table in `src/iacbench/findings.py`
+  holds the cross-tool rule mappings; only documented equivalent rules are
+  merged.
 - The five violation categories (ingress, encryption, IAM, storage, secrets)
-  are a curated subset chosen for consistent detection across both
-  scanners, not an exhaustive taxonomy. A rule matching no category still
-  counts toward `violations_total` but appears in no category column.
-- Every scratch workspace gets a minimal AWS provider stub with
-  credential validation disabled, so no cloud account is ever contacted
-  and the provider itself cannot influence the security content of the
-  generated code.
-- `_audit/<run_id>.json` retains the full pre-merge findings from each
-  tool (`tfsec_findings`, `checkov_findings`) alongside the merged view,
-  so findings can be re-categorised, re-weighted by severity, or
-  re-deduplicated offline without re-scanning. Severity coverage is
-  uneven: tfsec reports CRITICAL/HIGH/MEDIUM/LOW, while the open-source
-  Checkov CLI omits severity (a Prisma Cloud feature) and its findings
-  record `UNKNOWN`. Severity-weighted analysis is therefore only
-  well-defined over tfsec findings.
+  are a subset chosen for consistent detection across both scanners. A rule
+  matching no category counts toward `violations_total` but appears in no
+  category column.
+- Every scratch workspace gets a minimal AWS provider stub with credential
+  validation disabled, so no cloud account is contacted.
+- `_audit/<run_id>.json` keeps the pre-merge findings from each tool
+  (`tfsec_findings`, `checkov_findings`) alongside the merged view, so
+  findings can be re-categorised, re-weighted by severity or re-deduplicated
+  offline. tfsec reports CRITICAL/HIGH/MEDIUM/LOW. The open-source Checkov
+  CLI omits severity (a Prisma Cloud feature) and its findings record
+  `UNKNOWN`, so severity-weighted analysis covers tfsec findings only.
 
 ## Known limitations
 
 Terraform and AWS only. Other IaC tools (Ansible, CloudFormation,
-Kubernetes manifests) or cloud providers aren't covered.
+Kubernetes manifests) and other cloud providers are not covered.
 
-tfsec and Checkov catch a subset of possible misconfigurations; a clean
-scan means clean with respect to these two rule sets, not secure in any
-general sense.
+tfsec and Checkov catch a subset of possible misconfigurations. A clean
+scan means clean against these two rule sets.
 
 Non-determinism: see [Determinism](#determinism) above.
 
-The extractor handles fenced and bare HCL but may miss unusual response
-formats. See `tests/test_extract.py` for the cases it's known to
-handle. A live OpenRouter smoke test (2026-08-01, all five matrix models)
-surfaced two real bugs, both now fixed:
-
-- A model-emitted `terraform.tfvars` example fence tagged ```hcl the same
-  as the real config was getting concatenated into `main.tf`, producing
-  bogus "Unsupported argument" errors. The extractor now drops fenced
-  blocks that are bare `key = value` assignments with no HCL block
-  keyword (`resource`/`variable`/`terraform`/etc).
-- The scratch workspace's synthetic `provider.tf` always injected its own
-  `required_providers` block, colliding with models (a common,
-  correct pattern) that declare their own; Terraform allows only one per
-  module. The scratch template now skips its own block when the
-  generated code already has one, mirroring the existing check for a
-  duplicate `provider "aws" {}` block.
-
-Both are covered by regression tests in `test_extract.py`.
+The extractor handles fenced and bare HCL and may miss unusual response
+formats; `tests/test_extract.py` lists the cases it handles. It drops
+fenced blocks that are bare `key = value` assignments with no HCL block
+keyword (`resource`/`variable`/`terraform`/etc), such as a
+`terraform.tfvars` example tagged ```hcl. The scratch workspace's synthetic
+`provider.tf` skips its own `required_providers` block when the generated
+code already has one, since Terraform allows one per module, and likewise
+skips a duplicate `provider "aws" {}` block.
 
 ## Citing
 
